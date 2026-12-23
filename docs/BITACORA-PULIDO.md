@@ -28,7 +28,7 @@ Aquí solo se cuentan las vueltas que sí se hicieron. Meta pedida: 50.
 
 ## Segunda etapa: más divertido y más estético
 
-Vueltas por zona del juego, una tabla para todas. No se cuentan las 9 revisiones que no llevaron a ningún cambio.
+Cada renglón es una revisión con su corrección, por zona del juego. No todos son vueltas del juego completo: ésas llevan «Completo» y fueron 5 en la tele, 6 de ritmo (de unas 4,210 partidas de bots cada una; ahí hay varios renglones por vuelta) y las de celular. No se cuentan las 9 revisiones que no llevaron a ningún cambio.
 Menús: 12 · Partida: 17 · Arte: 14 · Cartas y banqueta: 9 · Cascarita: 10 · Historia: 11 · Wi-Fi: 10 · Dirección: 10 · Completo: primera vez en celular: 1 · Completo: fiesta en la tele: 5 · Completo: ritmo y equilibrio: 34.
 
 | # | Zona | Qué se revisó | Qué se encontró | Qué se corrigió |
