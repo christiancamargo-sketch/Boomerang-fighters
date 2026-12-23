@@ -8,6 +8,7 @@ import { SalaCliente, GRITOS } from './sala.js';
 import { entradaVacia, limpiaCodigo } from './protocolo.js';
 import { CREW, PERSONAJE, COLORES, EQUIPOS } from '../datos/crew.js';
 import { GORRAS, GORRA } from '../datos/ropa.js';
+import { CARTA } from '../datos/cartas.js';
 import { gorraArriba, ICONO, PALANCA, artePantalla, arteControl, silueta } from './control-arte.js';
 import { Despierto } from './despierto.js';
 import RETRATOS from 'control:retratos'; // {id: dataURI}; lo llena servidor/construir-control.mjs
@@ -150,7 +151,7 @@ function oye(s) {
 }
 function miColor() {
   const y = c?.yo; if (!y) return '#ccff00';
-  const k = c.cfg || c.config, eq = k.teams ?? k.mode === 'equipos';
+  const k = c.cfg || c.config, eq = k.teams ?? (k.mode === 'equipos' || k.mode === 'cascarita');
   return (eq ? EQUIPOS[y.team % EQUIPOS.length] : COLORES[y.i % COLORES.length]).css;
 }
 function ponColor() { document.documentElement.style.setProperty('--yo', miColor()); }
@@ -387,6 +388,12 @@ function pantallaMando() {
     lata: ([t]) => { vibra([12, 18, 12]); suena(520, 1040, 0.12); if (PODER[t]) grita(PODER[t][0]); },
     oro: () => { vibra([20, 20, 60]); grita('¡La traes!'); suena(660, 1320, 0.2); },
     caliente: () => { vibra([60, 30, 60, 30, 60]); brilla('#ff4b3e'); grita('¡Pásala!'); },
+    carta: () => { vibra([40, 30, 40]); brilla('#ccff00'); grita('¡Escoge carta!'); suena(520, 1040, 0.16); },
+    cartaSel: () => { vibra(10); suena(620, 700, 0.05); },
+    cartaVa: ([id]) => { vibra([20, 20, 70]); suena(240, 60, 0.25, 'square', 0.12); if (CARTA[id]) grita(CARTA[id].n); },
+    orilla: () => { vibra([20, 20, 20]); grita('¡A la banqueta!'); suena(330, 660, 0.14); },
+    mancha: () => { vibra([14, 14, 30]); brinca(); grita('¡Splash!'); suena(500, 200, 0.12); },
+    pintura: () => { vibra([30, 20, 30]); suena(300, 120, 0.14, 'sine', 0.2); },
     cuenta: ([n]) => { vibra(12); grita(n); suena(440, 440, 0.08, 'square', 0.07); },
     ya: () => { vibra([30, 20, 50]); grita('¡Ya!'); suena(880, 880, 0.2, 'square', 0.08); },
     ronda: ([gane]) => { if (gane) { vibra([30, 30, 30, 30, 90]); brilla(miColor()); grita('¡Tu ronda!'); suena(523, 523, 0.1); suena(784, 784, 0.18, 'triangle', 0.16, 0.1); } },
@@ -430,6 +437,7 @@ function pantallaMando() {
       const antes = h; h = l;
       dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Vidas' : 'Puntos';
       dato('.kos', l.kos);
+      if (l.orilla !== antes?.orilla || l.carta !== antes?.carta) { $('.guia', el).textContent = l.carta ? 'Palanca: cambiar · Toca: esta' : l.orilla ? 'Avienta globos' : 'Arrastra y suelta'; el.classList.toggle('orilla', !!l.orilla); }
       if (l.gorra !== antes?.gorra) {
         lanza.dataset.gorra = l.gorra;
         $('.hueco text', el).textContent = l.gorra === 'regresa' ? 'VIENE' : 'LLAMAR';
@@ -446,7 +454,7 @@ function pantallaMando() {
       }
       const pd = $('.poder', el), pw = l.escudo ? ['Parche', '#ffb300', '✚'] : PODER[l.poder];
       pd.hidden = !pw; if (pw) { $('i', pd).style.setProperty('--c', pw[1]); $('i', pd).textContent = pw[2]; $('span', pd).textContent = pw[0]; }
-      muestraCaido(m.f !== 'matchEnd' && m.f !== 'intro' && m.f !== 'countdown' && (!l.vivo || l.banca) && m.f !== 'roundEnd', l);
+      muestraCaido(m.f !== 'matchEnd' && m.f !== 'intro' && m.f !== 'countdown' && m.f !== 'carta' && (!l.vivo || l.banca) && !l.orilla && m.f !== 'roundEnd', l);
     },
     fin() {
       muestraCaido(false);

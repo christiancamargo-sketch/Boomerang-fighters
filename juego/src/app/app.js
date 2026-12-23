@@ -18,7 +18,7 @@ import { Mesa, lookBot } from './mesa.js';
 import { hayServidor, codigoDeLaDireccion } from '../net/red.js';
 import { MODES } from '../sim/index.js';
 import { nivel as nivelSim } from '../sim/index.js';
-import { MODOS, COPA, ESCENARIO, ORDEN_ARENAS } from '../datos/textos.js';
+import { MODOS, COPA, ESCENARIO, ORDEN_ARENAS, REGLA_EN, reglaDeFabrica } from '../datos/textos.js';
 import { NIVEL, CAPITULOS, INTRO, FINAL, JEFES } from '../historia/historia.js';
 import { PERSONAJE, CREW, COLORES } from '../datos/crew.js';
 import { PLAYERAS, GORRAS } from '../datos/ropa.js';
@@ -74,9 +74,11 @@ export class App {
     if (this.arrancando) return; this.arrancando = true; this.despierto.pide();
     try { return await this._jugar(o); } catch (e) { console.error(e); this.arrancando = false; await this.cierraSesion(); this.mundo.desmonta?.(); this.copa = null; await this.pasa('principal'); this.ui.aviso('Algo falló al armar la partida. Intenta otra vez.', { icono: 'info', color: '#ff5a4d' }); }
   }
+  /** Cartas locas y banqueta según el modo; en la Copa hay cartas en todas las pruebas por rondas. */
+  _deFabrica(modo) { const r = {}; for (const k in REGLA_EN) if (modo in REGLA_EN[k].modos) r[k] = reglaDeFabrica(k, modo) || (k === 'cartas' && !!this.copa); return r; }
   async _jugar(o) {
-    await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const arena = !o.arena || o.arena === 'azar' ? ORDEN_ARENAS[Math.random() * ORDEN_ARENAS.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos';
-    let cfg = { mode: M.id, arena, points: o.puntos || undefined, rules: o.reglas || {}, seed: o.semilla ?? (Math.random() * 0x7fffffff | 0), stage: o.stage, difficulty: o.dificultad, cansEvery: o.latas, slots: jugadores.map((j) => ({ name: j.nombre, kind: j.kind, char: j.char, look: j.look, difficulty: j.difficulty, ...(equipos ? { team: j.team } : {}) })) };
+    await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const arena = !o.arena || o.arena === 'azar' ? ORDEN_ARENAS[Math.random() * ORDEN_ARENAS.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos' || M.id === 'cascarita';
+    let cfg = { mode: M.id, arena, points: o.puntos || undefined, rules: { ...this._deFabrica(M.id), ...(o.reglas || {}) }, seed: o.semilla ?? (Math.random() * 0x7fffffff | 0), stage: o.stage, difficulty: o.dificultad, cansEvery: o.latas, slots: jugadores.map((j) => ({ name: j.nombre, kind: j.kind, char: j.char, look: j.look, difficulty: j.difficulty, ...(equipos ? { team: j.team } : {}) })) };
     const st = o.stage && (typeof o.stage === 'string' ? nivelSim(o.stage) : o.stage); if (st?.arena) cfg.arena = st.arena; this.conf = { ...o, arena: cfg.arena }; this.nivelAct = st || null;
     let tipo = 'local'; if (sala && !o.stage) { const { slots, ...r } = cfg; cfg = sala.start(r); tipo = 'anfitrion'; }
     const s = new Sesion(this, { cfg, jugadores, tipo, sala, vel: o.vel, alFin: (r) => (o.alFin ? o.alFin(r) : this.finPartida(r)), esperaFin: o.stage ? .3 : .6 }); await this._entraSesion(s, st); this.arrancando = false; return s;

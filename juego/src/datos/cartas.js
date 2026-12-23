@@ -1,0 +1,57 @@
+// Cartas locas: nombre, frase, color y dibujo. Los números de cada una viven en src/sim/cartas.js.
+// Los dibujos son vectores propios: contorno grueso y tintas planas, como calcomanía impresa.
+const T = '#0b0b0d', P = '#f6f4ee', N = '#ccff00', G = '#c9c4b6';
+
+/** Gorra de lado. f = tela, v = visera. */
+const gorra = (x, y, s, r = 0, f = T, v = N, b = P) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" stroke="${T}" stroke-width="${(3.4 / s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"><path d="M-27 9C-28-13-14-25 3-25 20-25 29-11 29 9 12 5-10 5-27 9z" fill="${f}"/><path d="M6 8C22 1 45 3 56 13c2 4-2 6-7 5C35 13 22 14 8 15-6 16-18 15-27 9-15 5-5 5 6 8z" fill="${v}"/><path d="M2-24C-6-14-7-3-6 5M4-24C13-15 17-5 17 4" fill="none" stroke="${f === T ? '#4a4a52' : T}" stroke-width="${(1.7 / s).toFixed(2)}"/><circle cx="3" cy="-26" r="3.4" fill="${v}"/><circle cx="6" cy="-8" r="5.5" fill="${b}" stroke-width="${(1.7 / s).toFixed(2)}"/></g>`;
+/** Muñeco de vinil de frente. c = piel, k = playera, o = ojos, h = tamaño de cabeza, g = gorra encima. */
+const muneco = (x, y, s, { c = P, k = T, o = 'n', h = 1, r = 0, g = null, m = '', p = N } = {}) => {
+  const ojos = { n: '<ellipse cx="-7.5" cy="-1" rx="2.8" ry="4" fill="#0b0b0d" stroke="none"/><ellipse cx="7.5" cy="-1" rx="2.8" ry="4" fill="#0b0b0d" stroke="none"/>', x: '<path d="M-10.5-4l6 6m0-6l-6 6M4.5-4l6 6m0-6l-6 6"/>', f: '<path d="M-11 0q3.5-5.5 7 0M4 0q3.5-5.5 7 0" fill="none"/>', s: '<g stroke-width="2"><circle cx="-8" cy="-1" r="6.2" fill="#fff"/><circle cx="8" cy="-1" r="6.2" fill="#fff"/></g><circle cx="-7" cy="-1" r="2.6" fill="#0b0b0d" stroke="none"/><circle cx="7" cy="-1" r="2.6" fill="#0b0b0d" stroke="none"/>', e: '<path d="M-12-5l8 3M12-5l-8 3" fill="none"/><circle cx="-7" cy="1" r="2.3" fill="#0b0b0d" stroke="none"/><circle cx="7" cy="1" r="2.3" fill="#0b0b0d" stroke="none"/>' }[o], boca = { f: '<path d="M-5 6q5 6 10 0z" fill="#cc1111"/>', s: '<ellipse cx="0" cy="8" rx="3" ry="3.6" fill="#cc1111"/>', e: '<path d="M-5 8h10" fill="none"/>', x: '<path d="M-5 8q2.5-3 5 0t5 0" fill="none"/>', n: '<path d="M-4 6q4 3.5 8 0" fill="none"/>' }[o];
+  return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" stroke="${T}" stroke-width="${(3.2 / s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"><path d="M-10 32v8M10 32v8" /><path d="M-17 45c0-6 4-7 8-7s6 2 6 7zM3 45c0-5 2-7 6-7s8 1 8 7z" fill="${p}"/><path d="M-13 15h26l9 9-6 6-3-2v8h-26v-8l-3 2-6-6z" fill="${k}"/><path d="M-4 25h8" stroke="${p}" stroke-width="3"/><g transform="translate(0 15) scale(${h}) translate(0 -15)" stroke-width="${(3.2 / s / h).toFixed(2)}"><circle cx="-17" cy="-13" r="6.5" fill="${c}"/><circle cx="17" cy="-13" r="6.5" fill="${c}"/><rect x="-22" y="-18" width="44" height="35" rx="16" fill="${c}"/>${ojos}${boca}${g || ''}</g>${m}</g>`;
+};
+const cachucha = (f = T, v = N) => `<path d="M-19-9C-19-25-10-30 0-30S19-25 19-9z" fill="${f}"/><path d="M-20-9C-12-13 12-13 20-9 24-5 18-4 12-6-4-9-12-7-20-9z" fill="${v}"/>`;
+const chispa = (x, y, s, c = P) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-9L2.2-2.2 9 0 2.2 2.2 0 9-2.2 2.2-9 0-2.2-2.200z" fill="${c}"/>`;
+const raya = (d, w = 3.4, c = T) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const estalla = (x, y, r1, r2, n, c, w = 3.4) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - 1.4, r = (i % 2 ? r2 : r1) * (1 + ((i * 7) % 5 - 2) * .035); d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`; } return `<path d="${d}z" fill="${c}" stroke="${T}" stroke-width="${w}" stroke-linejoin="round"/>`; };
+const lata = (x, y, s, r, c) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" stroke="${T}" stroke-width="${(3.2 / s).toFixed(2)}" stroke-linejoin="round"><rect x="-4" y="-25" width="8" height="7" rx="1.5" fill="${P}"/><path d="M-9-12q0-7 9-7t9 7z" fill="${G}"/><rect x="-11" y="-13" width="22" height="33" rx="3.5" fill="${c}"/><path d="M-11-4h22v12h-22z" fill="${T}"/><circle cx="0" cy="2" r="3" fill="${c}" stroke="none"/></g>`;
+
+const D = {
+  gigante: `${raya('M12 88h96')}${muneco(60, 58, .66, { o: 's' })}${gorra(54, 36, 1.32, -4)}${raya('M10 30l-6-4M112 24l6-5M104 12l3-7', 3)}`,
+  hielo: `<path d="M0 78q30-7 60-4t60-3v25H0z" fill="${P}"/><path d="M14 87h22M70 84h30M46 91h16" stroke="#8fdcff" stroke-width="3" stroke-linecap="round"/>${muneco(64, 47, .82, { o: 's', r: -28, g: cachucha() })}${raya('M14 40h16M8 52h22M14 64h12')}${chispa(104, 22, 1.1)}${chispa(20, 20, .8)}${chispa(108, 70, .7, '#8fdcff')}`,
+  chiquitos: `<circle cx="38" cy="20" r="14" fill="none" stroke="${T}" stroke-width="9"/><circle cx="38" cy="20" r="14" fill="none" stroke="${G}" stroke-width="3"/>${raya('M47 31l6 7', 9)}${raya('M47 31l6 7', 3, G)}${muneco(62, 58, .68, { o: 'f', r: 8, g: cachucha() })}<path d="M88 88V30l10-7 10 7v58z" fill="${P}" stroke="${T}" stroke-width="3.4" stroke-linejoin="round"/>${raya('M88 42h8M88 54h12M88 66h8M88 78h12', 2.6)}`,
+  cabezones: `${raya('M16 89h88')}${muneco(60, 55, .74, { o: 'f', h: 1.72, g: cachucha() })}${raya('M9 40l-5-5M8 56H1M111 40l5-5M112 56h7', 3)}`,
+  doble: `${gorra(46, 40, 1.08, -16, '#ff2f87', P, T)}${gorra(62, 67, 1.08, 8)}<g transform="translate(97 26) rotate(9)"><circle r="17" fill="${T}"/><text y="8" text-anchor="middle" font-family="Barlow Condensed" font-weight="900" font-style="italic" font-size="25" fill="${N}">×2</text></g>`,
+  rebote: `<path d="M0 0h120v9H0zM0 87h120v9H0z" fill="${T}"/><path d="M8 74L30 13 54 83 76 13" fill="none" stroke="${P}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 10"/>${estalla(30, 14, 11, 5, 7, N, 2.6)}${estalla(54, 82, 11, 5, 7, N, 2.6)}${estalla(76, 14, 11, 5, 7, N, 2.6)}${gorra(90, 54, .84, 58)}`,
+  luna: `<circle cx="94" cy="92" r="46" fill="${P}" stroke="${T}" stroke-width="3.4"/><circle cx="82" cy="72" r="7" fill="${G}"/><circle cx="104" cy="82" r="5" fill="${G}"/><circle cx="100" cy="62" r="3" fill="${G}"/>${chispa(16, 18, 1)}${chispa(102, 16, .8)}${chispa(28, 74, .7)}${chispa(60, 8, .5)}${gorra(26, 48, .5, -18)}${muneco(62, 34, .66, { o: 'f', r: 14, m: `<circle cy="-3" r="29" fill="#ffffff30"/><path d="M-19-14q6-9 15-10" fill="none" stroke="#fff"/>` })}`,
+  oscuro: `<rect width="120" height="96" fill="${T}"/><path d="M22-4L4 82q20 9 42 0L30-4z" fill="${N}" opacity=".92"/><path d="M92-4L70 80q22 9 44 0L100-4z" fill="${N}" opacity=".92"/><ellipse cx="25" cy="82" rx="22" ry="7" fill="${P}"/><ellipse cx="92" cy="80" rx="22" ry="7" fill="${P}"/>${muneco(25, 52, .62, { o: 's', g: cachucha() })}${muneco(92, 50, .62, { o: 's', k: '#cc1111' })}<g fill="${P}"><ellipse cx="54" cy="34" rx="3.5" ry="5"/><ellipse cx="65" cy="34" rx="3.5" ry="5"/></g><circle cx="55" cy="35" r="1.7"/><circle cx="66" cy="35" r="1.7"/>`,
+  encoge: `<path d="M0 0h26v96H0zM94 0h26v96H94z" fill="${T}"/><path d="M0 8l26-20v14L0 22zM0 40l26-20v14L0 54zM0 72l26-20v14L0 86zM0 104l26-20v14L0 118zM94 8l26-20v14L94 22zM94 40l26-20v14L94 54zM94 72l26-20v14L94 86zM94 104l26-20v14L94 118z" fill="${N}"/>${muneco(47, 52, .74, { o: 's', r: 5, g: cachucha() })}${muneco(74, 52, .74, { o: 'x', r: -5, c: '#ffb36b', k: '#cc1111' })}${raya('M30 14h8l-4-4m4 4l-4 4M90 14h-8l4-4m-4 4l4 4', 3)}`,
+  golpe: `${estalla(74, 44, 44, 27, 11, P)}<g transform="translate(58 50) rotate(-8)" stroke="${T}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"><path d="M-62-10h28v26h-28z" fill="${T}"/><path d="M-40-13h11v32h-11z" fill="${N}"/><path d="M-29-15C-20-24 0-26 14-24c10 1 16 8 16 14v20c0 9-7 14-17 14H-8C-20 24-29 20-29 14z" fill="#ff4b3e"/><path d="M30-8H12M30 3H12M29 14H13" fill="none"/><path d="M-10-3C-4-14 10-13 14-8c3 5-2 9-8 9H-2" fill="#ff4b3e"/></g>`,
+  latas: `${raya('M12 4v14M44 2v9M78 3v12M108 6v13M26 30v10M96 38v10M60 26v8', 3, P)}${lata(24, 58, .98, -16, '#ff2f87')}${lata(62, 62, 1.12, 9, N)}${lata(99, 66, .92, -9, '#19c8ff')}${raya('M8 90h104')}`,
+  escudo: `${muneco(48, 50, .84, { o: 'f', g: cachucha() })}<g transform="translate(82 56) rotate(7)"><path d="M0-30L25-21V-2C25 15 14 25 0 31-14 25-25 15-25-2V-21z" fill="${N}" stroke="${T}" stroke-width="3.6" stroke-linejoin="round"/><path d="M0-22L18-15.500V-2C18 10 10 17.5 0 22-10 17.5-18 10-18-2V-15.500z" fill="none" stroke="${T}" stroke-width="2.8" stroke-dasharray="5 4"/><path d="M-8 0l6 7 11-13" fill="none" stroke="${T}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  metiche: `<path d="M8 80C30 88 38 60 26 48S18 18 42 20" fill="none" stroke="${P}" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 10"/>${gorra(56, 36, 1.12, 10)}<g transform="translate(-10 0)"><g stroke="${T}" stroke-width="3"><circle cx="64" cy="29" r="9.5" fill="#fff"/><circle cx="83" cy="33" r="9.5" fill="#fff"/></g><circle cx="68" cy="32" r="4"/><circle cx="87" cy="36" r="4"/></g>${muneco(99, 72, .48, { o: 's', c: '#ffb36b' })}`,
+  truena: `${estalla(52, 52, 47, 30, 12, '#ff4b3e')}${estalla(52, 52, 32, 21, 11, '#ffd34d', 2.6)}${gorra(48, 58, .92, -8)}${raya('M52 32C54 18 70 24 74 14 76 8 84 6 90 10', 3.6)}${estalla(97, 14, 12, 5, 7, N, 2.6)}`,
+  turbo: `<g stroke="${T}" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M88 42h9q13 0 13 13t-14 13h-8" fill="none" stroke-width="9"/><path d="M88 42h9q13 0 13 13t-14 13h-8" fill="none" stroke="${P}" stroke-width="3.4"/><path d="M36 34h54v32q0 20-20 20H56Q36 86 36 66z" fill="${P}"/><path d="M36 34h54v7H36z" fill="#5a2f18"/></g><path d="M66 45L50 64h10l-4 16 18-21H63z" fill="${T}"/>${raya('M50 26q-6-7 0-13t0-10M64 26q-6-7 0-13t0-10M78 26q-6-7 0-13t0-10')}${raya('M6 44h20M0 56h24M8 68h18')}`,
+};
+
+export const CARTA = {
+  gigante: { n: 'Gorrotota', d: 'Gorras del tamaño de una sombrilla.', c: '#ff7a1f' },
+  hielo: { n: 'Recién trapeado', d: 'El piso resbala. Nadie frena.', c: '#38b6ff' },
+  chiquitos: { n: 'Tamaño llavero', d: 'Todos chiquitos y rapidísimos.', c: '#ff8fc0' },
+  cabezones: { n: 'Puro cabezón', d: 'Cabezas enormes: es difícil fallar.', c: '#ffc531' },
+  doble: { n: 'Dos por uno', d: 'Todos traen dos gorras.', c: '#2fd6c3' },
+  rebote: { n: 'Gorra loca', d: 'Las gorras no paran de rebotar.', c: '#a06bff' },
+  luna: { n: 'En la luna', d: 'Todo flota y vuela en cámara lenta.', c: '#6b74ff' },
+  oscuro: { n: 'Se fue la luz', d: 'A oscuras. Tu reflector va detrás de ti.', c: '#55555f' },
+  encoge: { n: 'Más juntitos', d: 'La arena se cierra desde el arranque.', c: '#ff5a8a' },
+  golpe: { n: 'A mano limpia', d: 'Sin gorra: puro golpe. Van dos para sacarte.', c: '#ffb02e' },
+  latas: { n: 'Aguacero de latas', d: 'Llueven latas de técnica sin parar.', c: '#3aa0ff' },
+  escudo: { n: 'Bien parchados', d: 'Todos aguantan un gorrazo de más.', c: '#ff9a4d' },
+  metiche: { n: 'Gorra metiche', d: 'Persigue sola a quien ande cerca.', c: '#34d17c' },
+  truena: { n: 'Gorra tronadora', d: 'Truena donde da la vuelta. ¡Ahí no!', c: '#ff9f43' },
+  turbo: { n: 'Doble café', d: 'Todo va más rápido, hasta las gorras.', c: '#d98a4a' },
+};
+export const CARTA_N = Object.keys(CARTA);
+/** Dibujo de la carta (120 × 96). */
+export const dibujoCarta = (id) => `<svg viewBox="0 0 120 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${D[id] || ''}</svg>`;
+
+export const BANQUETA_TXT = { n: 'La banqueta', d: 'Sigues dando lata desde la orilla.', globo: 'Globo', adelanta: 'Adelantar' };

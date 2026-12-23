@@ -7,6 +7,8 @@
 // ─────────────────────────────────────────────────────────────
 import { TUNING } from '../sim/datos.js';
 import { ARENAS, Escenario } from '../sim/arenas.js';
+import { defDe } from '../sim/cascarita.js';
+import { NEUTRO, modsDe } from '../sim/cartas.js';
 
 const P = TUNING.player, DT = 1 / 60;
 const baja = (t) => (t > DT ? t - DT : 0);
@@ -16,10 +18,11 @@ const SALTO = 2.2;    // m: más que esto no se disuelve, se coloca
 export class Prediccion {
   constructor(cfg, i) {
     this.i = i;
-    this.esc = new Escenario(ARENAS[cfg.arena] || ARENAS.callejon);
+    this.esc = new Escenario(defDe(cfg.mode, cfg.arena, cfg.slots) || ARENAS.callejon);
     this.e = null;            // estado predicho
     this.pend = [];           // entradas que el anfitrión no ha confirmado
     this.activo = false;
+    this.K = NEUTRO;          // lo que cambia la carta loca de esta ronda
     this.ex = 0; this.ez = 0; // error que se está disolviendo
     this.vx = null; this.vz = null; // última posición enseñada
     this.t = 0; this.tIn = 0;
@@ -38,6 +41,7 @@ export class Prediccion {
   }
 
   _paso(s, I) {
+    const K = this.K;
     let mx = I.mx, mz = I.mz, ml = Math.sqrt(mx * mx + mz * mz);
     if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
     if (ml < 0.08) mx = mz = ml = 0;
@@ -48,23 +52,23 @@ export class Prediccion {
     if (I.dash && !s.pDash) s.buf = P.buffer;
     s.pDash = I.dash;
     if (s.juega && s.buf > 0 && s.dashCd <= 0) {
-      s.buf = 0; s.dash = P.dashTime; s.dashCd = P.dashCd;
+      s.buf = 0; s.dash = P.dashTime * K.dashT; s.dashCd = P.dashCd * K.dashCd;
       if (ml > 0.2) { s.dx = mx / ml; s.dz = mz / ml; } else { s.dx = Math.cos(s.face); s.dz = Math.sin(s.face); }
     }
     s.buf = baja(s.buf);
     // carga: se ve al instante aunque el tiro lo decida el anfitrión
-    if (I.fire && s.hasCap && s.juega && !s.gold && (s.charging || !s.pFire)) { s.charging = true; s.charge = Math.min(1, s.charge + DT / TUNING.cap.chargeTime); }
+    if (I.fire && s.hasCap && s.juega && !s.gold && (s.charging || !s.pFire)) { s.charging = true; s.charge = Math.min(1, s.charge + DT / (TUNING.cap.chargeTime * K.carga)); }
     else if (!I.fire) { s.charging = false; s.charge = 0; }
     s.pFire = I.fire;
 
     if (s.dash > 0) {
-      s.vx = s.dx * P.dashSpeed; s.vz = s.dz * P.dashSpeed; s.dash = baja(s.dash); s.resbala = 0.12;
+      s.vx = s.dx * P.dashSpeed * K.dashV; s.vz = s.dz * P.dashSpeed * K.dashV; s.dash = baja(s.dash); s.resbala = 0.12;
     } else {
-      let sp = P.speed;
+      let sp = P.speed * K.vel;
       if (s.charging) sp *= P.chargeMove;
       if (s.slow > 0) sp *= P.slowMult;
       if (s.gold) sp *= P.goldSpeed;
-      let r = ml > 0 ? P.accel : P.brake;
+      let r = ml > 0 ? P.accel * K.acel : P.brake * K.freno;
       if (s.resbala > 0) { s.resbala = baja(s.resbala); r = Math.min(r, P.dashSlide); }
       if (s.slip > 0) { r = ml > 0 ? P.slipAccel : P.slipAccel * 0.25; sp = P.slipSpeed; }
       const k = 1 - Math.exp(-r * DT);
@@ -88,6 +92,7 @@ export class Prediccion {
     while (this.pend.length && ((this.pend[0].seq - ack - 1) & 0xffff) >= 0x7fff) this.ultAck = this.pend.shift().input;
     const movible = p.alive && !p.benched && !(p.push > 0) && !(p.stun > 0) && (estado.phase === 'play' || estado.phase === 'roundEnd');
     if (!movible) { this.activo = false; return; }
+    this.K = modsDe(estado);
     const w = estado.walls;
     if (w) this.esc.setInset(Math.max(0, this.esc.hw0 - w.x1));
     this.esc.tags = (estado.tags || []).map((t) => ({ s: t, ux: Math.cos(t.ang), uz: Math.sin(t.ang), hl: t.len / 2, ht: TUNING.power.tagThick / 2 }));
@@ -100,7 +105,7 @@ export class Prediccion {
       pDash: !!q.dash, pFire: !!q.fire, buf: 0, dx: 0, dz: 0, resbala: 0,
     };
     if (n.dash > 0) { const l = Math.hypot(p.vx, p.vz) || 1; n.dx = p.vx / l; n.dz = p.vz / l; }
-    else if (n.dashCd > 0) n.resbala = Math.max(0, Math.min(0.12, n.dashCd - (P.dashCd - P.dashTime - 0.12)));
+    else if (n.dashCd > 0) n.resbala = Math.max(0, Math.min(0.12, n.dashCd - (P.dashCd * this.K.dashCd - P.dashTime * this.K.dashT - 0.12)));
     this.e = n; this.activo = true;
     // el juego se congela unos ticks al noquear: esas entradas no mueven a nadie
     let quieto = estado.freeze || 0;

@@ -92,7 +92,7 @@ export class Cartas {
   }
 
   _saca() {
-    const m = this.m, no = SOBRAN[m.modo.id] || [], sirve = (id) => !no.includes(id) && !(id === 'latas' && !m.rules.powerUps);
+    const m = this.m, no = SOBRAN[m.modo.id] || [], sirve = (id) => !no.includes(id) && !(id === 'latas' && !m.rules.powerUps) && !(m.state.players.length < 3 && (id === 'metiche' || id === 'turbo')); // de a dos, esas dos acaban la ronda en un parpadeo
     const ops = [];
     while (ops.length < 3) {
       if (!this.mazo.length) { // se baraja lo que no esté en la mesa

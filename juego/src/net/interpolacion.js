@@ -106,8 +106,12 @@ export function interpola(a, b, u, { dt = (b.tick - a.tick) / 60, salto = AJUSTE
     if (a.boss.parts && b.boss.parts) out.boss.parts = mezclaLibre(a.boss.parts, b.boss.parts, u, lim);
   }
   for (const k of ['gold', 'drop', 'hot']) if (a[k] && b[k]) out[k] = conPos(a[k]) && conPos(b[k]) ? mezclaCosa({}, a[k], b[k], u, lim) : { ...base[k], ...(typeof a[k].t === 'number' && Math.abs(b[k].t - a[k].t) < 0.5 ? { t: mezcla(a[k].t, b[k].t, u) } : {}) };
+  // el balón: si cayó del cielo o a un hueco entre las dos fotos, no se desliza de un lugar al otro
+  if (a.ball && b.ball) out.ball = (a.ball.st === 'cae' || a.ball.st === 'entra' || b.ball.st === 'entra') && a.ball.st !== b.ball.st ? { ...base.ball } : mezclaCosa({}, a.ball, b.ball, u, lim);
   if (a.hazards && b.hazards) out.hazards = mezclaLibre(a.hazards, b.hazards, u, lim);
   if (a.tele?.length || b.tele?.length) out.tele = mezclaLista(a.tele, b.tele, u, dt, lim, 'id');
+  if (a.banqueta?.length || b.banqueta?.length) out.banqueta = mezclaLista(a.banqueta, b.banqueta, u, dt, lim, 'i');
+  if (a.globos?.length || b.globos?.length) out.globos = mezclaLista(a.globos, b.globos, u, dt, lim, 'id');
   return out;
 }
 
@@ -117,6 +121,7 @@ export function extrapola(s, seg) {
   const mueve = (l) => (l ? l.map((c) => (typeof c.vx === 'number' && c.alive !== false && c.st !== 'ground' ? { ...c, x: c.x + c.vx * seg, z: c.z + c.vz * seg } : { ...c })) : l);
   out.players = mueve(s.players); out.caps = mueve(s.caps);
   if (s.foes) out.foes = mueve(s.foes);
+  if (s.ball && s.ball.st !== 'gol') out.ball = mueve([s.ball])[0];
   if (s.walls) for (const p of out.players) {
     p.x = Math.min(Math.max(p.x, s.walls.x0 + 0.5), s.walls.x1 - 0.5);
     p.z = Math.min(Math.max(p.z, s.walls.z0 + 0.5), s.walls.z1 - 0.5);

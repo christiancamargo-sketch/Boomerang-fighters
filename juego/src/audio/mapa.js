@@ -68,6 +68,12 @@ export const PRESTADAS = {
   copiadora: ['generico', 1.25], tendero: ['narrador', 1.08], don_generico: ['generico', 1],
 };
 
+/** A qué suena cada carta loca cuando se estampa: [sonido, tono, volumen, veces, separación]. */
+export const CARTA_SUENA = {
+  gigante: ['whistle', 0.7, 0.8], hielo: ['catch_perfecto', 1.35, 0.9, 2, 0.12], chiquitos: ['combo', 1.6, 0.9], cabezones: ['respawn', 0.62, 1], doble: ['throw', 1.05, 0.9, 2, 0.14],
+  rebote: ['bounce_metal', 1.2, 1.1, 4, 0.1], luna: ['portal', 0.55, 1], oscuro: ['ui_off', 0.55, 1.2], encoge: ['prensa_aviso', 0.9, 0.9], golpe: ['shove', 0.85, 1.1, 2, 0.16],
+  latas: ['can_spawn', 1.1, 0.9, 3, 0.11], escudo: ['shield_up', 1, 1], metiche: ['tele', 1.4, 0.8, 2, 0.13], truena: ['hot_tick', 1.2, 1, 4, 0.09], turbo: ['cafe', 1.25, 1],
+};
 export const JEFES = ['borrabardas', 'zumbona', 'calaca', 'espresso', 'cabra', 'copiadora', 'generico'];
 /** Qué suena cuando pega un ataque avisado de cada jefe. */
 export const PEGA_JEFE = {

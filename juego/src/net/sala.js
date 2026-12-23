@@ -213,7 +213,7 @@ export class SalaHost extends Emisor {
     const juegan = this.players.filter((s) => !s.fuera);
     this.slots.fill(null);
     juegan.forEach((s, i) => { s.i = i; s.espera = false; s.listo = s.tipo === 'bot'; this.slots[i] = s; });
-    const teams = cfg.teams ?? cfg.mode === 'equipos'; // en Pinta y Dorada los equipos son opcionales: pide teams:true
+    const teams = cfg.teams ?? (cfg.mode === 'equipos' || cfg.mode === 'cascarita'); // en Pinta y Dorada los equipos son opcionales: pide teams:true
     const seed = Number.isInteger(cfg.seed) ? cfg.seed : (Math.random() * 0x7fffffff) | 0;
     this.cfg = {
       ...cfg, seed, teams,
@@ -550,10 +550,12 @@ export function resumenJugador(state, i) {
     const c = state.caps?.find((x) => x.owner === i && !x.ghost);
     gorra = !c ? 'fuera' : c.st === 'ground' ? 'piso' : c.st === 'out' || c.st === 'deflect' ? 'fuera' : 'regresa';
   }
-  const activo = !!p.alive && !p.benched;
+  const activo = !!p.alive && !p.benched, orilla = !activo && !!state.banqueta?.some((b) => b.i === i);
+  if (orilla) gorra = 'puesta'; // en la banqueta siempre hay globo que aventar
   return {
     i, vivo: activo, banca: !!p.benched, gorra, score: Math.floor(p.score || 0), kos: p.kos || 0, vidas: p.lives ?? null, poder: p.power || null, escudo: !!p.shield,
-    dash: p.dashCd > 0.02 ? 1 : 0, atur: p.stun > 0 ? 1 : 0, oro: !!p.gold, lata: !!p.hot, team: p.team ?? 0, rev: activo ? 0 : Math.ceil(p.respawnT || 0),
+    dash: p.dashCd > 0.02 ? 1 : 0, atur: p.stun > 0 ? 1 : 0, oro: !!p.gold, lata: !!p.hot, team: p.team ?? 0, rev: activo ? 0 : Math.ceil(p.respawnT || 0), orilla,
+    carta: state.phase === 'carta' && state.carta?.quien === i && !state.carta.id ? 1 : 0,
     lugar: lugarDe(state, p), de: state.players.length, eq: state.teamScore || state.stage ? 1 : 0,
   };
 }
@@ -573,6 +575,11 @@ export function senalPara(e, i, team = i) {
     case 'canTake': return yo ? ['lata', e.type || ''] : null;
     case 'goldTake': return yo ? ['oro'] : null;
     case 'hotPass': return e.to === i ? ['caliente'] : null;
+    case 'cartas': return e.quien === i ? ['carta'] : null;
+    case 'cartaSel': return e.quien === i ? ['cartaSel'] : null;
+    case 'cartaElige': return ['cartaVa', e.id];
+    case 'banqueta': return yo ? ['orilla'] : null;
+    case 'globoCae': return yo && e.a.length ? ['mancha'] : e.a.includes(i) ? ['pintura'] : null;
     case 'go': return ['ya'];
     case 'countdown': return ['cuenta', e.n ?? 0];
     case 'roundEnd': case 'matchEnd': return [e.e === 'roundEnd' ? 'ronda' : 'fin', e.winner === i || (e.team >= 0 && e.team === team) ? 1 : 0];

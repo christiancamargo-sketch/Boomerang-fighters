@@ -12,7 +12,7 @@
 //   que mete cada decodificador de MP3 no se nota. Los efectos corrigen ese retardo con un clic de
 //   referencia que va al principio de cada sprite.
 // ─────────────────────────────────────────────────────────────────────────────
-import { ARENA, JEFES, PEGA_JEFE, PRESTADAS, TECNICAS, reglaDe } from './mapa.js';
+import { ARENA, JEFES, PEGA_JEFE, PRESTADAS, TECNICAS, reglaDe, CARTA_SUENA } from './mapa.js';
 
 const W = typeof window !== 'undefined' ? window : globalThis;
 const AC = () => W.AudioContext || W.webkitAudioContext || null;
@@ -552,6 +552,18 @@ const HAZ = {
   goldReset(e) { toca('portal', { ...e, i: 1, vol: 0.6 }); },
   paintKo(e) { toca('paint_ko', { ...e, delay: 0.05 }); },
   respawn(e) { toca('respawn', { ...e, vol: mio(e.i) }); },
+  // cartas locas y banqueta (mismos sonidos del manifiesto, a otro tono)
+  cartas() { for (let k = 0; k < 3; k++) toca('swing', { delay: 0.04 + k * 0.09, rate: 0.72 + k * 0.1, force: true }); toca('page', { delay: 0.34, rate: 0.9 }); agacha(0.4, 1.2); },
+  cartaSel(e) { toca('ui_move', { i: 0, rate: 0.88 + 0.13 * num(e.sel, 1), force: true }); },
+  cartaElige(e) {
+    toca('stamp', { delay: 0.14, rate: 0.82, vol: 1.2, force: true }); toca('drop_land', { delay: 0.15, rate: 1.2, vol: 0.6 }); agacha(0.55, 0.7); toca('crowd_ooh', { delay: 0.3, vol: 0.6 });
+    const [n, r = 1, v = 1, c = 1, d = 0] = CARTA_SUENA[e.id] || []; for (let k = 0; n && k < c; k++) toca(n, { delay: 0.42 + k * d, rate: r * (1 + 0.06 * k), vol: v, force: true });
+    if (voz(e.quien)) gestoVoz(voz(e.quien), 'risa', { delay: 0.5, vol: 0.8 });
+  },
+  truena(e) { toca('hot_boom', { x: e.x, rate: 1.32, vol: 0.6 }); toca('impacto', { x: e.x, vol: 0.8, delay: 0.01 }); agacha(0.35, 0.25); },
+  banqueta(e) { toca('respawn', { x: e.x, rate: 1.3, vol: 0.55 * mio(e.i) }); if (P.gente[e.i] && P.gente[e.i].local) toca('ui_unlock', { delay: 0.12, vol: 0.6 }); },
+  globo(e) { toca('throw', { x: e.x, rate: 0.74, vol: 0.55 * mio(e.i) }); },
+  globoCae(e) { toca('puddle', { x: e.x, rate: 1.3, vol: 0.75 }); if (e.a && e.a.length) { toca('paint_ko', { x: e.x, rate: 1.4, vol: 0.45 }); if (voz(e.a[0])) gestoVoz(voz(e.a[0]), 'dolor', { x: e.x, rate: 1.18, vol: 0.35, delay: 0.03 }); } },
   sudden(e) { if (e.st === 1) { toca('sudden', {}); agacha(0.6, 1.0); toca('crowd_ooh', { delay: 0.3, vol: 0.7 }); } },
   countdown(e) { toca('cuenta', { rate: e.n <= 1 ? 1.122 : 1 }); agacha(0.4, 0.3); },
   go() { toca('ya', {}); agacha(0.45, 0.45); },
