@@ -30,12 +30,12 @@ export const LATA = {
 export const CAUSA = {
   gorrazo: '¡Gorrazo!', deRegreso: '¡De regreso!', deBanda: '¡De banda!', teLaRegreso: '¡Te la regreso!', zaz: '¡Zaz!', zap: '¡Zap!', splash: '¡Splash!', tiraje: '¡Triple tiraje!', vacio: '¡Al vacío!', drop: '¡Le cayó el drop!', embestida: '¡Embestida!', prensa: '¡Planchado!', trituradora: '¡Hecho confeti!', lata: '¡Tronó!', sello: '¡Sellado!', jefe: '¡Fuera!', mordida: '¡Mordida!', tiempo: '¡Se acabó!',
 };
-export const DIFICULTAD = { facil: { n: 'Tranqui', d: 'Para agarrar la onda' }, normal: { n: 'Normal', d: 'Se defienden' }, dificil: { n: 'Dura', d: 'Rebotan y regresan gorras' }, experto: { n: 'Leyenda', d: 'No fallan casi nada' } };
+export const DIFICULTAD = { facil: { n: 'Tranqui', d: 'Para agarrar la onda' }, normal: { n: 'Normal', d: 'Da pelea' }, dificil: { n: 'Dura', d: 'Rebota y regresa gorras' }, experto: { n: 'Leyenda', d: 'No falla casi nada' } };
 export const REGLAS = {
   suddenDeath: { n: 'Muerte súbita', d: 'A los 20 segundos se cierran las cortinas.' }, powerUps: { n: 'Latas de técnica', d: 'Caen latas con tiros especiales.' }, shove: { n: 'Empujón', d: 'Sin gorra, tu golpe empuja.' }, deflectReturn: { n: 'Regresar gorras', d: 'Un golpe a tiempo devuelve la gorra.' },
 };
 export const RARO = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
 export const CONSEJOS = [
-  'Si te sales del hueco a tiempo, un dash te salva.', 'La gorra también pega de regreso. Ponte del otro lado del rival.', 'Deja apretado para cargar: la gorra vuela más lejos y más rápido.', 'Sin gorra no estás perdido: tu golpe empuja al vacío.', 'Un golpe justo antes del impacto le regresa la gorra a su dueño.',
+  'Si ya vas cayendo al hueco, un dash a tiempo te salva.', 'La gorra también pega de regreso. Ponte del otro lado del rival.', 'Deja apretado para cargar: la gorra vuela más lejos y más rápido.', 'Sin gorra no estás perdido: tu golpe empuja al vacío.', 'Un golpe justo antes del impacto le regresa la gorra a su dueño.',
   'Las latas brillan dos segundos antes de desaparecer.', 'Rebota la gorra en la pared: «de banda» no se la espera nadie.', 'El dash atrapa tu gorra desde más lejos.', 'En el Barrio Spooky, los portales del mismo color están conectados.', 'Con el parche de Bordado aguantas un gorrazo completo.',
 ];
