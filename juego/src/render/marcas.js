@@ -90,3 +90,21 @@ export class Pintura {
   }
   update(p) { if (!p) { this.malla.visible = false; return; } if (p.rev === this.rev && this.u.cel.value) return; this.rev = p.rev; const n = p.w * p.h; if (!this.dat || this.dat.length !== n) { this.dat = new Uint8Array(n); const t = new THREE.DataTexture(this.dat, p.w, p.h, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; this.u.cel.value = t; this.u.tam.value.set(p.w, p.h); } this.dat.set(p.cells); this.u.cel.value.needsUpdate = true; this.malla.visible = true; }
 }
+
+/** Burbujas: mientras nadie te puede pegar (al salir, o después de perder un corazón) vas dentro de una burbuja de tinta de tu color. Truena al acabarse o si atacas. */
+export class Burbujas {
+  constructor(n = 8) {
+    const e = new THREE.SphereGeometry(1, 30, 20), g = new THREE.InstancedBufferGeometry(); g.index = e.index; for (const k of ['position', 'normal']) g.setAttribute(k, e.attributes[k]); this.g = g; this.max = n; this.a = atrs(g, n, [['ia', 4], ['ib', 4]]); g.instanceCount = 0; this.t = { value: 0 };
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: this.t },
+      vertexShader: `attribute vec4 ia, ib; uniform float t; varying vec3 n, v, c; varying float al, al2; void main(){ c = ib.rgb; al = ib.a; al2 = position.y; float f = ia.x * 1.7 + ia.z; vec3 q = position; q *= 1. + .035 * sin(q.y * 4. + t * 5. + f) + .025 * sin(q.x * 5. - t * 4. + f); q.y *= .98 + .03 * sin(t * 6. + f);
+        vec4 w = modelViewMatrix * vec4(ia.xyz + q * ia.w, 1.); n = normalize(normalMatrix * normal); v = normalize(-w.xyz); gl_Position = projectionMatrix * w; }`,
+      fragmentShader: `uniform float t; varying vec3 n, v, c; varying float al, al2; void main(){ vec3 N = normalize(n); float k = max(0., dot(N, normalize(v))), orilla = pow(1. - k, 2.4), filo = smoothstep(.62, .9, 1. - k);
+        // dos brillos de jabón y una veta que cambia de tono: el centro queda limpio para que se vea quién va adentro
+        float b1 = smoothstep(.955, .985, dot(N, normalize(vec3(-.52, .62, .58)))), b2 = smoothstep(.988, .996, dot(N, normalize(vec3(.50, -.46, .73)))); float veta = .5 + .5 * sin(N.y * 7. + N.x * 3. + t * 1.6);
+        vec3 col = mix(c, vec3(1.), .30 * veta * orilla + .25 * filo); col = mix(col, vec3(1.), max(b1, b2)); float a = .07 + orilla * .62 + filo * .22 + b1 * .85 + b2 * .55; gl_FragColor = vec4(col * 1.08, min(1., a) * al); ${SALIDA} }` });
+    this.malla = new THREE.Mesh(g, m); this.malla.frustumCulled = false; this.malla.renderOrder = 6; this.n = 0;
+  }
+  empieza(dt) { this.n = 0; this.t.value += dt; }
+  pon(x, y, z, r, c, al) { if (this.n >= this.max || al <= .01) return; const i = this.n++; this.a.ia.setXYZW(i, x, y, z, r); this.a.ib.setXYZW(i, c.r, c.g, c.b, al); }
+  termina() { this.g.instanceCount = this.n; for (const k in this.a) this.a[k].needsUpdate = true; }
+}
