@@ -8,6 +8,11 @@ import { crearJefe } from '../render/elenco.js';
 import { guardado as G } from './guardado.js';
 
 const CARA = { susto: 'sorpresa', enojo: 'fuerza', risa: 'pillo' };
+/** Pose del jefe en los diálogos: acto y en qué punto se congela. Todos los jefes saben hacer estas tres. */
+const ANIMO = { normal: ['idle', 0], enojo: ['fase', .8], risa: ['burla', .5], triste: ['rendido', .45] };
+const ANIMO_DE = { calaca: { triste: ['rendido', .25] }, cabra: { enojo: ['fase', .46] }, zumbona: { enojo: ['fase', .46], triste: ['rendido', .7] } };
+/** Efectos de mentiras: se le puede pedir lo que sea y no hace nada. */
+const NADA = new Proxy(() => {}, { get: (_, p) => (p === Symbol.toPrimitive ? () => 0 : p === Symbol.iterator ? function* () {} : NADA), apply: () => NADA });
 export class Retratos {
   constructor(mundo) { this.m = mundo; this.c = new Map(); this.cola = []; this.S = 320; }
   _prep() { if (this.rt) return; this.rt = new THREE.WebGLRenderTarget(this.S, this.S, { samples: 4, colorSpace: THREE.SRGBColorSpace }); const s = this.s = new THREE.Scene(); s.environment = this.m.entorno; s.environmentIntensity = .85; const l = new THREE.DirectionalLight('#fff0dc', 2.6); l.position.set(3, 5, 6); const b = new THREE.DirectionalLight('#9fc4ff', 1.8); b.position.set(-5, 3, -4); s.add(l, b); this.cam = new THREE.PerspectiveCamera(24, 1, .1, 30); this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = this.S; }
@@ -22,11 +27,12 @@ export class Retratos {
   puesta(id, look, expr = 'feliz') { return this.crew(id, look, expr, true); }
   prenda(tipo, id) { return tipo === 'gorras' ? this.gorra(id) : tipo === 'crew' ? this.crew(id) : this.playera(id, ['cafeina', 'spooky', 'cabra', 'generik', 'registro', 'neon', 'tintazo', 'huesitos', 'sarape', 'crew', 'rayas', 'puntadas', 'mandala', 'lienzo'].includes(id) ? 0 : 1); }
   /** Foto del jefe: se arma, se deja quieto en su pose y se encuadra por su tamaño. */
-  jefe(id) {
-    const k = `j:${id}`; if (this.c.has(k)) return this.c.get(k); let o; const M = this.m, falso = new Proxy({ fx: new Proxy({}, { get: () => () => {} }) }, { get: (t, p) => (p in t ? t[p] : typeof M[p] === 'function' ? () => {} : M[p]) });
+  jefe(id, ex = 'normal') {
+    const [act, u] = ANIMO_DE[id]?.[ex] || ANIMO[ex] || ANIMO.normal, k = `j:${id}:${act}:${u}`; if (this.c.has(k)) return this.c.get(k); this._prep(); let o; const M = this.m, falso = new Proxy({ fx: NADA, escena: new THREE.Group(), cam: this.cam }, { get: (t, p) => (p in t ? t[p] : typeof M[p] === 'function' ? () => {} : M[p]) });
     try {
-      const st = { type: id, x: 0, z: 0, a: Math.PI / 2, hp: 1, maxHp: 1, phase: 1, act: 'idle', t: 1, vuln: false, alive: true }; o = crearJefe(id, { mundo: falso, s: st }); for (let i = 0; i < 40; i++) o.update(1 / 30, st, i / 30); const r = o.root || o; r.updateMatrixWorld(true);
-      const b = new THREE.Box3().setFromObject(r), c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), y = b.max.y - Math.min(t.y, 2.4) * .5, d = Math.max(t.x * .9, Math.min(t.y, 2.4)) * 1.12 / Math.tan((this.cam?.fov || 30) * Math.PI / 360) * .5 + t.z * .5;
+      const st = { type: id, x: 0, z: 0, a: Math.PI / 2, hp: 1, maxHp: 1, phase: 1, act: 'idle', t: 1, vuln: false, alive: true }, caja = () => { r.updateMatrixWorld(true); return new THREE.Box3().setFromObject(r); }; o = crearJefe(id, { mundo: falso, s: st }); const r = o.root || o; for (let i = 0; i < 40; i++) o.update(1 / 30, st, i / 30);
+      let b = caja(); if (u) { const DUR = 1.2; st.act = act; st.actDur = DUR; for (let i = 1; i <= 24; i++) { st.actT = DUR * u * i / 24; o.update(DUR * u / 24, st, 1.4 + st.actT); } const q = caja(); if (act === 'rendido') b = q; else b.max.y = Math.min(b.max.y + .5, Math.max(b.max.y, q.max.y)); } // enojado o burlón se encuadra como en reposo: lo que avienta puede salirse, la cara no
+      const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), alto = Math.min(t.y, 2.4), y = b.max.y - alto * .5, d = Math.max(t.x * .9, alto) * 1.12 / Math.tan(this.cam.fov * Math.PI / 360) * .5 + t.z * .5;
       this.c.set(k, this._foto(r, [c.x + d * .22, y + d * .1, c.z + d], [c.x, y, c.z]));
     } catch (e) { console.warn('retrato del jefe', id, e); this.c.set(k, ''); } finally { try { o?.dispose?.(); } catch { /* nada */ } }
     return this.c.get(k);
