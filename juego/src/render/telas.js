@@ -5,10 +5,12 @@
 import * as THREE from 'three';
 import { PLAYERA, GORRA } from '../datos/ropa.js';
 import { MARCA, logoTinta } from './marca.js';
+import { LADO, ALTO, CUERPO_V, MANGA_V, MANGA_L } from './playera.js';
 
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const mezcla = (a, b, t) => { const A = new THREE.Color(a), B = new THREE.Color(b); return `#${A.lerp(B, t).getHexString()}`; };
 function azar(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+const lerp = (a, b, t) => a + (b - a) * t;
 const TITULO = '"Barlow Condensed", "Arial Narrow", Impact, sans-serif';
 
 /** Trama de tela muy sutil encima de todo (multiplica). */
@@ -34,13 +36,29 @@ export function manchon(ctx, x, y, r, color, sem = 1) {
 }
 
 // ── PLAYERAS ─────────────────────────────────────────────────
+/** Lo que ocupa el cuerpo (56 cm de ancho) dentro de media tira del lienzo, para quien lo quiera extendido: `cv` → {x, y, w, h}. */
+export const recorte = (cv, lado = 0, ancho = .56) => { const W = cv.width, w = W * .5 * ancho / (2 * LADO); return { x: W * (.25 + .5 * lado) - w / 2, y: 0, w, h: cv.height * CUERPO_V }; };
 /** Dibuja en metros: origen en el centro del pecho, y hacia abajo. lado 0 frente, 1 espalda. */
 function enPlayera(ctx, W, H, lado, fn) {
-  const px = W * .5 * .82 / .56, py = H / .485;       // px por metro
-  ctx.save(); ctx.beginPath(); ctx.rect(W * .5 * lado, 0, W / 2, H); ctx.clip(); ctx.translate(W * (.25 + .5 * lado), (.83 - .60) * py); ctx.scale(px, py); fn(ctx); ctx.restore();
+  const px = W * .5 / (2 * LADO), py = H * CUERPO_V / ALTO;       // px por metro
+  ctx.save(); ctx.beginPath(); ctx.rect(W * .5 * lado, 0, W / 2, H * CUERPO_V); ctx.clip(); ctx.translate(W * (.25 + .5 * lado), (.83 - .60) * py); ctx.scale(px, py); fn(ctx); ctx.restore();
 }
 const logoEn = (c, color, w, x, y, giro = 0) => { const l = logoTinta(color, 900); c.save(); c.translate(x, y); c.rotate(giro); if (l) { const h = w * l.height / l.width; c.drawImage(l, -w / 2, -h / 2, w, h); } else { c.fillStyle = color; c.font = `900 .1px ${TITULO}`; c.textAlign = 'center'; c.scale(w / .3, w / .3); c.fillText('INKCAP', 0, .035); } c.restore(); };
 const texto = (c, t, x, y, h, color, peso = 900, it = 'italic ') => { c.save(); c.translate(x, y); c.scale(h / 100, h / 100); c.font = `${it}${peso} 100px ${TITULO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(t, 0, 4); c.restore(); };
+
+/** La manga desenrollada, en metros: origen arriba del hombro, x alrededor del brazo (±.37), y hacia el puño (0 a .27). */
+function enManga(ctx, W, H, fn) { const y0 = H * MANGA_V[0], h = H * (MANGA_V[1] - MANGA_V[0]); ctx.save(); ctx.beginPath(); ctx.rect(0, y0 - H * .008, W, h + H * .016); ctx.clip(); ctx.translate(W / 2, y0); ctx.scale(W / .74, h / MANGA_L); fn(ctx); ctx.restore(); }
+const MANGA = {
+  basic(c, p) { logoEn(c, p.tinta, .085, 0, .125); },
+  neon(c, p) { c.fillStyle = p.tinta; c.fillRect(-.4, .165, .8, .009); c.fillRect(-.4, .182, .8, .004); },
+  crew(c, p) { c.fillStyle = '#ccff00'; c.fillRect(-.4, .150, .8, .009); c.fillRect(-.4, .170, .8, .009); texto(c, '01', 0, .095, .075, p.tinta); },
+  rayas(c, p) { c.fillStyle = p.tinta; for (let i = 0; i < 5; i++) c.fillRect(-.4, .018 + i * .056, .8, .027); },
+  sarape(c) { franjasSarape(c, -.4, -.01, .8, .29, false, azar(33)); },
+  puntadas(c) { c.strokeStyle = '#fff3d6'; c.lineWidth = .006; c.setLineDash([.016, .011]); c.beginPath(); c.moveTo(-.4, .172); c.lineTo(.4, .172); c.stroke(); c.setLineDash([]); },
+  registro(c) { [['#00c2ff', .160], ['#ff2f87', .172], ['#ffd400', .184]].forEach(([k, y]) => { c.fillStyle = k; c.fillRect(-.4, y, .8, .007); }); },
+  tintazo(c) { manchon(c, .05, .10, .040, '#1746d1', 4); manchon(c, -.10, .06, .026, '#ff4fa3', 9); manchon(c, -.02, .175, .020, '#ccff00', 6); },
+  huesitos(c) { c.fillStyle = '#f1ead9'; c.fillRect(-.012, .045, .024, .10); for (const [x, y] of [[-.014, .045], [.014, .045], [-.014, .147], [.014, .147]]) { c.beginPath(); c.arc(x, y, .017, 0, 7); c.fill(); } },
+};
 
 function etiqueta(c, gen) { // etiqueta tejida del dobladillo (frente, abajo)
   c.save(); c.translate(.150, .196); c.scale(.001, .001); c.fillStyle = '#0c0c0e'; c.fillRect(-46, -20, 92, 40); if (gen) { c.fillStyle = '#c9c7bf'; c.fillRect(-42, -16, 84, 32); c.fillStyle = '#4a4a4c'; c.font = `800 20px ${TITULO}`; c.textAlign = 'center'; c.fillText('GENERIK', 0, 7); } else { c.fillStyle = '#b3121f'; c.fillRect(-42, -16, 52, 20); c.fillStyle = '#d9d9dc'; c.fillRect(12, -16, 30, 9); c.fillRect(-42, 6, 84, 10); const l = logoTinta('#eee', 300); if (l) c.drawImage(l, -38, -13, 44, 44 * l.height / l.width); } c.restore();
@@ -69,11 +87,13 @@ const guarda = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k
 const comoTextura = (cv, srgb = true) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };
 
 export function dibujaPlayera(id, W = 1024) {
-  const p = PLAYERA[id] || PLAYERA['basic-negra'], H = Math.round(W * .375), [cv, c] = lienzo(W, H);
+  const p = PLAYERA[id] || PLAYERA['basic-negra'], H = W / 2, [cv, c] = lienzo(W, H), HC = H * CUERPO_V;
   c.fillStyle = p.tela; c.fillRect(0, 0, W, H);
   for (const lado of [0, 1]) enPlayera(c, W, H, lado, (x) => { (ARTE[p.arte] || ARTE.nada)(x, p, lado); if (!lado && p.arte !== 'nada') etiqueta(x, p.id === 'generik'); });
-  // doble costura del dobladillo
-  c.strokeStyle = mezcla(p.tela, '#000000', .35); c.globalAlpha = .7; c.lineWidth = Math.max(1, H * .004); c.setLineDash([H * .012, H * .008]); for (const y of [.915, .93]) { c.beginPath(); c.moveTo(0, H * y); c.lineTo(W, H * y); c.stroke(); } c.globalAlpha = 1; c.setLineDash([]);
+  if (MANGA[p.arte]) enManga(c, W, H, (x) => MANGA[p.arte](x, p));
+  c.fillStyle = p.cuello || p.tela; c.fillRect(0, H * .974, W, H * .03);
+  // doble costura del dobladillo y del puño
+  c.strokeStyle = mezcla(p.tela, '#000000', .35); c.globalAlpha = .7; c.lineWidth = Math.max(1, HC * .0036); c.setLineDash([HC * .013, HC * .008]); const enM = (d) => H * lerp(MANGA_V[0], MANGA_V[1], d / MANGA_L); for (const y of [HC * .928, HC * .943, enM(.213), enM(.221)]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.globalAlpha = 1; c.setLineDash([]);
   trama(c, W, H); return cv;
 }
 export const texturaPlayera = (id, W = 1024) => guarda(`p:${id}:${W}`, () => comoTextura(dibujaPlayera(id, W)));

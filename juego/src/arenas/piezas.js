@@ -2,7 +2,7 @@
 // juntas en una sola malla, y cuadros dibujados por código (los de reserva cuando no están los de artistas).
 import * as THREE from 'three';
 import { vestir } from '../render/materiales.js';
-import { dibujaGorra, dibujaPlayera } from '../render/telas.js';
+import { dibujaGorra, dibujaPlayera, recorte } from '../render/telas.js';
 import { PLAYERA, GORRA } from '../datos/ropa.js';
 import { logo, texto, azar, PACK_GORRA, TIT, NEON, NEGRO, PAPEL } from './comun.js';
 
@@ -64,8 +64,8 @@ export function papelPicado(t, cuerdas, { cols = ['#ff3f7f', '#ffc21f', '#12b8b0
 // ── Playeras colgadas ────────────────────────────────────────
 /** Dibuja la playera extendida (molde de la malla «playera» de arena_popup: 1.0 × 0.92 m, origen en el cuello). lado: 0 frente, 1 espalda. */
 function telaExtendida(c, x, y, w, h, id, lado) {
-  const p = PLAYERA[id] || PLAYERA['basic-negra'], W = 1400, cv = dibujaPlayera(id, W), H = cv.height; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = p.tela; c.fillRect(0, 0, w, h);
-  const cw = w * .66, sw = W * .5 * .82, sx = W * (.25 + .5 * lado) - sw / 2, ch = h * .86; // el cuerpo ocupa el 66 % del ancho de la playera extendida
+  const p = PLAYERA[id] || PLAYERA['basic-negra'], W = 1400, cv = dibujaPlayera(id, W), R = recorte(cv, lado), H = R.h; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = p.tela; c.fillRect(0, 0, w, h);
+  const cw = w * .66, sw = R.w, sx = R.x, ch = h * .86; // el cuerpo ocupa el 66 % del ancho de la playera extendida
   if (['rayas', 'sarape', 'puntadas'].includes(id)) c.drawImage(cv, W * .5 * lado, 0, W * .5, H, 0, h * .10, w, ch * 1.02);
   c.drawImage(cv, sx, H * .035, sw, H * .965, (w - cw) / 2, h * .12, cw, ch); c.restore();
 }

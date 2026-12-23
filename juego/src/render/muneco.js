@@ -10,6 +10,7 @@ import { openPack } from './modelos.js';
 import { vinil, tela, vestir } from './materiales.js';
 import { texturaCara, celda, EXPR } from './caras.js';
 import { texturaPlayera, texturaGorra } from './telas.js';
+import { creaPlayera } from './playera.js';
 import { PERSONAJE } from '../datos/crew.js';
 import { GORRA } from '../datos/ropa.js';
 import cabeza from '../../recursos/modelos/personajes.json';
@@ -35,11 +36,7 @@ const geoVinil = (id, lod) => geo(`v:${id}:${lod}`, () => {
   const c = H.crew[id];
   return (lod ? PACK_LOD : PACK).geometry([{ name: 'cuerpo/brazos', color: lin(c.skin), rough: null }, { name: 'cuerpo/pantalon', color: lin(c.pants) }, { name: 'cuerpo/tenis', color: lin(c.shoe) }, { name: 'cuerpo/suela', color: lin(c.sole) }, { name: 'cuerpo/puntera', color: lin(c.toe) }, { name: `${id}/cabeza` }], { skin: true });
 });
-const geoPlayera = (lod) => geo(`playera:${lod}`, () => {
-  const P = lod ? PACK_LOD : PACK, g = P.geometry([{ name: 'cuerpo/playera' }, { name: 'cuerpo/cuello' }], { skin: true }), n0 = P.raw('cuerpo/playera').n, uv = g.attributes.uv;
-  for (let i = n0; i < uv.count; i++) uv.setXY(i, .4925, .06); // cuello: color liso de la tela
-  return g;
-});
+const geoPlayera = (lod) => geo(`playera:${lod ? 1 : 0}`, () => creaPlayera(lod ? 1 : 0));
 export const geoGorra = (lod = 0) => geo(`g:${lod}`, () => PACK_GORRA.geometry(lod ? 'gorra_lod' : 'gorra'));
 export const geoLogo = (lod = 0) => geo(`l:${lod}`, () => PACK_GORRA.geometry(lod ? 'logo_lod' : 'logo'));
 
