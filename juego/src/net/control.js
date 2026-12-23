@@ -8,6 +8,7 @@ import { SalaCliente, GRITOS } from './sala.js';
 import { entradaVacia, limpiaCodigo } from './protocolo.js';
 import { CREW, PERSONAJE, COLORES, EQUIPOS } from '../datos/crew.js';
 import { GORRAS, GORRA } from '../datos/ropa.js';
+import { RASTRO, rastroPrestado } from '../datos/rastros.js';
 import { CARTA } from '../datos/cartas.js';
 import { gorraArriba, ICONO, PALANCA, artePantalla, arteControl, silueta } from './control-arte.js';
 import { Despierto } from './despierto.js';
@@ -32,6 +33,7 @@ if (!Object.hasOwn(PERSONAJE, perfil.char || '')) { // la primera vez toca al az
   const l = CREW.filter((q) => q.id !== 'generico'); perfil = { char: l[Math.random() * l.length | 0].id, gorra: null, name: perfil.name || '' }; pon('perfil', perfil);
 }
 if (perfil.gorra && !Object.hasOwn(GORRA, perfil.gorra)) perfil.gorra = null;
+if (!Object.hasOwn(RASTRO, perfil.rastro || '')) { perfil.rastro = rastroPrestado(); pon('perfil', perfil); } // cada celular se queda con el suyo
 let vista = null;      // pantalla actual: {el, cierra}
 let avisoVela = lee('avisoVela', false);
 
@@ -111,7 +113,7 @@ function pantallaElige() {
 }
 
 // ── Conexión ─────────────────────────────────────────────────
-const lookDe = () => { const p = PERSONAJE[perfil.char]; return { playera: p.playera, gorra: perfil.gorra || p.gorra }; };
+const lookDe = () => { const p = PERSONAJE[perfil.char]; return { playera: p.playera, gorra: perfil.gorra || p.gorra, rastro: perfil.rastro }; };
 async function entra() {
   muestra({ el: html('<section class="pant"></section>') });
   capa('red', `${ICONO.gira}<h2 class="rot">Entrando</h2>`);

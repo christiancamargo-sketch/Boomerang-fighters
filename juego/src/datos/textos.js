@@ -40,6 +40,8 @@ export const REGLAS = {
 export const REGLA_EN = { cartas: { modos: { gorrazo: true, equipos: false, lata: false } }, banqueta: { modos: { gorrazo: true, equipos: true, lata: true }, gente: 3 } };
 export const reglaDeFabrica = (k, modo) => (REGLA_EN[k] ? REGLA_EN[k].modos[modo] === true : true);
 export const RARO = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
+/** Lo mismo para lo que es «el»: un rastro. */
+export const RARO_M = { comun: 'Común', rara: 'Raro', epica: 'Épico', legendaria: 'Legendario' };
 export const CONSEJOS = [
   'Si ya vas cayendo al hueco, un dash a tiempo te salva.', 'La gorra también pega de regreso. Ponte del otro lado del rival.', 'Deja apretado para cargar: la gorra vuela más lejos y más rápido.', 'Sin gorra no estás perdido: tu golpe empuja al vacío.', 'Un golpe justo antes del impacto le regresa la gorra a su dueño.',
   'Las latas brillan dos segundos antes de desaparecer.', 'Rebota la gorra en la pared: «de banda» no se la espera nadie.', 'El dash atrapa tu gorra desde más lejos.', 'En el Barrio Spooky, los portales del mismo color están conectados.', 'Con el parche de Bordado aguantas un gorrazo completo.',

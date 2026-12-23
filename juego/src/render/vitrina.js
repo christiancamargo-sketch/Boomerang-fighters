@@ -16,7 +16,7 @@
 //   portada    { protagonista: {char, playera, gorra}, crew: [{char…} ×4] }
 //   personaje  { char, playera, gorra, rotulo: false | 'TEXTO', temaFijo }
 //                v.pon({char, playera, gorra}) brinco + giro + tinta · v.gira(dx) dedo o ratón, en pixeles · v.emote('baile', seg)
-//   ropa       lo mismo + { enfoca }   v.enfoca('todo' | 'gorra' | 'playera' | 'espalda')
+//   ropa       lo mismo + { enfoca }   v.enfoca('todo' | 'gorra' | 'playera' | 'espalda' | 'rastro')   con 'rastro' avienta su gorra una y otra vez y suelta `look.rastro`
 //   crew       { jugadores: [...], lugares: 8 }   v.jugadores([{ char, look:{playera,gorra}, color, nombre, listo }]) lista completa cada vez
 //   resultado  { orden: [{ char, look, color, lugar? }] }   (lugar 1 repetido = equipo o empate; sin lugar, usa el orden)
 //   mapa       { nodos: [{ color, tecnica, estado: 'hecho'|'actual'|'cerrado', gorra? }], heroe: {char…} | false, en }
@@ -36,13 +36,14 @@ import { Muneco, hacerGorra, PACK_GORRA } from './muneco.js';
 import { duraGesto } from './gestos.js';
 import { Efectos } from './fx.js';
 import { Estelas } from './marcas.js';
+import { Rastros } from './rastros.js';
 import { Taller, azar } from './taller.js';
 import { logoTinta } from './marca.js';
 import { olvidaTexturas } from './telas.js';
 import { LATAS, lata } from './mundo.js';
 import { logo, texto, TIT, NEON, NEGRO } from '../arenas/comun.js';
 import { LETRAS } from '../datos/letras.js';
-import { PERSONAJE } from '../datos/crew.js';
+import { PERSONAJE, COLORES } from '../datos/crew.js';
 
 const V3 = THREE.Vector3, C3 = THREE.Color, TAU = Math.PI * 2, R = Math.random;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), facil = (t) => t * t * (3 - 2 * t);
@@ -100,11 +101,11 @@ export class Vitrina {
   monta(modo, op = {}) {
     this.desmonta(); const M = this.mundo; M.ajusta(); if (!M.escena) M.luzSol = null; this.modo = modo; this.op = { ...op }; this.forma = M.w / M.h < 1; this.q = M.q; this.actores = []; this.pasos = []; this.lado = op.lado || (modo === 'resultado' || modo === 'mapa' || modo === 'crew' ? 'centro' : 'izq'); this.zonaFija = op.zona || null; this.z = null; this.vista = { yaw: 0, pitch: .12, resp: 1 }; this.desecha = []; this.mt = 0;
     const s = this.escena = new THREE.Scene(); s.environment = M.entorno; s.environmentIntensity = .62; this._estudio(op.tema || { portada: 'tinta', personaje: TEMA_DE[op.char] || 'coral', ropa: TEMA_DE[op.char] || 'coral', crew: 'tinta', resultado: 'tinta', mapa: 'tinta' }[modo] || 'tinta');
-    this.fx = new Efectos(s, this.q); this.estelas = new Estelas(4, 30); s.add(this.estelas.malla); this.cam.aspect = M.w / M.h;
+    this.fx = new Efectos(s, this.q); this.estelas = new Estelas(4, 30); s.add(this.estelas.malla); this.rastros = modo === 'ropa' ? new Rastros(s, this.q) : null; this.cam.aspect = M.w / M.h;
     this[`_${modo}`](this.op); this._oye(true); this._camara(0, true); this.r.compile(s, this.cam); M.vigia?.reinicia(); return this;
   }
   desmonta() {
-    this._oye(false); if (!this.escena) return; for (const a of [...this.actores]) this._quita(a); this.actores = []; this.taller?.dispose(); this.taller = null; for (const g of this.sueltas || []) { g.children.forEach((m) => m.material.dispose()); } this.sueltas = []; this.fx.limpia(); this.escena.traverse((o) => { if (o.userData.mia) { o.geometry?.dispose(); o.material?.map?.dispose?.(); o.material?.dispose?.(); } }); this.desecha.forEach((d) => d.dispose()); sueltaTodo(this.escena); this.escena.background?.dispose?.(); this.sol.dispose(); this.espejo?.rt?.dispose(); this.espejo = null; this.escena = null; this.rot = null; this.grada = null; this.gk = ''; this.sujeto = this.heroe = this.ganador = this.nodos = this.letras = this.giro = this.cambio = this._apagado = null;
+    this._oye(false); if (!this.escena) return; for (const a of [...this.actores]) this._quita(a); this.actores = []; this.taller?.dispose(); this.taller = null; for (const g of this.sueltas || []) { g.children.forEach((m) => m.material.dispose()); } this.sueltas = []; this.fx.limpia(); this.rastros?.dispose(); this.rastros = this.otroRastro = null; this.escena.traverse((o) => { if (o.userData.mia) { o.geometry?.dispose(); o.material?.map?.dispose?.(); o.material?.dispose?.(); } }); this.desecha.forEach((d) => d.dispose()); sueltaTodo(this.escena); this.escena.background?.dispose?.(); this.sol.dispose(); this.espejo?.rt?.dispose(); this.espejo = null; this.escena = null; this.rot = null; this.grada = null; this.gk = ''; this.sujeto = this.heroe = this.ganador = this.nodos = this.letras = this.giro = this.cambio = this._apagado = null;
     const u = this.mundo.post.u; u.desenf.value = 0; u.gris.value = 0; u.crom.value = 0; if (this.css) { this.css = ''; this.mundo.canvas.style.filter = ''; this.mundo.css = ''; } olvidaTexturas((k) => k.endsWith(':2048'));
   }
 
@@ -262,7 +263,7 @@ export class Vitrina {
   // ── PERSONAJE y ROPA ──
   _pedestal(op, ropa) {
     this.sombraDe(2.7); this.ropa = ropa; const ta = this.ped = this._tarima(1.22, { alto: .34, cinta: ropa ? 'WWW.INKCAP.COM.MX  ·  ' : 'DISEÑADO POR ARTISTAS  ·  ' }), y = .358; this._espejo(1.05, y - .002, { k: .62 }); this.piso = y; this.piv = new THREE.Group(); this.piv.position.y = y; this.escena.add(this.piv); this.giro = { a: 0, v: 0, obj: 0, quieto: 9, vaiven: 0 };
-    this.look = { char: op.char || 'lienzo', playera: op.playera, gorra: op.gorra }; this.sujeto = this._actor({ ...this.look, padre: this.piv, grande: true, id: 0, emotes: ropa ? ['pose', 'pose', 'saludo', 'propio'] : ['propio', 'pose', 'propio', 'saludo'] }); this.sujeto.prox = ropa ? 6 : 1.6; this.cambio = null; this.sigue = null; this.uc.uFoco.value.set(0, -3.2, 5.2, .62); if (op.rotulo !== false) this._rotulo(this._nombre(this.look.char));
+    this.look = { char: op.char || 'lienzo', playera: op.playera, gorra: op.gorra }; this.rastroId = op.rastro || 'tinta'; this.sujeto = this._actor({ ...this.look, padre: this.piv, grande: true, id: 0, emotes: ropa ? ['pose', 'pose', 'saludo', 'propio'] : ['propio', 'pose', 'propio', 'saludo'] }); this.sujeto.prox = ropa ? 6 : 1.6; this.cambio = null; this.sigue = null; this.uc.uFoco.value.set(0, -3.2, 5.2, .62); if (op.rotulo !== false) this._rotulo(this._nombre(this.look.char));
     this._gotas([[1.42, 1.75, -.7, .085, 1], [1.56, 1.52, -.55, .04, 1], [-1.38, 1.05, -.6, .07, 0], [-1.52, 1.28, -.75, .035, 0], [1.5, .82, -.5, .055, 0], [-1.3, 1.98, -.9, .05, 1]].map(([x, Y, z, r, c]) => ({ x, y: Y, z, r, c: c ? NEON : '#ffffff' })));
     this.pasos.push((dt) => {
       const G = this.giro; G.quieto += dt; const base = this.foco === 'espalda' ? Math.PI : 0; if (G.quieto < .06) { /* lo están girando */ } else { G.a += G.v * dt; G.v *= Math.exp(-2.6 * dt); if (G.quieto > 2.6) { G.vaiven = Math.min(1, G.vaiven + dt * .5); const o = base + Math.sin(this.t * .55) * .30 * G.vaiven, d = difAng(G.a, o); G.v += (d * 7 - G.v * 4) * dt; } else G.vaiven = 0; }
@@ -271,7 +272,19 @@ export class Vitrina {
     this.enfoca(op.enfoca || 'todo', true);
   }
   _personaje(op) { this._pedestal(op, false); }
-  _ropa(op) { this._pedestal(op, true); }
+  _ropa(op) { this._pedestal(op, true); this._vueltas(); }
+  /** Pestaña de rastros: avienta su gorra, le da dos vueltas soltando lo que traiga y al atraparla truena el remate. */
+  _vueltas() {
+    let est = 0, t = 0, m = {}, g = null; const y = this.piso, col = new C3(COLORES[0].css), cur = new THREE.CatmullRomCurve3([[1.12, 1.02, .55], [1.02, 1.30, -.75], [0, 1.55, -1.35], [-1.02, 1.42, -.75], [-1.12, 1.08, .55], [0, .72, 1.25]].map(([a, b, c]) => new V3(a, b + y, c)), true), en = (k) => cur.getPointAt(((k % 1) + 1) % 1);
+    const guarda = () => { if (g) { g.removeFromParent(); g.children.forEach((q) => q.material.dispose()); this.sueltas = (this.sueltas || []).filter((q) => q !== g); g = null; } if (this.sujeto) this.sujeto.s = {}; est = 0; t = 0; m = {}; };
+    this.otroRastro = (ya) => { if (est !== 2) t = ya ? 9 : Math.max(t, .5); this.rastros.limpia(); };
+    this.pasos.push((dt) => {
+      this.rastros.update(dt, this.cam); const a = this.sujeto; if (!a) return; if (this.foco !== 'rastro' || this.cambio) { if (est) guarda(); return; } t += dt; a.prox = Math.max(a.prox, 1);
+      if (est === 0 && t > .9) { est = 1; t = 0; a.m.hacer(null); } else if (est === 1) { a.s = { cargando: true, carga: Math.min(1, t / .4) }; if (t > .5) { est = 2; t = 0; a.s = { tieneGorra: false }; a.m.evento('lanza'); g = hacerGorra(a.m.gorraId, { lod: this.q.lod }); g.scale.setScalar(.62); this.escena.add(g); (this.sueltas ||= []).push(g); this.alLanzar?.(); m = {}; } }
+      else if (est === 2) { const V = 2, k = t / 1.55, p = en(k - .04), q = en(k), e = Math.min(1, k * 7), f = Math.max(0, (k - V + .12) / .12), X = lerp(lerp(.42, q.x, e), .30, f), Y = lerp(lerp(y + 1.0, q.y, e), y + 1.05, f), Z = lerp(lerp(.3, q.z, e), .45, f); g.position.set(X, Y, Z); g.rotation.set((q.z - p.z) * .7, t * 19, -(q.x - p.x) * .7, 'ZXY'); this.estelas.punto(1, X, Y + .03, Z, col, .21); this.rastros.vuela(m, this.rastroId, X, Y, Z, col, .78); if (k >= V) { const n = this.rastroId; guarda(); est = 3; a.m.evento('atrapa'); a.m.sacude(4); this.rastros.remata(n, .15, .5, 0, .3, col, .8, y + .9); this.alAtrapar?.(); } }
+      else if (est === 3 && t > 1.2) { est = 0; t = .2; a.m.hacer('pose', 2); }
+    });
+  }
   _nombre(c) { return (this.op.rotulo && this.op.rotulo !== true ? this.op.rotulo : PERSONAJE[c]?.nombre || c).toUpperCase(); }
   /** Nombre gigante tono sobre tono en el fondo. */
   _rotulo(txt) {
@@ -280,7 +293,7 @@ export class Vitrina {
   }
   /** Cambia de personaje, playera o gorra con brinco, giro y polvo de tinta. */
   pon(n = {}) {
-    if (!this.sujeto) return this; const L = this.look, m = { char: n.char || L.char, playera: n.playera ?? (n.char && n.char !== L.char ? undefined : L.playera), gorra: n.gorra ?? (n.char && n.char !== L.char ? undefined : L.gorra) }; if (m.char === L.char && m.playera === L.playera && m.gorra === L.gorra) return this;
+    if (!this.sujeto) return this; if (n.rastro && n.rastro !== this.rastroId) { this.rastroId = this.op.rastro = n.rastro; this.otroRastro?.(); } const L = this.look, m = { char: n.char || L.char, playera: n.playera ?? (n.char && n.char !== L.char ? undefined : L.playera), gorra: n.gorra ?? (n.char && n.char !== L.char ? undefined : L.gorra) }; if (m.char === L.char && m.playera === L.playera && m.gorra === L.gorra) return this;
     this.look = m; Object.assign(this.op, m); if (this.cambio) { this.cambio.look = m; return this; } this.cambio = { t: 0, look: m, hecho: false, extra: 0 }; this.sujeto.m.hacer(null); this.sujeto.mareo = 0; this.sujeto.m.sacude(-6); return this;
   }
   _pasoCambio(dt) {
@@ -293,8 +306,8 @@ export class Vitrina {
   gira(dx) { const G = this.giro; if (!G) return this; const d = dx * .0095; G.a += d; G.v = clamp(lerp(G.v, d * 60, .4), -14, 14); G.quieto = 0; return this; }
   emote(e, dur = 2.6, i = 0) { const a = this.sujeto || this.actores.find((q) => q.id === i) || this.actores[0]; a?.m.hacer(e, dur); if (a) a.prox = dur + 2 + R() * 2; return this; }
   enfoca(k = 'todo', ya) {
-    this.foco = this.op.enfoca = k; const F = this.ropa ? { todo: [[-.78, .78, -.16, 2.06, -.45, .45], .03, .09, 26], gorra: [[-.56, .56, .98, 1.86, -.45, .62], .34, .24, 24], playera: [[-.52, .52, .28, 1.12, -.25, .35], .14, .02, 24], espalda: [[-.55, .55, .26, 1.16, -.35, .25], -.12, .05, 24] } : { todo: [[-.95, .95, -.50, 2.10, -.5, .9], 0, .075, 26], gorra: [[-.6, .6, .95, 1.95, -.45, .62], .3, .2, 26], playera: [[-.6, .6, .2, 1.2, -.3, .35], .1, .02, 26], espalda: [[-.6, .6, .2, 1.25, -.35, .3], -.1, .05, 26] }, [b, yaw, pitch, fov] = F[k] || F.todo, y = this.piso;
-    const an = this.vertical && k === 'todo' ? 1.42 : 1; this.caja = [b[0] * an, b[1] * an, b[2] + y, b[3] + y, b[4], b[5]]; this.vista = { ...this.vista, yaw, pitch, fov, resp: k === 'todo' ? .8 : .5 }; if (this.giro) { this.giro.quieto = 9; this.giro.vaiven = k === 'todo' ? .6 : .15; } if (ya) this.enc = null; return this;
+    this.foco = this.op.enfoca = k; const F = this.ropa ? { todo: [[-.78, .78, -.16, 2.06, -.45, .45], .03, .09, 26], gorra: [[-.56, .56, .98, 1.86, -.45, .62], .34, .24, 24], playera: [[-.52, .52, .28, 1.12, -.25, .35], .14, .02, 24], espalda: [[-.55, .55, .26, 1.16, -.35, .25], -.12, .05, 24], rastro: [[-1.24, 1.24, -.06, 1.98, -.9, 1.1], 0, .36, 26] } : { todo: [[-.95, .95, -.50, 2.10, -.5, .9], 0, .075, 26], gorra: [[-.6, .6, .95, 1.95, -.45, .62], .3, .2, 26], playera: [[-.6, .6, .2, 1.2, -.3, .35], .1, .02, 26], espalda: [[-.6, .6, .2, 1.25, -.35, .3], -.1, .05, 26] }, [b, yaw, pitch, fov] = F[k] || F.todo, y = this.piso;
+    if (k === 'rastro') this.otroRastro?.(true); const an = this.vertical && k === 'todo' ? 1.42 : 1; this.caja = [b[0] * an, b[1] * an, b[2] + y, b[3] + y, b[4], b[5]]; this.vista = { ...this.vista, yaw, pitch, fov, resp: k === 'todo' ? .8 : .5 }; if (this.giro) { this.giro.quieto = 9; this.giro.vaiven = k === 'todo' ? .6 : .15; } if (ya) this.enc = null; return this;
   }
 
   // ── CREW (sala de espera) ──

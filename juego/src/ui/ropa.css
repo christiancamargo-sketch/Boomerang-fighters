@@ -1,0 +1,6 @@
+/* Vestidor: rastros. Aquí el color ES lo que se compra: lo bloqueado se ve apagadito pero a color. */
+.rejilla .cosa[data-k^=rastros] img{padding:0;width:100%;height:calc(100% - var(--u)*2.2);object-fit:cover;object-position:50% 40%}
+.cosa.no[data-k^=rastros] img{filter:saturate(.85);opacity:.72}
+.cosa.no.on[data-k^=rastros] img,.cosa.no.primero[data-k^=rastros] img{filter:none;opacity:1}
+/* Con cuatro pestañas en el celular parado, los nombres se salían de su botón */
+@media (orientation:portrait){.p-ropa .tabs{gap:5px}.p-ropa .tabs .tab{flex:0 1 auto;font-size:min(17px,4.25vw);padding-inline:.5em;white-space:nowrap}.p-ropa .llevas{white-space:nowrap;flex:none;padding-inline:.6em}}

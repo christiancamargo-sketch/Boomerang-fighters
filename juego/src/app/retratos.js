@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { Muneco, hacerGorra, hacerPlayera, EXPR } from '../render/muneco.js';
 import { crearJefe } from '../render/elenco.js';
+import { pintaRastro } from '../render/rastros.js';
+import { COLORES } from '../datos/crew.js';
 import { guardado as G } from './guardado.js';
 
 const CARA = { susto: 'sorpresa', enojo: 'fuerza', risa: 'pillo' };
@@ -25,7 +27,12 @@ export class Retratos {
   playera(id, lado = 0) { const k = `p:${id}:${lado}`; if (!this.c.has(k)) { const m = hacerPlayera(id), g = new THREE.Group(); m.position.y = -.47; g.rotation.y = lado ? Math.PI + .22 : -.22; g.add(m); this.c.set(k, this._foto(g, [0, .71, 2.38], [0, .004, 0], 480)); m.material.dispose(); } return this.c.get(k); }
   /** De cuerpo entero, para lucir la ropa puesta (el busto de crew() corta en el pantalón). */
   puesta(id, look, expr = 'feliz') { return this.crew(id, look, expr, true); }
-  prenda(tipo, id) { return tipo === 'gorras' ? this.gorra(id) : tipo === 'crew' ? this.crew(id) : this.playera(id, ['cafeina', 'spooky', 'cabra', 'generik', 'registro', 'neon', 'tintazo', 'huesitos', 'sarape', 'crew', 'rayas', 'puntadas', 'mandala', 'lienzo'].includes(id) ? 0 : 1); }
+  /** El rastro saliendo de tu gorra: la foto se toma en la esquina y lo demás se pinta por detrás. */
+  rastro(id, gorra = G.look().gorra) {
+    const k = `r:${id}:${gorra}`; if (!this.c.has(k)) { const g = hacerGorra(gorra, { W: 512 }), S = this.S; g.rotation.set(.34, .62, -.30); g.scale.setScalar(.66); this._foto(g, [-.40, .0, 4.7], [-.40, -.27, 0]); g.children.forEach((m) => m.material.dispose()); const x = this.cv.getContext('2d'), P = (t) => [S * (.04 + .59 * t), S * (.90 - .16 * t - .33 * t * t), S * (.11 + .14 * t)];
+      const f = document.createElement('canvas'); f.width = f.height = S; const y = f.getContext('2d'); pintaRastro(y, id, P, COLORES[0].css); y.drawImage(this.cv, 0, 0); x.clearRect(0, 0, S, S); this.c.set(k, f.toDataURL('image/webp', .9)); } return this.c.get(k);
+  }
+  prenda(tipo, id) { return tipo === 'rastros' ? this.rastro(id) : tipo === 'gorras' ? this.gorra(id) : tipo === 'crew' ? this.crew(id) : this.playera(id, ['cafeina', 'spooky', 'cabra', 'generik', 'registro', 'neon', 'tintazo', 'huesitos', 'sarape', 'crew', 'rayas', 'puntadas', 'mandala', 'lienzo'].includes(id) ? 0 : 1); }
   /** Foto del jefe: se arma, se deja quieto en su pose y se encuadra por su tamaño. */
   jefe(id, ex = 'normal') {
     const [act, u] = ANIMO_DE[id]?.[ex] || ANIMO[ex] || ANIMO.normal, k = `j:${id}:${act}:${u}`; if (this.c.has(k)) return this.c.get(k); this._prep(); let o; const M = this.m, falso = new Proxy({ fx: NADA, escena: new THREE.Group(), cam: this.cam }, { get: (t, p) => (p in t ? t[p] : typeof M[p] === 'function' ? () => {} : M[p]) });

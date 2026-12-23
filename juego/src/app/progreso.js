@@ -5,7 +5,7 @@
 import { guardado as G } from './guardado.js';
 import { CREW } from '../datos/crew.js';
 import { NIVELES } from '../sim/index.js';
-import { GORRA, PLAYERA } from '../datos/ropa.js';
+import { PRENDA } from '../datos/ropa.js';
 
 export const hoy = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const semillaDe = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -15,7 +15,7 @@ export const NIVEL_MAX = 40;
 /** Lo que dan en gotas subir de nivel y cada sello nuevo. Medido con principiantes: la historia deja unas 2,000 gotas por hora; al vencer al primer jefe ya alcanza, por poquito, para una prenda épica (600) y luego para una de 200 a 350 por capítulo. */
 export const POR_NIVEL = 30, POR_SELLO = 12;
 /** Premios por subir de nivel (además de las gotas): personajes y ropa. */
-export const PREMIOS_NIVEL = { 2: ['crew', 'seri'], 3: ['gorras', 'cuadros'], 4: ['crew', 'zurci'], 5: ['playeras', 'rayas'], 6: ['gorras', 'camuflaje'], 7: ['crew', 'axo'], 8: ['playeras', 'crew'], 10: ['gorras', 'neon'], 12: ['playeras', 'neon'], 14: ['gorras', 'cafe'], 16: ['playeras', 'huesitos'], 20: ['gorras', 'estrellas'], 25: ['playeras', 'sarape'] };
+export const PREMIOS_NIVEL = { 2: ['crew', 'seri'], 3: ['gorras', 'cuadros'], 4: ['crew', 'zurci'], 5: ['playeras', 'rayas'], 6: ['gorras', 'camuflaje'], 7: ['crew', 'axo'], 8: ['playeras', 'crew'], 10: ['gorras', 'neon'], 12: ['playeras', 'neon'], 14: ['gorras', 'cafe'], 16: ['playeras', 'huesitos'], 18: ['rastros', 'pixel'], 20: ['gorras', 'estrellas'], 25: ['playeras', 'sarape'], 30: ['rastros', 'papel'], 35: ['rastros', 'rayo'], 40: ['rastros', 'oro'] };
 /** Premios al vencer a cada jefe: el personaje de su mundo y la gorra (la tinta) recuperada. */
 export const PREMIOS_JEFE = { c1j: [['gorras', 'inkcap-roja'], ['playeras', 'tintazo']], c2j: [['crew', 'espiral'], ['gorras', 'inkcap-negra'], ['playeras', 'mandala']], c3j: [['crew', 'calaca'], ['gorras', 'inkcap-jaspe'], ['playeras', 'spooky']], c4j: [['crew', 'pegote'], ['gorras', 'inkcap-azul-marino'], ['playeras', 'cafeina']], c5j: [['crew', 'cabrito'], ['gorras', 'inkcap-gris'], ['playeras', 'cabra']], c6j: [['crew', 'generico'], ['gorras', 'inkcap-azul-rey'], ['gorras', 'generik'], ['playeras', 'generik']] };
 // Ninguna es de alguien que ya venga en la crew para entonces: esa ropa se abre con el personaje, y el mapa prometía un premio que no salía.
@@ -23,7 +23,7 @@ export const PREMIOS_SELLOS = [[9, 'gorras', 'flamas'], [18, 'gorras', 'chorread
 
 /** Da una prenda de premio. Si ya la habías conseguido por tu lado, te regresa sus gotas: ni el premio sale vacío ni te arrepientes de haberla comprado. */
 function premia(tipo, id, premios, ya) {
-  const gotas = tipo !== 'crew' && G.d.tiene[tipo].includes(id) ? (tipo === 'gorras' ? GORRA : PLAYERA)[id].gotas : 0;
+  const gotas = tipo !== 'crew' && G.d.tiene[tipo].includes(id) ? PRENDA[tipo][id].gotas : 0;
   if (gotas) { G.d.perfil.gotas += gotas; ya.push({ tipo, id, gotas }); } else if (G.da(tipo, id)) premios.push({ tipo, id });
 }
 

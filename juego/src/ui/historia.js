@@ -8,7 +8,7 @@ import { CAPITULOS, NIVEL, VOZ, JEFES, EXTRA, capituloDe, TITULO } from '../hist
 import { NIVELES } from '../sim/index.js';
 import { PERSONAJE, COLORES } from '../datos/crew.js';
 import { DIFICULTAD } from '../datos/textos.js';
-import { GORRA, PLAYERA } from '../datos/ropa.js';
+import { PRENDA } from '../datos/ropa.js';
 
 const TEC = ['popup', 'grafiti', 'tatuaje', 'sticker', 'acuarela', 'bordado', 'serigrafia'];
 const deCap = (n) => NIVELES.filter((x) => x.cap === n), sellos = (s) => `<span class="sellos">${s.map((v) => ico('sello', v ? 'si' : '')).join('')}</span>`;
@@ -89,7 +89,7 @@ const finNivel = (app, { id, r, ok, g, premio }) => {
   return {
     html: `<div class="lado"><div class="etq" style="opacity:1" data-e="0">${N.nombre}${ok ? sube : D.sello}</div><h1 data-e="0" class="${ok && st.boss ? 'larga' : ''}">${ok ? (st.boss ? '¡Tinta recuperada!' : '¡Listo!') : D.titulo}</h1>${ok ? `<div class="sello3" data-e="1">${s.map((v, k) => `<div class="${v ? 'si' : ''}" style="--n:${k}">${ico('sello')}${R[k]}</div>`).join('')}</div>` : D.html}${bloquePremio(app, pr)}<div class="fila" data-e="${ok ? 8 : 1}">${ok && sig ? `<button class="btn neon primero" data-f data-a="sig" data-inicio>Siguiente ${ico('der')}</button>` : ''}${busca ? `<button class="btn neon primero" data-f data-a="mapa" data-inicio>Buscar sellos ${ico('der')}</button>` : ''}${ok ? `<button class="btn ${sig || busca ? '' : 'neon primero'}" data-f data-a="otra" ${sig || busca ? '' : 'data-inicio'}>${ico('otra')} Repetir</button>` : D.fila}${busca ? '' : '<button class="btn" data-f data-a="mapa">Mapa</button>'}</div></div>${ok ? '' : D.capa}`, clase: 'p-resultado',
     escena: ok ? { modo: 'resultado', lado: 'izq', ...zona, tema: 'menta', orden: gente } : { modo: 'crew', lado: 'izq', ...zona, tema: 'noche', jugadores: gente },
-    cuadro() { D?.cuadro(); }, sale() { D?.sale(); }, vivo(el) { D?.vivo(el); app.audio.music('resultados', { fade: .4 }); app.mus = 'resultados'; if (ok) s.forEach((v, k) => v && setTimeout(() => el.isConnected && app.snd('stamp'), 500 + k * 320)); animaPremio(app, el, pr); const ya = [...(premio?.ya || []), ...(g?.ya || [])]; if (ya.length) app.ui.aviso(`Ya tenías ${ya.map((q) => `«${(q.tipo === 'gorras' ? GORRA : PLAYERA)[q.id].nombre}»`).join(' y ')}: te regresamos ${ya.reduce((a, q) => a + q.gotas, 0)} gotas`, { icono: 'gota', dur: 5200 }); }, atras: () => app.ui.ir('mapa', { cap: st.cap }), txtAtras: 'Mapa',
+    cuadro() { D?.cuadro(); }, sale() { D?.sale(); }, vivo(el) { D?.vivo(el); app.audio.music('resultados', { fade: .4 }); app.mus = 'resultados'; if (ok) s.forEach((v, k) => v && setTimeout(() => el.isConnected && app.snd('stamp'), 500 + k * 320)); animaPremio(app, el, pr); const ya = [...(premio?.ya || []), ...(g?.ya || [])]; if (ya.length) app.ui.aviso(`Ya tenías ${ya.map((q) => `«${PRENDA[q.tipo][q.id].nombre}»`).join(' y ')}: te regresamos ${ya.reduce((a, q) => a + q.gotas, 0)} gotas`, { icono: 'gota', dur: 5200 }); }, atras: () => app.ui.ir('mapa', { cap: st.cap }), txtAtras: 'Mapa',
     acc: { sig: () => app.nivel(sig.id), otra: () => app.repite(id), baja() { H.vuelve = (H.bajo = (H.bajo || 0) + 1) < 3 ? H.vuelve || H.dificultad : null; /* a la tercera ya no insistimos */ D.baja(); app.repite(id); }, mapa: () => app.ui.ir('mapa', { cap: ok && sig ? sig.cap : busca ? leFalta() : st.cap }) },
   };
 };

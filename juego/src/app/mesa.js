@@ -4,12 +4,14 @@
 // ─────────────────────────────────────────────────────────────
 import { CREW, COLORES, EQUIPOS, PERSONAJE } from '../datos/crew.js';
 import { PLAYERAS, GORRAS } from '../datos/ropa.js';
+import { rastroPrestado } from '../datos/rastros.js';
 import { guardado as G } from './guardado.js';
 
 const azar = (l) => l[Math.random() * l.length | 0];
 const DE_BOT = CREW.filter((c) => c.id !== 'generico').map((c) => c.id);
-/** Los bots modelan ropa INKCAP de verdad casi siempre. */
-export function lookBot(char) { const c = PERSONAJE[char], pr = PLAYERAS.filter((p) => p.real), gr = GORRAS.filter((g) => g.real); return Math.random() < .3 ? { playera: c.playera, gorra: c.gorra } : { playera: azar(pr).id, gorra: azar(gr).id }; }
+/** Los bots modelan ropa INKCAP de verdad casi siempre, y uno de cada tres presume rastro. */
+const rastroBot = () => (Math.random() < .34 ? rastroPrestado() : 'tinta');
+export function lookBot(char) { const c = PERSONAJE[char], pr = PLAYERAS.filter((p) => p.real), gr = GORRAS.filter((g) => g.real); return { ...(Math.random() < .3 ? { playera: c.playera, gorra: c.gorra } : { playera: azar(pr).id, gorra: azar(gr).id }), rastro: rastroBot() }; }
 
 export class Mesa {
   constructor(sala = null) { this.sala = sala; this.antes = new Map(); /* quién traía cada control: si se sale y vuelve, sigue siendo la misma persona */ this.l = []; this.oyentes = new Set(); this.max = 8; if (sala) this.quita0 = sala.onChange(() => this._sala()); }
@@ -30,7 +32,7 @@ export class Mesa {
   /** Personaje para quien llega: el que menos se repita en la mesa. */
   _charNuevo() { const C = G.crew(), n = (c) => this.l.filter((a) => a.char === c).length, m = Math.min(...C.map(n)); return azar(C.filter((c) => n(c) === m)); }
   /** Si ya hay alguien con ese personaje, llega con ropa prestada para que no salgan idénticos. */
-  _lookNuevo(char) { const l = this.l.filter((a) => a.char === char).map((a) => a.look); let k = G.look(char); for (let i = 0; i < 9 && l.some((q) => q.playera === k.playera || q.gorra === k.gorra); i++) k = lookBot(char); return k; }
+  _lookNuevo(char) { const l = this.l.filter((a) => a.char === char).map((a) => a.look); let k = G.look(char); for (let i = 0; i < 9 && l.some((q) => q.playera === k.playera || q.gorra === k.gorra); i++) k = lookBot(char); return { ...k, rastro: rastroPrestado(this.l.map((a) => a.look?.rastro)) }; }
   /** Con más gente en la sala, «Jugador» a secas no dice quién es. */
   nom(a) { return a.nombre === 'Jugador' && this.locales.length > 1 ? 'Jugador 1' : a.nombre; }
 

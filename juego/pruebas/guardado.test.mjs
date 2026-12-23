@@ -34,3 +34,18 @@ test('ningún premio prometido sale vacío: cada jefe y cada meta de sellos da a
   }
   G.ya();
 });
+test('rastros: se compran una vez, se guardan en el perfil y no en la ropa, y el que ya no existe vuelve a Pura Tinta', async () => {
+  const { PRENDA } = await import('../src/datos/ropa.js'), { PREMIOS_NIVEL } = await import('../src/app/progreso.js'); let g = await carga(null);
+  assert.equal(g.look().rastro, 'tinta'); assert.ok(g.tieneRopa('rastros', 'tinta')); assert.ok(!g.tieneRopa('rastros', 'gis')); assert.ok(!g.tieneRopa('rastros', 'oro'));
+  assert.ok(!g.compra('rastros', 'calaveritas'), 'sin gotas no hay calaveritas'); g.d.perfil.gotas = PRENDA.rastros.gis.gotas + 10; assert.ok(g.compra('rastros', 'gis')); assert.equal(g.d.perfil.gotas, 10); assert.ok(g.tieneRopa('rastros', 'gis'));
+  g.d.perfil.gotas = 99999; assert.ok(!g.compra('rastros', 'oro'), 'el de nivel 40 no se compra');
+  g.pon('osote', { rastro: 'gis' }); assert.equal(g.d.perfil.rastro, 'gis'); assert.equal(g.look('lienzo').rastro, 'gis'); assert.ok(!('rastro' in g.d.looks.osote)); g.ya();
+  g = await carga(mem.get('gorrazo.v1')); assert.equal(g.d.perfil.rastro, 'gis'); assert.deepEqual(g.d.tiene.rastros, ['gis']);
+  g = await carga({ perfil: { rastro: 'ya-no-existe' }, tiene: { rastros: ['nada', 'gis', 'gis'] } }); assert.equal(g.d.perfil.rastro, 'tinta'); assert.deepEqual(g.d.tiene.rastros, ['gis']);
+  g = await carga({ perfil: { nombre: 'Vale', gotas: 40 }, tiene: { gorras: [] } }); assert.equal(g.d.perfil.rastro, 'tinta', 'una partida de antes de los rastros carga igual');
+  for (const [tipo, id] of Object.values(PREMIOS_NIVEL)) assert.ok(tipo === 'crew' || PRENDA[tipo]?.[id], `${tipo} ${id}`);
+});
+test('subir de nivel entrega los rastros prometidos, hasta la Hoja de Oro del 40', async () => {
+  const P = await import('../src/app/progreso.js'), { guardado: G } = await import('../src/app/guardado.js'); Object.assign(G.d.perfil, { nivel: 1, xp: 0, gotas: 0 }); G.d.tiene = { crew: [], playeras: [], gorras: [], rastros: [] };
+  for (let i = 0; i < 4000 && G.d.perfil.nivel < 40; i++) P.sumaXp(400); assert.equal(G.d.perfil.nivel, 40); assert.deepEqual(G.d.tiene.rastros, ['pixel', 'papel', 'rayo', 'oro']); assert.ok(G.tieneRopa('rastros', 'oro')); G.ya();
+});

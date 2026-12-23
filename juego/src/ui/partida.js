@@ -4,7 +4,7 @@ import { esc, num, nodo, tiempo } from './nucleo.js';
 import { cab, paso, tope } from './inicio.js';
 import { MODOS, ORDEN_MODOS, ESCENARIO, ORDEN_ARENAS, DIFICULTAD, REGLAS, REGLA_EN, reglaDeFabrica, COPA, CONSEJOS } from '../datos/textos.js';
 import { PERSONAJE, EQUIPOS, CREW } from '../datos/crew.js';
-import { PLAYERA, GORRA } from '../datos/ropa.js';
+import { PRENDA } from '../datos/ropa.js';
 import { MODES } from '../sim/index.js';
 import { TECLAS } from '../app/entrada.js';
 
@@ -127,7 +127,7 @@ const pausa = (app, { s, solto }) => { const coop = !!s.S?.objective, cl = s.tip
 
 /** Bloque de experiencia y premios, con la barra que se llena. */
 export const bloquePremio = (app, x) => {
-  if (!x) return ''; const nom = (q) => (q.tipo === 'crew' ? PERSONAJE[q.id].nombre : (q.tipo === 'gorras' ? GORRA : PLAYERA)[q.id].nombre), mis = x.misiones || [], log = x.logros || [], pre = x.premios || [];
+  if (!x) return ''; const nom = (q) => (q.tipo === 'crew' ? PERSONAJE[q.id].nombre : PRENDA[q.tipo][q.id].nombre), mis = x.misiones || [], log = x.logros || [], pre = x.premios || [];
   const mas = [...pre.map((q) => `<span class="pildora cosa2"><img data-r="${q.tipo}:${q.id}" alt=""><span>${q.tipo === 'crew' ? 'Se une a la crew' : 'Prenda nueva'}<b>${nom(q)}</b></span></span>`), ...(mis.length ? [`<span class="pildora">${ico('ok')}${mis.length === 1 ? 'Misión cumplida' : `${mis.length} misiones cumplidas`}<b>+${mis.reduce((a, m) => a + m.gotas, 0)}</b></span>`] : []), ...log.map((l) => `<span class="pildora oro">${ico('medalla')}${l.n}<b>+30</b></span>`)];
   return `<div class="gana der" data-e="6"><div class="fila"><b>Nivel <span id="nv">${x.de.nivel}</span></b><div class="barra crece"><i id="xp" style="--v:${x.de.nivel >= app.P.NIVEL_MAX ? 1 : x.de.xp / app.P.xpNivel(x.de.nivel)}"></i></div><span class="chip n">+${x.xp} XP</span><span class="chip g">${ico('gota')}+${x.gotas}</span></div>${mas.length ? `<div class="mas">${mas.join('')}</div>` : ''}</div>`;
 };

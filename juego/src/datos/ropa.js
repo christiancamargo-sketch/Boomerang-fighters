@@ -4,6 +4,8 @@
 // corte: 'oversize' = hombro caído, manga al codo y largo a la cadera (250 g); sin corte = regular (180 g). En «spooky» la ficha no lo dice: por confirmar.
 // rareza: comun | rara | epica | legendaria. gotas: precio en el juego.
 // ─────────────────────────────────────────────────────────────
+import { RASTRO } from './rastros.js';
+
 export const TIENDA = 'https://www.inkcap.com.mx/tienda';
 /** Página de una prenda real en la tienda (`real.liga` es su dirección allá). */
 export const paginaDe = (p) => (p?.real?.liga ? `https://www.inkcap.com.mx/producto/${p.real.liga}` : TIENDA);
@@ -50,3 +52,5 @@ export const GORRAS = [
 
 const idx = (l) => Object.fromEntries(l.map((x) => [x.id, x]));
 export const PLAYERA = idx(PLAYERAS), GORRA = idx(GORRAS);
+/** Todo lo que se consigue con gotas, por tipo. */
+export const PRENDA = { gorras: GORRA, playeras: PLAYERA, rastros: RASTRO };
