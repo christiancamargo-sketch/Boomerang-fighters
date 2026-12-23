@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { Mundo } from '../render/mundo.js';
 import { Vitrina } from '../render/vitrina.js';
+import { entornoEstudio } from '../render/materiales.js';
+import { Despierto } from '../net/despierto.js';
 import { audio } from '../audio/audio.js';
 import { UI } from '../ui/nucleo.js';
 import { Hud } from '../ui/hud.js';
@@ -33,7 +35,7 @@ import MARCA from 'marca:datos';
 const RC = new THREE.Raycaster(), PISO = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.9), V2 = new THREE.Vector2(), P3 = new THREE.Vector3();
 
 export class App {
-  constructor(raiz) { this.raiz = raiz; raiz.innerHTML = '<canvas id="lienzo"></canvas><div id="hud"></div><div id="tactil"></div><div id="ui"></div>'; this.G = guardado; this.P = progreso; this.audio = audio; this.logo = LOGO; this.marca = MARCA; this.mesa = null; this.sesion = null; this.sala = null; this.cliente = null; this.copa = null; this.acc = { ir: (x) => this.ui.ir(x), cierra: () => this.ui.cierra(), completa: () => this.completa(), web: (u) => this.web(u) }; }
+  constructor(raiz) { this.raiz = raiz; raiz.innerHTML = '<canvas id="lienzo"></canvas><div id="hud"></div><div id="tactil"></div><div id="ui"></div>'; this.G = guardado; this.P = progreso; this.audio = audio; this.logo = LOGO; this.marca = MARCA; this.mesa = null; this.sesion = null; this.sala = null; this.cliente = null; this.copa = null; this.despierto = new Despierto(); this.acc = { ir: (x) => this.ui.ir(x), cierra: () => this.ui.cierra(), completa: () => this.completa(), web: (u) => this.web(u) }; }
   get movimiento() { return this.G.aj.movimiento && !this.menosMov; }
   snd(n, o) { audio.play(n, o); }
   musica(n) { if (n !== this.mus) { this.mus = n; audio.music(n, { fade: .7 }); } }
@@ -42,11 +44,16 @@ export class App {
   async arranca({ carga } = {}) {
     this.menosMov = matchMedia?.('(prefers-reduced-motion: reduce)').matches; const q = (s) => this.raiz.querySelector(s), aj = this.G.aj; carga?.(.15);
     this.entrada = new Entrada(); this.pantallas = { ...inicio, ...partida, ...ropa, ...historia, ...wifi }; this.ui = new UI(q('#ui'), this); this.hud = new Hud(q('#hud'), this); this.tactil = this.entrada.tactil = new Tactil(q('#tactil')); this.entrada.alPausa = (auto) => this.pausar(auto);
-    this.mundo = new Mundo(q('#lienzo'), { calidad: aj.calidad === 'auto' ? undefined : aj.calidad }); this.mundo.calidadFija = aj.calidad !== 'auto'; await this.mundo.prepara(); carga?.(.6); this.vitrina = new Vitrina(this.mundo); this.vitrina.alAterrizar = () => this.snd('bounce_madera', { vol: .4 }); this.retratos = new Retratos(this.mundo); this.cine = new Cine(this); this.aplicaAjustes();
+    this.mundo = new Mundo(q('#lienzo'), { calidad: aj.calidad === 'auto' ? undefined : aj.calidad }); this.mundo.calidadFija = aj.calidad !== 'auto'; await this.mundo.prepara(); this._cuidaVideo(q('#lienzo')); carga?.(.6); this.vitrina = new Vitrina(this.mundo); this.vitrina.alAterrizar = () => this.snd('bounce_madera', { vol: .4 }); this.retratos = new Retratos(this.mundo); this.cine = new Cine(this); this.aplicaAjustes();
     const au = globalThis.GORRAZO_AUDIO; audio.init(au || (async (f) => { const r = await fetch(`audio/${f}`); if (!r.ok) throw new Error(f); return f.endsWith('.json') ? r.json() : r.arrayBuffer(); })).catch(() => {}); carga?.(1);
     this.servidor = await hayServidor(); this.codigoUrl = codigoDeLaDireccion(); addEventListener('pointermove', (e) => { if (!this.sesion && e.pointerType === 'mouse') this.vitrina.puntero?.(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }); addEventListener('beforeunload', () => { this.G.ya(); }); let ult = performance.now();
     const cuadro = (t) => { requestAnimationFrame(cuadro); const dt = Math.min(.1, (t - ult) / 1000); if (dt <= 0) return; ult = t; this.cuadro(dt); }; requestAnimationFrame(cuadro);
     if (this.codigoUrl && this.servidor) this.ui.ir('entrar', { codigo: this.codigoUrl }); else this.ui.ir('portada');
+  }
+  /** El celular puede quitarle el video al juego (llamada, otra app). Se pausa y, al volver, se rehace la luz ambiental, que solo vive en la tarjeta. */
+  _cuidaVideo(c) {
+    c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.pausar(true); });
+    c.addEventListener('webglcontextrestored', () => { const M = this.mundo, v = M.entorno, n = M.entorno = entornoEstudio(M.r); for (const s of [M.escena, this.vitrina?.escena, this.retratos?.s]) if (s && s.environment === v) s.environment = n; v?.dispose?.(); });
   }
   cuadro(dt) { this.entrada.cuadro(); if (this.sesion) { this.sesion.cuadro(dt); const p = this.sesion?.S?.players[this.sesion.humanos[0]?.i]; this.tactil.estado(p); } else if (this.cine.on) this.cine.cuadro(dt); else if (this.vitrinaOn) this.vitrina.dibuja(dt); this.ui.cuadro(dt); }
   aplicaAjustes() { const a = this.G.aj; audio.volumes({ music: a.musica, sfx: a.efectos, voice: a.voces }); this.mundo.sacudeK = a.sacudida; this.raiz.classList.toggle('quieto', !this.movimiento); if (a.calidad === 'auto') this.mundo.calidadFija = false; else { this.mundo.calidadFija = true; this.mundo.calidad(a.calidad); } }
@@ -64,17 +71,21 @@ export class App {
   pasa(id, p) { this.ui.ocupada = false; this.ui.ir(id, p); return this.ui.destapa(); }
   /** Arma y arranca una partida. o: { modo, arena, puntos, reglas, jugadores, stage, dificultad, vel, latas, semilla, alFin } */
   async jugar(o) {
-    if (this.arrancando) return; this.arrancando = true; await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const arena = !o.arena || o.arena === 'azar' ? ORDEN_ARENAS[Math.random() * ORDEN_ARENAS.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos';
+    if (this.arrancando) return; this.arrancando = true; this.despierto.pide();
+    try { return await this._jugar(o); } catch (e) { console.error(e); this.arrancando = false; await this.cierraSesion(); this.mundo.desmonta?.(); this.copa = null; await this.pasa('principal'); this.ui.aviso('Algo falló al armar la partida. Intenta otra vez.', { icono: 'info', color: '#ff5a4d' }); }
+  }
+  async _jugar(o) {
+    await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const arena = !o.arena || o.arena === 'azar' ? ORDEN_ARENAS[Math.random() * ORDEN_ARENAS.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos';
     let cfg = { mode: M.id, arena, points: o.puntos || undefined, rules: o.reglas || {}, seed: o.semilla ?? (Math.random() * 0x7fffffff | 0), stage: o.stage, difficulty: o.dificultad, cansEvery: o.latas, slots: jugadores.map((j) => ({ name: j.nombre, kind: j.kind, char: j.char, look: j.look, difficulty: j.difficulty, ...(equipos ? { team: j.team } : {}) })) };
     const st = o.stage && (typeof o.stage === 'string' ? nivelSim(o.stage) : o.stage); if (st?.arena) cfg.arena = st.arena; this.conf = { ...o, arena: cfg.arena }; this.nivelAct = st || null;
     let tipo = 'local'; if (sala && !o.stage) { const { slots, ...r } = cfg; cfg = sala.start(r); tipo = 'anfitrion'; }
     const s = new Sesion(this, { cfg, jugadores, tipo, sala, vel: o.vel, alFin: (r) => (o.alFin ? o.alFin(r) : this.finPartida(r)), esperaFin: o.stage ? .3 : .6 }); await this._entraSesion(s, st); this.arrancando = false; return s;
   }
-  async _entraSesion(s, st) { s.monta(); this.hud.monta(s, { nivel: st }); if (st?.type && this.grisNivel(st)) this.mundo.destiñe(this.grisNivel(st)); this.sesion = s; this.entrada.enJuego = true; this.raiz.querySelector('#tactil').classList.toggle('ve', this.entrada.ultimo === 'tactil' && s.humanos.length > 0); this.mus = null; audio.music(audio.themeFor(s.o.cfg.arena, s.o.cfg.mode, st?.boss), { fade: .5, restart: true }); s.cuadro(1 / 60); await this.ui.destapa(); }
+  async _entraSesion(s, st) { this.despierto.pide(); s.monta(); this.hud.monta(s, { nivel: st }); if (st?.type && this.grisNivel(st)) this.mundo.destiñe(this.grisNivel(st)); this.sesion = s; this.entrada.enJuego = true; this.raiz.querySelector('#tactil').classList.toggle('ve', this.entrada.ultimo === 'tactil' && s.humanos.length > 0); this.mus = null; audio.music(audio.themeFor(s.o.cfg.arena, s.o.cfg.mode, st?.boss), { fade: .5, restart: true }); s.cuadro(1 / 60); await this.ui.destapa(); }
   /** El mundo de la historia está desteñido hasta vencer al jefe de ese capítulo. */
   grisNivel(st) { return !st.cap || this.P.pasado(`c${st.cap}j`) ? 0 : .86; }
   async pausar(auto) { const s = this.sesion; if (!s || s.fin || this.enPausa || this.ui.pila.length) return; if (s.tipo === 'cliente') { if (auto) return; } this.enPausa = true; if (s.tipo !== 'cliente') s.pausa(true); this.entrada.enJuego = false; this.snd('ui_back'); const r = await this.ui.modal('pausa', { s }); this.enPausa = false; if (this.sesion !== s) return; if (r === 'salir') { this.salirPartida(); return; } if (r === 'otra') { this.jugar(this.conf); return; } this.entrada.enJuego = true; if (s.tipo !== 'cliente') s.pausa(false); }
-  async cierraSesion() { if (this.sesion) { this.sesion.cierra(); this.sesion = null; } this.hud.quita(); this.entrada.enJuego = false; this.raiz.querySelector('#tactil').classList.remove('ve'); this.mus = null; }
+  async cierraSesion() { this.despierto.suelta(); if (this.sesion) { this.sesion.cierra(); this.sesion = null; } this.hud.quita(); this.entrada.enJuego = false; this.raiz.querySelector('#tactil').classList.remove('ve'); this.mus = null; }
   async salirPartida() { await this.ui.tapa(); const s = this.sesion; this.ui.limpia(); await this.cierraSesion(); this.ui.ocupada = false; if (s?.tipo === 'anfitrion') { this.sala.backToLobby(); this.ui.ir('mesa', {}); } else if (s?.tipo === 'cliente') { this.cliente?.leave(); this.cliente = null; this.ui.ir('principal'); } else if (this.nivelAct && this.conf.modo === 'historia') this.ui.ir('mapa', { cap: this.nivelAct.cap }); else { this.copa = null; this.ui.ir(this.conf?.volver || 'principal'); } await this.ui.destapa(); }
 
   async finPartida(r) {

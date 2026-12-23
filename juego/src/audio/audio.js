@@ -133,7 +133,8 @@ function crea() {
   N.lim.threshold.value = -5; N.lim.knee.value = 3; N.lim.ratio.value = 14; N.lim.attack.value = 0.002; N.lim.release.value = 0.12;
   N.fin = g(0.8, ctx.destination); // compensa la ganancia automática del compresor de los navegadores
   N.lim.connect(N.fin);
-  N.master = g(1, N.lim);
+  N.sube = g(1.6, N.lim); // sonoridad final: cerca de -17 LUFS en partida
+  N.master = g(1, N.sube);
   N.music = g(1, N.master); N.sfx = g(1, N.master); N.voice = g(1, N.master);
   N.filtro = ctx.createBiquadFilter(); N.filtro.type = 'lowpass'; N.filtro.frequency.value = 20000; N.filtro.Q.value = 0.5; N.filtro.connect(N.music);
   N.duck = g(1, N.filtro);

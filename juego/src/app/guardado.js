@@ -14,12 +14,21 @@ const base = () => ({
   ajustes: { musica: .65, efectos: .9, voces: .9, calidad: 'auto', sacudida: 1, vibra: true, nombres: true, contraste: false, movimiento: true, dificultad: 'normal' },
   ultima: { modo: 'gorrazo', arena: 'callejon', bots: 3, puntos: null },
 });
-const mezcla = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') mezcla(a[k], b[k]); else if (b[k] !== undefined) a[k] = b[k]; return a; };
+/** Copia lo guardado encima de lo de fábrica. Lo que no sea del mismo tipo se ignora: un archivo dañado nunca tumba el juego. */
+const clase = (v) => (Array.isArray(v) ? 'lista' : v === null ? 'nada' : typeof v);
+const mezcla = (a, b) => { for (const k of Object.keys(b)) { const v = b[k], h = a[k]; if (v === undefined || v === null && h !== null) continue; if (h === undefined || h === null) a[k] = v; else if (clase(h) !== clase(v) || typeof v === 'number' && !Number.isFinite(v)) continue; else if (clase(v) === 'object') mezcla(h, v); else a[k] = v; } return a; };
+/** Deja solo valores que existen de verdad (por si una versión nueva quita una prenda o alguien editó el archivo). */
+function sanea(d) {
+  const p = d.perfil, n = (v, a, b, x) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : x); p.nivel = Math.floor(n(p.nivel, 1, 999, 1)); p.xp = n(p.xp, 0, 1e9, 0); p.gotas = Math.floor(n(p.gotas, 0, 1e9, 0)); if (!PERSONAJE[p.char]) p.char = 'lienzo'; p.nombre = String(p.nombre).slice(0, 14) || 'Jugador';
+  for (const [k, l] of Object.entries(d.looks)) { if (!PERSONAJE[k] || clase(l) !== 'object') { delete d.looks[k]; continue; } if (!PLAYERA[l.playera]) delete l.playera; if (!GORRA[l.gorra]) delete l.gorra; }
+  const T = { crew: PERSONAJE, playeras: PLAYERA, gorras: GORRA }; for (const k in T) d.tiene[k] = [...new Set(d.tiene[k].filter((x) => T[k][x]))]; d.nuevos = d.nuevos.filter((x) => { const [t, i] = String(x).split(':'); return T[t]?.[i]; });
+  const f = base(), A = d.ajustes; for (const k of ['musica', 'efectos', 'voces', 'sacudida']) A[k] = n(A[k], 0, 1, f.ajustes[k]); if (!['auto', 'baja', 'media', 'alta'].includes(A.calidad)) A.calidad = 'auto'; return d;
+}
 
 class Guardado {
-  constructor() { this.d = base(); this.oyentes = new Set(); this.persiste = true; try { const t = localStorage.getItem(CLAVE); if (t) mezcla(this.d, JSON.parse(t)); } catch { this.persiste = false; } }
+  constructor() { this.d = base(); this.oyentes = new Set(); this.persiste = true; let t = null; try { t = localStorage.getItem(CLAVE); } catch { this.persiste = false; } if (t) try { const o = JSON.parse(t); if (clase(o) === 'object') { mezcla(this.d, o); sanea(this.d); } } catch { this.d = base(); try { localStorage.setItem(`${CLAVE}.roto`, t); } catch { /* sin espacio */ } } if (globalThis.addEventListener) for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (this.t && (e === 'pagehide' || document.hidden)) this.ya(); }); }
   guarda() { clearTimeout(this.t); this.t = setTimeout(() => this.ya(), 120); this.oyentes.forEach((f) => f(this.d)); }
-  ya() { try { localStorage.setItem(CLAVE, JSON.stringify(this.d)); } catch { this.persiste = false; } }
+  ya() { clearTimeout(this.t); this.t = 0; try { localStorage.setItem(CLAVE, JSON.stringify(this.d)); this.persiste = true; } catch { this.persiste = false; } }
   alCambiar(f) { this.oyentes.add(f); return () => this.oyentes.delete(f); }
   borra() { const a = this.d.ajustes; this.d = base(); this.d.ajustes = a; this.ya(); this.oyentes.forEach((f) => f(this.d)); }
 
