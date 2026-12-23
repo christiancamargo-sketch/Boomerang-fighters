@@ -67,19 +67,21 @@ export class Jugada {
       if (this.r < .24) return false; this.lista = true; H.oculta(true); this.tac.classList.remove('ve'); M.sinNombres = M.sinAros = true; M.fx.sinDestello = M.fx.sinLetras = true; M.toma(null); M._ronda(p.f[0].S); M.ronda = p.f[0].S.round; M.ult = -1; M.crom = 0; M.post.u.desenf.value = 1; this.el.classList.add('ve');
     }
     if (this.pego >= 0 && this.r - this.pego < .13) dt = 0; const d0 = this.u - p.t, q = this._vel(d0), du = dt * q; this.u = Math.min(this.fin, this.u + du); const F = p.f; let evs = []; while (this.k < F.length - 1 && F[this.k].t < this.u) { this.k++; if (F[this.k].evs.length) evs = evs.concat(F[this.k].evs); }
-    const f = F[this.k], g = F[Math.max(0, this.k - 1)], S = f.S, al = f === g ? 1 : lim((this.u - g.t) / Math.max(.001, f.t - g.t)); this._camara(S, this.u - p.t); M.movK = this.app.movimiento ? .4 : 0; M.dibuja(S, evs, du, al); this.app.audio.onEvents(evs, S);
+    const f = F[this.k], g = F[Math.max(0, this.k - 1)], S = f.S, al = f === g ? 1 : lim((this.u - g.t) / Math.max(.001, f.t - g.t)); this._camara(S, this.u - p.t); this._globitos(false); M.movK = this.app.movimiento ? .4 : 0; M.dibuja(S, evs, du, al); this.app.audio.onEvents(evs, S);
     if (this.pego < 0 && this.u >= p.t - .01) { this.pego = this.r; this.el.classList.add('pum'); this.el.classList.remove('espera'); if (this.app.movimiento) { const o = M.aPantalla(p.x, .9, p.z, {}); this._rayos(o.x, o.y - this.raya.parentNode.offsetTop); this.raya.dataset.on = 1; } }
     if (this.raya.dataset.on) this.raya.style.opacity = Math.ceil(lim(1 - (this.r - this.pego - .1) / .32) * 4) / 4 * .85; // a mano: con animación CSS descuadraba las barras
     this.el.classList.toggle('lenta', q < .5); this.barra.style.transform = `scaleX(${lim((this.u - F[0].t) / (this.fin - F[0].t)).toFixed(3)})`; return this.sal >= 0 || this.u >= this.fin;
   }
   /** Rayos de cómic que salen del golpe hacia la orilla. */
   _rayos(x, y) { const w = this.raya.parentNode.offsetWidth, h = this.raya.parentNode.offsetHeight, R = Math.hypot(w, h), m = Math.min(w, h), n = 34; let s = ''; for (let i = 0; i < n; i++) { const a = (i + .35 * Math.sin(i * 7.3)) / n * 6.2832, g = .012 + .014 * Math.abs(Math.sin(i * 3.1)), r = m * (.44 + .2 * Math.abs(Math.sin(i * 5.7))), q = (v, k) => `${(x + Math.cos(a + v) * k).toFixed(1)} ${(y + Math.sin(a + v) * k).toFixed(1)}`; s += `M${q(0, r)}L${q(-g, R)}L${q(g, R)}Z`; } this.raya.firstElementChild.setAttribute('d', s); }
+  /** El globito que dice qué lata es sirve para jugar; aquí solo tapaba el golpe. */
+  _globitos(si) { for (const v of this.app.mundo.lataV?.values() || []) for (const h of v.children) if (h.isSprite) h.visible = si; }
   _camara(S, d) { this.app.mundo.plano = this._plano(S, d); }
   _plano(S, d, lado = this.lado, alza = this.alza) {
     const M = this.app.mundo, p = this.p, o = this._pos(S) || p, alto = M.cam.aspect < 1 ? 1.5 : 1, k = suave((d + ANTES) / (ANTES - .3)), l = suave((d + .4) / .5), s = suave((d - .22) / .5), W = M.def.w / 2 - 2, H = M.def.d / 2 - 1.5, m = this.app.movimiento;
-    const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
-    const x = lerp(lerp(lerp(o.x, p.x, .45 + .4 * k), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, p.z, .45 + .4 * k), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
-    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7, k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
+    const cu = p.balon ? .30 + .22 * k : .45 + .4 * k; /* en los goles el balón viene de lejos: caben él y la portería */ const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
+    const x = lerp(lerp(lerp(o.x, p.x, cu), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, p.z, cu), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
+    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7 + (p.balon ? Math.min(5, sep * .55) : 0), k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
   }
   /** Escoge desde dónde (cuánto rodear y qué tan alto) se ve completo a quien le pegan: que no lo tape un mueble ni alguien parado enfrente. */
   _busca() {
@@ -100,5 +102,5 @@ export class Jugada {
     }
   }
   /** Quita marco y ajustes. Lo llama la sesión al terminar o si se cierra a media jugada. */
-  cierra() { for (const f of this.sueltos.splice(0)) f(); this.el.remove(); const M = this.app.mundo; M.sinNombres = this.antes.nombres; M.sinAros = this.antes.aros; if (M.fx) M.fx.sinDestello = M.fx.sinLetras = false; M.post.u.desenf.value = this.antes.desenf; M.plano = null; if (this.tacVe) this.tac.classList.add('ve'); }
+  cierra() { for (const f of this.sueltos.splice(0)) f(); this.el.remove(); const M = this.app.mundo; this._globitos(true); M.sinNombres = this.antes.nombres; M.sinAros = this.antes.aros; if (M.fx) M.fx.sinDestello = M.fx.sinLetras = false; M.post.u.desenf.value = this.antes.desenf; M.plano = null; if (this.tacVe) this.tac.classList.add('ve'); }
 }
