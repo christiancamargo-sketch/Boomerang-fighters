@@ -87,7 +87,7 @@ export class Hud {
     if (this.coop) this._coop(S); else this._marcador(S); this._jefe(S); this._orillas(S); this.cartas.cuadro(S, evs, dt);
   }
   /** Hasta dónde baja el marcador, para que los letreros de los jugadores no queden debajo. */
-  _techo() { const k = `${innerWidth}|${innerHeight}|${this.t > .6}`; if (k === this.tk) return; this.tk = k; const R = [...this.r.querySelectorAll('.marcador>*,.share')].map((n) => n.getBoundingClientRect()).filter((r) => r.width); this.app.mundo.techo = R.length ? { y: Math.max(...R.map((r) => r.bottom)) + 5, x0: Math.min(...R.map((r) => r.left)), x1: Math.max(...R.map((r) => r.right)) } : null; }
+  _techo() { const k = `${innerWidth}|${innerHeight}|${this.t > .6}`; if (k === this.tk) return; this.tk = k; const R = [...this.r.querySelectorAll('.marcador>*,.share,.obj')].map((n) => n.getBoundingClientRect()).filter((r) => r.width); this.app.mundo.techo = R.length ? { y: Math.max(...R.map((r) => r.bottom)) + 5, x0: Math.min(...R.map((r) => r.left)), x1: Math.max(...R.map((r) => r.right)) } : null; }
   /** Celular parado: no cabe toda la arena, así que en las orillas se asoma la ficha de quien está fuera de cuadro. */
   _orillas(S) {
     if (S.objective?.type === 'tutorial') this._faro(S);

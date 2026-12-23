@@ -55,7 +55,7 @@ export class CartasUI {
   _banca(S) {
     const s = this.hud.s, l = S.phase === 'play' ? (S.banqueta || []).filter((b) => this._dev(s.jug[b.i])) : [], T = this.tac(), tactil = this.app.entrada.ultimo === 'tactil', b = l[0], si = !!b && (s.solo || s.humanos.every((j) => l.some((q) => q.i === j.i))); T.classList.toggle('banca', !!b && tactil); T.classList.toggle('carga', !!b && b.cd > 0); const puede = si && s.tipo === 'local' && s.humanos.every((j) => l.some((q) => q.i === j.i)); T.classList.toggle('adelanta', puede);
     if (!si || tactil) { if (this.banca) { this.banca.remove(); this.banca = null; } return; }
-    if (!this.banca) { this.hud.pi?.remove(); this.hud.pi = null; const k = this.hud.teclas(), K = (q) => `<kbd>${q}</kbd>`; this.banca = nodo(`<div class="cl-banca"><b>La banqueta</b><span>${K(k.mover[0])} Camina</span><span class="gl">${K(k.lanzar[k.lanzar.length - 1])} Globo<i></i></span>${puede ? `<span class="ad">${K(k.dash[0])} Adelantar ×3</span>` : ''}</div>`); this.r.appendChild(this.banca); }
+    if (!this.banca) { this.hud.pi?.remove(); this.hud.pi = null; const k = this.hud.teclas(this._dev(s.jug[b.i])), K = (q) => `<kbd>${q}</kbd>`; this.banca = nodo(`<div class="cl-banca"><b>La banqueta</b><span>${K(k.mover[0])} Camina</span><span class="gl">${K(k.lanzar[k.lanzar.length - 1])} Globo<i></i></span>${puede ? `<span class="ad">${K(k.dash[0])} Adelantar ×3</span>` : ''}</div>`); this.r.appendChild(this.banca); }
     this.banca.classList.toggle('carga', b.cd > 0); this.banca.querySelector('.ad')?.classList.toggle('si', s.prisa === 3);
   }
 }
