@@ -175,7 +175,7 @@ def utileria():
         d = rbox((0, .275, 0), (.50, .275, .47), .075)(P); d = d + .030 * ruido(P)
         for z in (-.22, .22): d = d + .030 * np.exp(-((P[:, 2] - z) / .030) ** 2)
         return d
-    m = esc(paca, (-.6, -.06, -.6), (.6, .65, .6), .030, 640, '#f0b440', .9); k = ruido(m.v) * 2.4; m.color *= (1 - .32 * smooth(-.2, .9, k) + .12 * smooth(.2, -.9, k))[:, None]; m.ao(paca, .5); S['paca'] = m
+    m = esc(paca, (-.6, -.06, -.6), (.6, .65, .6), .044, 520, '#f0b440', .9); k = ruido(m.v) * 2.4; m.color *= (1 - .32 * smooth(-.2, .9, k) + .12 * smooth(.2, -.9, k))[:, None]; m.ao(paca, .5); S['paca'] = m
     pan = lambda P: .62 + .10 * np.sin(np.clip(P[:, 1] / 1.14, 0, 1) * np.pi)
     def barril(P):
         a = np.arctan2(P[:, 2], P[:, 0]); r = np.hypot(P[:, 0], P[:, 2]); d = np.maximum((r - pan(P)) * .98, np.abs(P[:, 1] - .57) - .57); d = d + .014 * np.exp(-((np.abs(((a / (2 * np.pi) * 18) % 1) - .5) - .5) / .055) ** 2); hueco = np.maximum(r - .545, 1.085 - P[:, 1]); return -smin(-d, hueco, .02)
@@ -185,10 +185,10 @@ def utileria():
     nop = sunion(.02, *ps); m = esc(nop, (-1, -.05, -.4), (1, 1.6, .4), .018, 900, '#2f9a5a', .5); m.v[:, 1] = np.maximum(m.v[:, 1], 0); m.ao(nop, .7); m.color *= (.75 + .45 * smooth(0, 1.3, m.v[:, 1]))[:, None]
     tun = [(-.33, .98, 0), (.02, 1.09, 0), (.36, 1.06, .02), (.55, 1.19, .02), (.68, 1.13, .02), (-.64, 1.16, 0)]; tm = merge(*[esc(ellipsoid(p, (.050, .068, .050)), np.array(p) - .1, np.array(p) + .1, .014, 80, '#ff2f6e', .3) for p in tun]); S['nopal'] = merge(m, tm)
     # público: muñequito sencillo en tres piezas (se pinta por instancia)
-    cu = sunion(.05, superell((0, .22, 0), (.20, .24, .15), 2.4), mirror(capsule((.17, .36, .0), (.30, .62, .04), .066, .060))); S['fan_cuerpo'] = esc(cu, (-.45, -.05, -.25), (.45, .75, .25), .024, 170, '#ffffff', .6)
-    ca = superell((0, .66, .01), (.27, .235, .235), 2.4); m = esc(ca, (-.35, .4, -.3), (.35, .95, .3), .026, 150, '#ffffff', .4); S['fan_cabeza'] = m
+    cu = sunion(.05, superell((0, .22, 0), (.20, .24, .15), 2.4), mirror(capsule((.17, .36, .0), (.30, .62, .04), .066, .060))); S['fan_cuerpo'] = esc(cu, (-.45, -.05, -.25), (.45, .75, .25), .034, 170, '#ffffff', .6)
+    ca = superell((0, .66, .01), (.27, .235, .235), 2.4); m = esc(ca, (-.35, .4, -.3), (.35, .95, .3), .038, 140, '#ffffff', .4); S['fan_cabeza'] = m
     oj = merge(*[esc(ellipsoid((s * .095, .655, .235), (.026, .036, .016)), (s * .095 - .04, .6, .2), (s * .095 + .04, .71, .27), .009, 30, '#17151c', .2) for s in (1, -1)]); bo = esc(ellipsoid((0, .575, .232), (.045, .028, .016)), (-.06, .54, .2), (.06, .61, .26), .009, 30, '#7a1626', .4); S['fan_cara'] = merge(oj, bo)
-    go = sunion(.02, inter(superell((0, .72, .0), (.285, .215, .255), 2.3), halfspace((0, -1, 0), -.735)), inter(ellipsoid((0, .752, .30), (.215, .020, .20)), halfspace((0, 0, -1), -.10))); S['fan_gorra'] = esc(go, (-.35, .68, -.3), (.35, .98, .55), .018, 190, '#ffffff', .6)
+    go = sunion(.02, inter(superell((0, .72, .0), (.285, .215, .255), 2.3), halfspace((0, -1, 0), -.735)), inter(ellipsoid((0, .752, .30), (.215, .034, .20)), halfspace((0, 0, -1), -.10))); S['fan_gorra'] = esc(go, (-.35, .68, -.3), (.35, .98, .55), .021, 150, '#ffffff', .6)
     return S
 
 

@@ -112,7 +112,7 @@ def zumbona(F):
     F.pieza('tanque', tq, 'tanque', '#54123c', .08, 700, res=54, luz=1)
     F.pieza('bandas', lambda P: np.maximum(grow(tq, .030)(P), np.abs(((P[:, 2] + 1.12) / .42 + 50.5) % 1 - .5) * .42 - .085), 'tanque', CIR, .24, 1000, res=66)
     F.pieza('tapon', sunion(.03, rcyl((0, 2.02, -1.95), .20, .10, .04, 2), rcyl((0, 1.98, -.36), .26, .12, .04, 2)), 'tanque', LAT, .18, 320, res=60)
-    F.pieza('ala', lambda P: np.maximum(sunion(.03, xf(superell((0, 0, 0), (.40, .045, .80), 2.2), (.80, 2.42, -1.02), (.16, .70, .30)), capsule((.22, 2.20, -.45), (.5, 2.24, -.7), .035))(P), -9 + 0 * P[:, 0]), 'alaL', '#d3c4ff', .25, 300, res=54, espejo='alaR')
+    F.pieza('ala', lambda P: np.maximum(sunion(.03, xf(xf(prisma(lambda x, y: (np.hypot(x / .42, y / .80) - 1) * .42, 0, .042, .035), (0, 0, 0), (np.pi / 2, 0, 0)), (.80, 2.42, -1.02), (.16, .70, .30)), capsule((.22, 2.20, -.45), (.5, 2.24, -.7), .035))(P), -9 + 0 * P[:, 0]), 'alaL', '#d3c4ff', .25, 300, res=54, espejo='alaR')
     F.calca('placa', tq, 'tanque', (0, 2.5, -1.12), (0, 1, -.1), .78, .30, 'placa_zumb', 7, 4, up=(0, 0, -1), lejos=.6, off=.036)
     # cola de cable con clavija
     p = 'tanque'; z = -2.0
@@ -325,3 +325,69 @@ def copiadora(F):
     for i, (x, z) in enumerate(((1, .70), (-1, .70), (1, -.72), (-1, -.72))): h(f'rued{i}', 'root', x, .17, z); ru.append((f'rued{i}', 0))
     F.pieza('rueda', sunion(.015, rcyl((0, 0, 0), .17, .085, .04, 0), rcyl((0, 0, 0), .075, .115, .02, 0)), 'root', OSC, .5, 200, res=34, inst=ru, grupo='r')
     F.suelta('hoja', lambda P: np.maximum(np.maximum(np.abs(P[:, 1] - .10 * np.cos(P[:, 0] * 3.2) + .05) - .012, np.abs(P[:, 0]) - .33), np.abs(P[:, 2]) - .43), PAP, .8, 160, paso=.014, tinte=lambda P: (np.where((np.abs(P[:, 0]) < .24) & (np.abs(P[:, 2]) < .33), .55 * (np.sin(P[:, 2] * 46) > .2), 0.), srgb('#8d929b')))
+
+
+@figura
+def generico(F):
+    """Don Genérico: caja de cartón de traje sobre un sello de goma gigante. Adentro hay un muñeco en blanco que nadie dibujó."""
+    h = F.hueso; CAR, CA2, CIN, TRA, TR2, GOM, BLA, NEG = '#b7b4ab', '#a19e94', '#8d8a80', '#474a5a', '#353745', '#cf4b38', '#fffdf6', '#1d1c22'
+    h('root', None, 0, 0, 0); h('podio', 'root', 0, 0, 0); h('lift', 'root', 0, 0, 0); h('cadera', 'lift', 0, .50, 0); h('torso', 'cadera', 0, .56, 0); h('saco', 'torso', 0, .95, 0); h('panza', 'cadera', 0, .55, 0); h('cabeza', 'torso', 0, 1.30, 0)
+    h('casco', 'cabeza', 0, 1.96, 0); h('trozo', 'cabeza', .45, 2.15, .4); h('entera', 'casco', 0, 1.96, 0); h('rota', 'casco', 0, 1.96, 0); h('pedazo', 'trozo', .45, 2.15, .4); h('hoyo', 'cabeza', 0, 2.1, .3); h('boca', 'casco', 0, 1.52, .74); h('bigote', 'casco', 0, 1.70, .74); h('corbata', 'torso', 0, 1.16, .44); h('gorra', 'torso', -.40, 1.05, .95)
+    for q, sg in (('L', 1), ('R', -1)):
+        p = 'trozo' if sg > 0 else 'casco'; h('ojo' + q, p, .37 * sg, 2.04, .735); h('pup' + q, p, .37 * sg, 2.04, .765); h('ceja' + q, p, .37 * sg, 2.28, .75); h('hombr' + q, 'torso', .56 * sg, 1.17, 0)
+        h('pierna' + q, 'cadera', .27 * sg, .52, 0)
+    # caja hueca, abierta arriba; el pedazo de enfrente a la izquierda se arranca en la última fase
+    zig = lambda t, f=5.2: np.abs((t * f) % 1 - .5) * .17
+    cj = rbox((0, 1.96, 0), (.80, .66, .72), .075); cas = lambda P: np.maximum(cj(P), -rbox((0, 2.10, 0), (.72, .74, .64), .03)(P))
+    cor = lambda P: np.maximum(np.maximum(.08 + zig(P[:, 1] + P[:, 2] * .6) - P[:, 0], 1.60 + zig(P[:, 0] + P[:, 2]) - P[:, 1]), -.12 + zig(P[:, 1] * 1.1 + P[:, 0]) - P[:, 2])
+    roto = lambda P: (smooth(.040, .012, np.abs(cor(P))) * smooth(-.004, -.022, cj(P)), srgb('#efe6cf'))
+    F.pieza('entera', lambda P: np.maximum(cj(P), -rbox((0, 2.66, 0), (.72, .16, .64), .02)(P)), 'entera', CAR, .82, 460, res=60, ao=.5, tinte=lambda P: (smooth(-.03, -.05, cj(P)) * .96, srgb('#2a2521')))
+    F.pieza('caja', lambda P: np.maximum(cas(P), .004 - cor(P)), 'rota', CAR, .82, 900, res=84, tinte=roto, ao=.5)
+    F.pieza('pedazo', lambda P: np.maximum(cas(P), cor(P) + .004), 'pedazo', CAR, .82, 400, res=66, tinte=roto, ao=.6)
+    F.pieza('cinta', lambda P: np.maximum(np.maximum(np.maximum(grow(cj, .010)(P), -grow(cj, -.02)(P)), np.abs(P[:, 0] + .02) - .075), np.maximum(P[:, 1] - 2.60, np.where(P[:, 2] > 0, 2.44 - P[:, 1], 1.86 - P[:, 1]))), 'casco', CIN, .35, 160, res=60, ao=0)
+    for n, x, z, hx, hz in (('F', 0, .70, .76, .34), ('B', 0, -.70, .76, .34)):
+        h('sol' + n, 'casco', 0, 2.60, z); F.pieza('sol' + n, rbox((0, 2.605, z - np.sign(z) * hz), (hx, .018, hz), .015), 'sol' + n, CA2, .85, 100, res=60, ao=.3); F.pieza('cinta' + n, rbox((-.02, 2.622, z - np.sign(z) * (hz - .01)), (.075, .012, hz + .004), .006), 'sol' + n, CIN, .35, 80, res=60, ao=0)
+    for n, sg in (('L', 1), ('R', -1)): h('sol' + n, 'casco', .73 * sg, 2.572, 0)
+    F.pieza('solL', rbox((.40, 2.572, 0), (.33, .014, .62), .012), 'solL', CAR, .85, 100, res=54, espejo='solR', ao=.3)
+    # cara impresa: ojos de rectángulo con pixel rojo, cejas gruesas, bigote de código de barras
+    F.pieza('ojo', rbox((.37, 2.04, .735), (.185, .155, .028), .035), 'ojoL', NEG, .3, 90, res=40, espejo='ojoR', ao=0)
+    F.pieza('pup', rbox((.37, 2.04, .765), (.062, .062, .022), .012), 'pupL', '#ff3b30', .3, 60, res=26, espejo='pupR', luz=1)
+    F.pieza('ceja', rbox((.37, 2.28, .75), (.225, .050, .040), .03), 'cejaL', NEG, .4, 90, res=44, espejo='cejaR', ao=0)
+    F.pieza('boca', rbox((0, 1.52, .735), (.30, .085, .024), .024), 'boca', NEG, .3, 90, res=44, ao=0)
+    F.pieza('dientes', union(*[rbox((x, 1.560, .755), (.060, .040, .016), .015) for x in (-.14, 0, .14)]), 'boca', '#fffdf4', .3, 120, res=60, ao=0)
+    F.calca('bigote', None, 'bigote', (0, 1.72, .775), (0, 0, 1), .96, .30, 'bigote_barras')
+    F.calca('frente', None, 'casco', (-.48, 2.50, .722), (0, 0, 1), .50, .15, 'frente_gen')
+    F.calca('nuca', None, 'casco', (0, 1.92, -.722), (0, 0, -1), 1.18, .66, 'et_generico')
+    # adentro: el muñeco en blanco
+    bl = sunion(.06, superell((0, 1.93, .02), (.60, .56, .58), 2.6), sphere((0, 1.40, 0), .22)); F.pieza('blanco', bl, 'cabeza', BLA, .45, 420, res=46, ao=.25)
+    F.calca('blanco', bl, 'cabeza', (0, 1.92, .5), (0, 0, 1), .92, .84, 'cara_blanca', 10, 8, off=.012)
+    # traje
+    tor = sunion(.05, superell((0, .98, 0), (.56, .36, .40), 3), cono((0, .70, 0), .54, .48, .16, .06)); F.pieza('saco', tor, 'saco', TRA, .7, 620, res=54)
+    F.pieza('camisa', lambda P: np.maximum(grow(tor, .014)(P), np.maximum(np.maximum(np.abs(P[:, 0]) - .30 * np.clip((P[:, 1] - .72) / .58, 0, 1), .74 - P[:, 1]), .05 - P[:, 2])), 'saco', '#f4f1ea', .7, 160, res=54)
+    lap = lambda P: np.maximum(np.maximum(grow(tor, .040)(P), -grow(tor, -.01)(P)), np.maximum(np.abs(np.abs(P[:, 0]) - .03 - .36 * np.clip((P[:, 1] - .72) / .58, 0, 1)) - .075, np.maximum(.70 - P[:, 1], .02 - P[:, 2])))
+    F.pieza('solapas', lap, 'saco', TR2, .45, 360, res=60)
+    F.pieza('faldon', lambda P: np.maximum(cono((0, .58, 0), .60, .52, .12, .04)(P), -cono((0, .54, 0), .54, .46, .14, .02)(P)), 'panza', TRA, .7, 260, res=50)
+    F.pieza('pelvis', superell((0, .50, 0), (.44, .15, .32), 3), 'panza', TR2, .7, 140, res=36)
+    F.pieza('botones', union(*[sphere((.02, y, .42), .036) for y in (.78, .66)]), 'saco', '#e8c25a', .2, 100, res=50, ao=0)
+    F.pieza('corbata', sunion(.015, xf(cono((0, 0, 0), .075, .10, .065, .03), (0, 1.17, .455), (0, 0, 0)), xf(prisma(lambda x, y: np.maximum(np.abs(x) - .055 - .055 * np.clip((.0 - y) / .42, 0, 1), np.maximum(y - .02, -y - .46 + np.abs(x) * .9)), 0, .026, .015), (0, 1.12, .465), (-.03, 0, 0))), 'corbata', GOM, .5, 260, res=50, ao=.3)
+    F.pieza('hombro_b', mirror(sphere((.56, 1.12, 0), .185)), 'saco', BLA, .45, 180, res=40, ao=.4)
+    F.pieza('hombrera', sunion(.03, ellipsoid((.60, 1.17, 0), (.27, .185, .31)), torus((.60, 1.115, 0), .25, .035)), 'hombrL', TRA, .7, 260, res=40, espejo='hombrR')
+    F.calca('gafete', None, 'saco', (.335, .955, .437), (.10, 0, 1), .20, .25, 'gafete')
+    brazo(F, .66, 1.12, 0, .42, .40, .135, TRA, 'torso', .7, r2=.125, tris=200)
+    F.pieza('puno_c', torus((.66, .37, 0), .115, .045), 'manoL', '#f4f1ea', .7, 120, res=26, espejo='manoR')
+    F.ref('comun/guante', 'manoL', 1.35, '#c9c5ba'); F.ref('comun/puno', 'manoR', 1.35, '#c9c5ba', x=1)
+    F.pieza('pierna', capsule((.27, .50, 0), (.28, .16, 0), .165, .145), 'piernaL', TR2, .7, 120, res=28, espejo='piernaR')
+    F.pieza('zapato', lambda P: np.maximum(sunion(.03, superell((.29, .10, .10), (.18, .115, .30), 2.6), superell((.29, .04, .10), (.20, .04, .32), 3))(P), .002 - P[:, 1]), 'piernaL', '#1f1e25', .12, 260, res=40, espejo='piernaR')
+    # su gorra gris, que usa de escudo (copa al frente, visera hacia abajo)
+    co = ellipsoid((0, 0, 0), (.47, .47, .40)); g0 = V(-.40, 1.05, .95); gx = lambda f: (lambda P: f(P - g0))
+    F.pieza('copa', gx(lambda P: np.maximum(np.maximum(co(P), -ellipsoid((0, 0, 0), (.42, .42, .35))(P)), -P[:, 2] - .02)), 'gorra', '#8f939d', .7, 380, res=54, ao=.4)
+    F.pieza('costuras', gx(lambda P: np.maximum(np.minimum.reduce([np.hypot(co(P), P[:, 0] * np.sin(a) - P[:, 1] * np.cos(a)) for a in (0, np.pi / 3, 2 * np.pi / 3)]) - .012, -P[:, 2])), 'gorra', '#74787f', .7, 420, res=80, ao=0)
+    F.pieza('visera', gx(sunion(.015, lambda P: np.maximum(np.maximum(np.hypot(P[:, 0] / 1.05, (P[:, 1] + .30) / .95) - .48, P[:, 1] + .22), np.abs(P[:, 2] - .04 + .30 * P[:, 0] ** 2 - .05) - .028), torus((0, 0, 0), .455, .030, 2))), 'gorra', '#6f737e', .7, 360, res=60, ao=.4)
+    F.pieza('boton', gx(sphere((0, 0, .40), .055)), 'gorra', '#6f737e', .5, 80, res=24, ao=0)
+    d = V(0, -.42, 1); F.calca('gorra', gx(co), 'gorra', g0 + V(0, -.16, .3), d, .52, .22, 'parche_generik', 8, 4, off=.014)
+    # el podio: sello de goma gigante
+    F.pieza('goma', rbox((0, .085, 0), (.94, .085, .76), .04), 'podio', GOM, .6, 160, res=54)
+    F.pieza('madera', sunion(.02, rbox((0, .33, 0), (1.0, .175, .82), .07), rbox((0, .53, 0), (.86, .05, .68), .04)), 'podio', '#c08d55', .5, 320, res=56, tinte=lambda P: (.35 * (np.sin(P[:, 1] * 60 + 2 * np.sin(P[:, 0] * 3)) > .3), srgb('#9a6a3a')))
+    F.pieza('perillas', mirror(sunion(.02, rcyl((1.04, .33, 0), .09, .06, .03, 0), sphere((1.16, .33, 0), .135))), 'podio', NEG, .25, 260, res=60)
+    F.calca('podio', None, 'podio', (0, .33, .823), (0, 0, 1), 1.46, .26, 'placa_podio')
+    F.suelta('cacho', lambda P: rbox((0, 0, 0), (.16, .03, .12), .012)(P) + .02 * np.sin(P[:, 0] * 22) * (np.abs(P[:, 1]) < .1), '#ffffff', .8, 80, res=30)

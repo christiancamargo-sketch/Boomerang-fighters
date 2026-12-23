@@ -159,7 +159,7 @@ function ponColor() { document.documentElement.style.setProperty('--yo', miColor
 function pantallaSala() {
   const cat = c.catalogo || {};
   const crew = (cat.personajes?.length ? cat.personajes.map((p) => ({ ...PERSONAJE[p.id], ...p })) : CREW).filter((p) => p.id);
-  const gorras = cat.gorras?.length ? cat.gorras.map((g) => ({ ...GORRA[g.id], ...g })) : GORRAS.filter((g) => g.gotas !== null);
+  const gorras = cat.gorras?.length ? cat.gorras.map((g) => (typeof g === 'string' ? GORRA[g] : { ...GORRA[g.id], ...g })).filter((g) => g?.id) : GORRAS.filter((g) => g.gotas !== null);
   let k = Math.max(0, crew.findIndex((p) => p.id === perfil.char));
   const el = html(`<section class="pant sala">
     <div class="arriba">${MARCA}<div class="cod"><div class="chico">Sala</div><b class="rot"></b></div></div>

@@ -81,7 +81,7 @@ def limites(f, c=(0, 1.6, 0), R=3.2, paso=.16):
 
 
 # Presupuesto: qué tanto se reducen los triángulos pedidos (el pack completo no debe pasar de 900 KB).
-PRESUP = dict(borrabardas=.66, zumbona=.70, espresso=.64, cabra=.68, copia=.80, escudo=.80, dron=.80, rociador=.85, caja=.85)
+PRESUP = dict(borrabardas=.57, zumbona=.61, espresso=.52, cabra=.56, copiadora=.60, generico=.69, copia=.60, escudo=.60, dron=.62, rociador=.66, caja=.68, comun=.9, muneco=.62, tinta=.60, carrito=.64, blanco=.68, marca=.6)
 
 
 def malla(f, lo, hi, step, tris, color, rough):
@@ -92,9 +92,10 @@ def malla(f, lo, hi, step, tris, color, rough):
     if vals.min() > 0 or vals.max() < 0: raise ValueError('la forma no cruza la caja')
     v0, f0, _, _ = measure.marching_cubes(vals, 0.0, spacing=(step,) * 3, gradient_direction='ascent'); v0 = v0 + lo; v, fc = v0, f0
     if len(f0) > tris:
-        for agg in (3, 5, 7, 9):
-            v, fc = fast_simplification.simplify(v0.astype(np.float32), f0.astype(np.int32), target_count=int(tris), agg=agg); v = v.astype(float)
-            if len(fc) <= tris * 1.12: break
+        r = np.random.default_rng(1); v, fc = v0 + r.normal(0, .002 * step, v0.shape), f0                       # una nada de ruido: las caras planas perfectas se atoran al simplificar
+        for agg in (3, 5, 7, 7):
+            v, fc = fast_simplification.simplify(v.astype(np.float32), fc.astype(np.int32), target_count=int(tris), agg=agg); v = v.astype(float)
+            if len(fc) <= tris * 1.05: break
     for _ in range(4):
         g = grad(f, v, 1e-3); d = f(v); v = v - np.clip(d / np.maximum((g * g).sum(1), .05), -step, step)[:, None] * g
     n = grad(f, v, 1e-3); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)

@@ -20,7 +20,8 @@ class Enemigo extends Actor {
   }
   siempre(dt) { this.golpe = damp(this.golpe || 0, 0, 7, dt); if (this.golpe > .02) this.T.eje.rotation.x -= this.golpe * .5; }
   trasCaer(dt) { this.T.destello(Math.max(0, this.T.fl -= dt * 7) ** 2 * .9); this.ido = this.T.cae(dt, .85); }
-  fuera(dt) { this.trasCaer(Math.min(dt, .05)); return this.ido; }
+  /** Si se fue sin avisar (`alive` se perdió en el camino), aquí mismo empieza su caída. */
+  fuera(dt) { dt = this.dt = Math.min(dt, .05); if (!this.caido) { this.caido = true; this.T.sqx = 1; this.muere?.(this.kx || 0, this.kz || 0); } this.trasCaer(dt); return this.ido; }
 }
 
 // ── La Copia: juguete de cuerda mal impreso ──────────────────
