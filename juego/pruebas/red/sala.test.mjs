@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { espera, hasta, WifiMalo } from './ayuda.mjs';
 import { faltan, createMatch, codec } from './partida.mjs';
 import { creaServidor } from '../../servidor/servidor.mjs';
-import { SalaHost, SalaCliente } from '../../src/net/sala.js';
+import { SalaHost, SalaCliente, senalPara } from '../../src/net/sala.js';
 import { Memoria } from '../../src/net/conexion.js';
 import { Prediccion } from '../../src/net/prediccion.js';
 import { entradaVacia } from '../../src/net/protocolo.js';
@@ -159,4 +159,21 @@ test('el anfitrión se cae y vuelve; si no vuelve o cierra, todos se enteran', {
   ciclo.para(); h.close(); await hasta(() => fin, 3000, 'aviso'); assert.match(fin.texto, /sala|anfitri|cerr/i);
   const h2 = await anfitrion(), c2 = await cliente(h2, { name: 'Ana' }); let f2 = null; c2.on('cerrada', (e) => { f2 = e; });
   h2.con.para(1001); await hasta(() => f2, 5000, 'gracia del anfitrión'); assert.ok(f2.texto.length > 10);
+});
+
+test('Cascarita por la red: equipos, balón, gol, resultado y regreso a la sala', { timeout: 30_000 }, async () => {
+  const h = await anfitrion(); h.addBot(); h.addBot(); const c = await cliente(h, { name: 'Ana', jugadores: [{ name: 'Ana', team: 1 }] }); await hasta(() => h.players.length === 4 && c.yo);
+  h.players.forEach((s, i) => { s.team = i % 2; }); const m = createMatch(h.start({ mode: 'cascarita', arena: 'popup', points: 2, seed: 5, intro: 0 })), S = m.state; h.attach(m); await hasta(() => c.cfg?.mode === 'cascarita' && c.fase === 'partida');
+  assert.deepEqual(c.cfg.slots.map((s) => s.team), [0, 1, 0, 1]); const ciclo = corre(h, m), ev = []; await hasta(() => c.stateAt()?.ball && S.phase === 'play', 8000, 'saque');
+  let lejos = 0, n = 0; const t0 = Date.now(); while (Date.now() - t0 < 1500) { const q = c.stateAt(); ev.push(...c.takeEvents()); if (q?.ball && S.ball.st === 'juego' && q.ball.st === 'juego') { n++; assert.ok(Number.isFinite(q.ball.x + q.ball.z + q.ball.y)); lejos = Math.max(lejos, Math.hypot(q.ball.x - S.ball.x, q.ball.z - S.ball.z)); } await espera(16); }
+  assert.ok(n > 5, 'el balón viaja'); assert.ok(lejos < 6, `el invitado ve el balón a ${lejos.toFixed(1)} m de donde está`); // va unas décimas atrás y un cañonazo corre a 21 m/s
+  const gol = async (k) => { await hasta(() => S.phase === 'play', 9000, 'que siga el juego'); S.players.forEach((p, i) => { p.x = i % 2 ? 4 : -4; p.z = -6; }); m.fut.tiro = null; m.fut.ult = [{ i: 0, t: 0, tipo: 'gorra' }]; Object.assign(S.ball, { x: 10.4, z: 0, y: 0, vx: 12, vz: 0, st: 'juego', by: 0 }); await hasta(() => { const q = c.stateAt(); ev.push(...c.takeEvents()); return q.teamScore[0] >= k; }, 5000, `gol ${k}`); };
+  await gol(1); assert.equal(c.stateAt().ball.st, 'gol'); await gol(2); await hasta(() => { c.stateAt(); ev.push(...c.takeEvents()); return S.phase === 'matchEnd' && ev.some((e) => e.e === 'matchEnd'); }, 9000, 'final'); ciclo.para();
+  const G = ev.filter((e) => e.e === 'goal' && e.team === 0); assert.ok(G.length >= 2 && G.at(-1).fin, 'los goles llegan con su autor'); assert.equal(G.at(-1).i, 0); assert.equal(S.result.team, 0);
+  h.finish({ team: 0, order: S.result.order }, { modo: 'cascarita', teamScore: S.teamScore }); await hasta(() => c.fase === 'fin'); h.backToLobby(); await hasta(() => c.fase === 'sala'); h.close();
+});
+
+test('Cascarita: lo que siente el control en la mano', () => {
+  const g = { e: 'goal', i: 0, team: 0, own: false }; assert.deepEqual(senalPara(g, 0, 0), ['gol']); assert.deepEqual(senalPara({ ...g, own: true, team: 1 }, 0, 0), ['autogol']); assert.deepEqual(senalPara(g, 2, 0), ['golazo', 1]); assert.deepEqual(senalPara(g, 1, 1), ['golazo', 0]);
+  assert.deepEqual(senalPara({ e: 'kick', i: 3, fuerte: true }, 3, 1), ['canonazo']); assert.equal(senalPara({ e: 'kick', i: 3, fuerte: false }, 3, 1), null);
 });
