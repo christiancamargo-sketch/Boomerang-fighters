@@ -79,9 +79,10 @@ export class Jugada {
   _camara(S, d) { this.app.mundo.plano = this._plano(S, d); }
   _plano(S, d, lado = this.lado, alza = this.alza) {
     const M = this.app.mundo, p = this.p, o = this._pos(S) || p, alto = M.cam.aspect < 1 ? 1.5 : 1, k = suave((d + ANTES) / (ANTES - .3)), l = suave((d + .4) / .5), s = suave((d - .22) / .5), W = M.def.w / 2 - 2, H = M.def.d / 2 - 1.5, m = this.app.movimiento;
-    const cu = p.balon ? .30 + .22 * k : .45 + .4 * k; /* en los goles el balón viene de lejos: caben él y la portería */ const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
-    const x = lerp(lerp(lerp(o.x, p.x, cu), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, p.z, cu), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
-    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7 + (p.balon ? Math.min(5, sep * .55) : 0), k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
+    const cu = p.balon ? .30 + .22 * k : alto > 1 ? .9 : .45 + .4 * k; /* en los goles el balón viene de lejos: caben él y la portería. En celular parado no caben los dos: manda a quien le pegan */ const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
+    const V = !p.balon && d < 0 && S.players[p.v]?.alive ? S.players[p.v] : p, sg = .7 * lim((8 - Math.hypot(V.x - p.x, V.z - p.z)) / 3), vx = lerp(p.x, V.x, sg), vz = lerp(p.z, V.z, sg); // antes del golpe sigue a quien se lo van a dar: si no, a veces solo se veía el lugar vacío
+    const x = lerp(lerp(lerp(o.x, vx, cu), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, vz, cu), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
+    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7 + (p.balon ? Math.min(5, sep * .55) : Math.min(2.5, sep * .3)), k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
   }
   /** Escoge desde dónde (cuánto rodear y qué tan alto) se ve completo a quien le pegan: que no lo tape un mueble ni alguien parado enfrente. */
   _busca() {

@@ -26,7 +26,7 @@ export class EscenaCartas {
     const M = this.M, K = this.K = modsDe(S), f = this.f, t = M.t, v = 7;
     f.tam = damp(f.tam, K.tam, v, dt); f.cab = damp(f.cab, K.cabeza, v, dt); f.gor = damp(f.gor, K.id === 'gigante' ? 2.05 : K.id === 'chiquitos' ? .95 : 1, v, dt); f.man = damp(f.man, K.golpe ? 2 : 1, v, dt); f.luna = damp(f.luna, K.luna ? 1 : 0, 4, dt); f.hielo = damp(f.hielo, K.hielo ? 1 : 0, 3, dt); f.osc = damp(f.osc, K.oscuro ? (M.plano?.duro ? .45 : 1) : 0, 3.2, dt); this.aro = K.tam < 1 ? .72 : K.cabeza > 1 ? 1.12 : 1;
     this.toco ||= K !== NEUTRO; if (this.toco) { this._muñecos(S, dt, t); this._gorras(S, dt, t); this._hielo(t); this._noche(S, dt, t); if (K === NEUTRO && f.osc < .01 && f.hielo < .01 && Math.abs(f.tam - 1) + Math.abs(f.cab - 1) + Math.abs(f.gor - 1) + Math.abs(f.man - 1) + f.luna < .01) { this._deja(); this.toco = false; } }
-    for (const [i, p] of this.pint) { const j = M.jug.get(i); p.t -= dt; if (!j || p.t <= 0 || !j.vivo) { this.pint.delete(i); continue; } if (!j.m.muerto) j.m.destello(.62 * Math.min(1, p.t / .7), p.c); if (R() < dt * 9) M.fx.gotas.suelta(j.x + (R() - .5) * .5, .9 + R() * .5, j.z + (R() - .5) * .5, 0, .4, 0, .05, p.c, 0); }
+    for (const [i, p] of this.pint) { const j = M.jug.get(i); p.t -= dt; if (!j || p.t <= 0 || !j.vivo) { this.pint.delete(i); continue; } if (!j.m.muerto) j.m.destello(.86 * Math.min(1, p.t / .7), p.c, 1); if (R() < dt * 9) M.fx.gotas.suelta(j.x + (R() - .5) * .5, .9 + R() * .5, j.z + (R() - .5) * .5, 0, .4, 0, .05, p.c, 0); }
     this._banqueta(S, dt, t); this._globos(S, t);
   }
   /** Todo de regreso a su tamaño exacto. */

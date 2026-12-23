@@ -27,7 +27,7 @@ vec3 gota(vec2 p, float t) { vec2 c = floor(p); float h = hM(c + 3.7), v = t + h
 
 /** Agrega al material: tinte por vértice, contorno, destello y desteñido. barniz: capa brillante de juguete (0–1). pelusa: orilla suave de la tela (0–1). piso: además se moja, refleja letreros y recibe luces de color. */
 export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = false, barniz = 0, pelusa = 0 } = {}) {
-  const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor, uDelMundo: { value: 0 }, uMundo: compartido.mundo, uEsc: compartido.escena, uFocos: compartido.focos, uNube: compartido.nube }, vivo = barniz > 0 || pelusa > 0;
+  const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uBano: { value: 0 }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor, uDelMundo: { value: 0 }, uMundo: compartido.mundo, uEsc: compartido.escena, uFocos: compartido.focos, uNube: compartido.nube }, vivo = barniz > 0 || pelusa > 0;
   if (vivo) Object.assign(u, { uBarniz: { value: barniz }, uPelusa: { value: pelusa }, uRebote: compartido.rebote });
   if (piso) Object.assign(u, { uMoja: compartido.moja, uRef: compartido.reflejo, uRefC: compartido.reflejoC, uSpot: compartido.spot, uSpotC: compartido.spotC });
   mat.userData.u = u;
@@ -46,7 +46,7 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = f
         #endif
         vPisoXZ = (modelMatrix * wq).xz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${tinte ? 'varying vec4 vTinte;' : ''}\nvarying vec2 vPisoXZ; uniform float uFlash, uGris, uRim, uRimG, uDelMundo; uniform vec4 uMundo, uNube; uniform vec3 uFlashColor, uRimC, uEsc; uniform float uFocos;\n${vivo ? 'uniform float uBarniz, uPelusa; uniform vec3 uRebote;' : ''}\n${RUIDO}\n${piso ? PISO : ''}`)
+      .replace('#include <common>', `#include <common>\n${tinte ? 'varying vec4 vTinte;' : ''}\nvarying vec2 vPisoXZ; uniform float uFlash, uBano, uGris, uRim, uRimG, uDelMundo; uniform vec4 uMundo, uNube; uniform vec3 uFlashColor, uRimC, uEsc; uniform float uFocos;\n${vivo ? 'uniform float uBarniz, uPelusa; uniform vec3 uRebote;' : ''}\n${RUIDO}\n${piso ? PISO : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${tinte ? 'diffuseColor.rgb *= vTinte.rgb;' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${tinte ? 'roughnessFactor *= vTinte.a;' : ''}${piso ? `
         if (uMoja.x > .001) { gCharco = smoothstep(.46, .66, ruM(vPisoXZ * .55 + 7.) * .7 + ruM(vPisoXZ * 1.7) * .3); diffuseColor.rgb *= 1. - uMoja.x * (.26 + .22 * gCharco); roughnessFactor = mix(roughnessFactor, mix(.34, .06, gCharco), uMoja.x); }` : ''}`)
@@ -70,7 +70,7 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = f
           float gr = uGris;
           if (uDelMundo * uMundo.w > 0.001) { vec2 q = vPisoXZ - uMundo.xy; float a = atan(q.y, q.x), R = uMundo.z * (1.0 + 0.07 * sin(a * 5.0 + 1.0) + 0.05 * sin(a * 11.0 + 2.7) + 0.03 * sin(a * 23.0)), d = length(q) - R; gr = max(gr, uMundo.w * smoothstep(-0.12, 0.22, d)); outgoingLight += vec3(0.62, 1.0, 0.05) * (exp(-d * d * 14.0) * 0.55 * step(0.01, uMundo.z)); }
           outgoingLight = mix(outgoingLight, vec3(l) * vec3(0.96, 0.97, 1.0), gr);
-          outgoingLight = mix(outgoingLight, uFlashColor * 1.6, uFlash); }
+          ${basico ? '' : '/* bañado de pintura: cubre la ropa pero se le ve el bulto (luz de arriba, sombra abajo y orilla brillosa) */ if (uBano > .5) { vec3 nb = normalize(normal); float cb = max(0., nb.z); outgoingLight = mix(outgoingLight, uFlashColor * (.42 + .62 * smoothstep(-.7, .9, nb.y) + .22 * cb) + vec3(.55) * pow(max(0., dot(nb, normalize(vec3(-.35, .75, .55)))), 26.), uFlash); } else '}outgoingLight = mix(outgoingLight, uFlashColor * 1.6, uFlash); }
         #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => `vestir${tinte ? 1 : 0}${basico ? 'b' : ''}${piso ? 'p' : ''}${vivo ? 'v' : ''}`;

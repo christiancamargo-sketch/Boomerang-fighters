@@ -112,7 +112,7 @@ export class Muneco {
 
   setCara(e) { if (typeof e === 'string') e = EXPR[e]; if (e === this.expr) return; this.expr = e; celda(e, this.caraTx.offset); }
   get mats() { return [this.vinil.material, this.tela.material, ...this.gorra.children.map((m) => m.material)]; }
-  destello(v, color) { for (const m of this.mats) { m.userData.u.uFlash.value = v; if (color) m.userData.u.uFlashColor.value.set(color); } }
+  destello(v, color, bano = 0) { for (const m of this.mats) { m.userData.u.uBano.value = bano; m.userData.u.uFlash.value = v; if (color) m.userData.u.uFlashColor.value.set(color); } }
   gris(v) { for (const m of this.mats) m.userData.u.uGris.value = v; this.cara.material.color.setScalar(1); }
   sacude(v = 5) { this.sqv += v; }
   evento(tipo) { if (tipo === 'lanza') { this.lanza = 0; this.sqv += 3.5; } else if (tipo === 'atrapa') { this.atrapa = 0; this.sqv -= 4.5; } else if (tipo === 'golpe') this.golpe = 0; else if (tipo === 'empuja') this.empuja = 0; }
