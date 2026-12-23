@@ -42,6 +42,8 @@ const ropa = (app, { tab = 'crew', volver, id: pide } = {}) => {
     el.querySelector('.tuya')?.remove(); const n = document.createElement('div'); n.className = 'tuya'; n.setAttribute('aria-hidden', 'true'); n.innerHTML = `${Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 25.7 + Math.random() * 14).toFixed(0)}deg;--l:${(9 + Math.random() * 8).toFixed(1)};--e:${(.5 + Math.random()).toFixed(2)}"></i>`).join('')}<b>${o('¡Es tuyo!', '¡Es tuya!')}</b>`; el.append(n); setTimeout(() => n.remove(), 1900);
   };
   const compra = () => { const antes = G.d.perfil.gotas; if (!G.compra(tab, sel)) return; app.snd('ui_buy'); app.snd('ui_unlock'); setTimeout(() => app.snd('stamp'), 120); G.pon(ch, { [PARTE[tab]]: sel }); V.emote('victoria', 2); app.ui.aviso(`Ya traes ${o('puesto', 'puesta')} «${item(sel).nombre}»`, { icono: 'ok' }); pintaTodo(); festeja(antes); };
+  /** Si también la dan de premio, se avisa antes de cobrar (y si luego te toca, sus gotas regresan: progreso.js, premia). */
+  const gratis = (id) => { const c = caminos(app, tab, id).find(([i]) => i !== 'persona' && i !== 'taza'); return c ? ` También sale gratis: ${c[1][0].toLowerCase()}${c[1].slice(1)}. Si ${o('lo', 'la')} compras y luego te toca, te regresan tus gotas.` : ''; };
   const falta = () => { app.snd('ui_error'); app.ui.aviso('Las gotas salen de jugar, de las misiones y del premio del día', { icono: 'gota' }); };
   // La playera se ve de cerca pero con la cara completa; la gorra, un poco más cerca.
   const zona = () => (ancho ? { crew: [.52, .05, .98, .72], gorras: [.56, .1, .94, .56], playeras: [.56, .3, .94, .565], rastros: [.52, .07, .98, .60] } : { crew: [.04, .08, .96, .44], gorras: [.12, .1, .88, .38], playeras: [.1, .25, .9, .39], rastros: [.04, .09, .96, .43] })[tab];
@@ -57,7 +59,7 @@ const ropa = (app, { tab = 'crew', volver, id: pide } = {}) => {
       // Lo que ya es tuyo se pone al elegirlo. Lo bloqueado primero se prueba; al volver a elegirlo se ofrece conseguirlo.
       async toma(id) {
         clearTimeout(de); const ya = id === sel; prueba(id); const it = item(id);
-        if (!tiene(id)) { if (!ya) { app.snd('ui_move'); return; } if (!it.gotas) { app.snd('ui_error'); return; } if (G.d.perfil.gotas < it.gotas) { falta(); return; } app.snd('ui_accept'); if (await app.ui.modal('confirma', { t: `¿Conseguir «${it.nombre}»?`, d: `Cuesta ${num(it.gotas)} gotas y tienes ${num(G.d.perfil.gotas)}. Es para ${o('usarlo', 'usarla')} en el juego.`, si: o('Conseguirlo', 'Conseguirla'), no: 'Todavía no', va: true })) compra(); return; }
+        if (!tiene(id)) { if (!ya) { app.snd('ui_move'); return; } if (!it.gotas) { app.snd('ui_error'); return; } if (G.d.perfil.gotas < it.gotas) { falta(); return; } app.snd('ui_accept'); if (await app.ui.modal('confirma', { t: `¿Conseguir «${it.nombre}»?`, d: `Cuesta ${num(it.gotas)} gotas y tienes ${num(G.d.perfil.gotas)}. Es para ${o('usarlo', 'usarla')} en el juego.${gratis(id)}`, si: o('Conseguirlo', 'Conseguirla'), no: 'Todavía no', va: true })) compra(); return; }
         if (tab === 'crew') { ch = id; G.d.perfil.char = id; G.guarda(); app.snd('ui_accept'); app.audio.emote(id, 'porra'); V.emote('victoria', 1.6); } else { G.pon(ch, { [PARTE[tab]]: id }); app.snd('ui_equip'); V.emote('pose', 1.5); } app.mesa?.locales[0] && app.mesa.cambia(app.mesa.lista.indexOf(app.mesa.locales[0]), { char: ch, look: G.look(ch) }); pintaTodo();
       },
       compra, falta, real: () => app.ui.modal('producto', { p: { ...item(sel), tipo: tab, agotada: tab === 'gorras' }, aqui: true }),
