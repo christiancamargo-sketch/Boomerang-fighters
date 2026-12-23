@@ -1,0 +1,44 @@
+[
+ {
+  "familia": "Barlow",
+  "estilo": "normal",
+  "peso": 500,
+  "archivo": "Barlow-500.woff2"
+ },
+ {
+  "familia": "Barlow",
+  "estilo": "normal",
+  "peso": 700,
+  "archivo": "Barlow-700.woff2"
+ },
+ {
+  "familia": "Barlow Condensed",
+  "estilo": "italic",
+  "peso": 800,
+  "archivo": "BarlowCondensed-800i.woff2"
+ },
+ {
+  "familia": "Barlow Condensed",
+  "estilo": "italic",
+  "peso": 900,
+  "archivo": "BarlowCondensed-900i.woff2"
+ },
+ {
+  "familia": "Barlow Condensed",
+  "estilo": "normal",
+  "peso": 700,
+  "archivo": "BarlowCondensed-700.woff2"
+ },
+ {
+  "familia": "Barlow Condensed",
+  "estilo": "normal",
+  "peso": 800,
+  "archivo": "BarlowCondensed-800.woff2"
+ },
+ {
+  "familia": "Permanent Marker",
+  "estilo": "normal",
+  "peso": 400,
+  "archivo": "PermanentMarker-400.woff2"
+ }
+]

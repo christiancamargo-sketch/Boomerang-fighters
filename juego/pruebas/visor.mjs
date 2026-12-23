@@ -1,0 +1,13 @@
+import { build } from 'esbuild'; import { recursos, loaders, fuentesCss } from '../plugin-recursos.mjs'; import { createRequire } from 'node:module'; import { writeFileSync, mkdirSync } from 'node:fs';
+const require = createRequire(import.meta.url); const pw = require('/opt/node-tools/node_modules/playwright');
+const out = process.argv[2] || 'pruebas/capturas/visor.png', opt = JSON.parse(process.argv[3] || '{}'), [W, H] = (process.argv[4] || '1600x900').split('x').map(Number);
+const entry = process.env.VISOR || 'pruebas/visor.js';
+mkdirSync('pruebas/capturas', { recursive: true });
+const b = await build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', loader: loaders, plugins: [recursos], logLevel: 'error' });
+const f = `/tmp/visor-${process.pid}.html`; writeFileSync(f, `<!doctype html><meta charset=utf8><style>${fuentesCss()}</style><body><script>${b.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+const br = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const pg = await br.newPage({ viewport: { width: W, height: H } });
+pg.on('pageerror', (e) => console.log('ERROR', e.message)); pg.on('console', (m) => { if (m.type() !== 'log' || process.env.LOG) console.log(m.type(), m.text().slice(0, 600)); });
+await pg.goto('file://' + f); await pg.waitForFunction('window.listo', null, { timeout: 60000 });
+const res = await pg.evaluate(async (o) => window.montar(o), opt); if (res) console.log(JSON.stringify(res));
+await pg.waitForTimeout(200); await pg.screenshot({ path: out }); await br.close();
