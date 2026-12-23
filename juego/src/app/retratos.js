@@ -29,7 +29,7 @@ export class Retratos {
   puesta(id, look, expr = 'feliz') { return this.crew(id, look, expr, true); }
   /** El rastro saliendo de tu gorra: la foto se toma en la esquina y lo demás se pinta por detrás. */
   rastro(id, gorra = G.look().gorra) {
-    const k = `r:${id}:${gorra}`; if (!this.c.has(k)) { const g = hacerGorra(gorra, { W: 512 }), S = this.S; g.rotation.set(.34, .62, -.30); g.scale.setScalar(.66); this._foto(g, [-.40, .0, 4.7], [-.40, -.27, 0]); g.children.forEach((m) => m.material.dispose()); const x = this.cv.getContext('2d'), P = (t) => [S * (.04 + .59 * t), S * (.90 - .16 * t - .33 * t * t), S * (.11 + .14 * t)];
+    const k = `r:${id}:${gorra}`; if (!this.c.has(k)) { const g = hacerGorra(gorra, { W: 512 }), S = this.S; g.rotation.set(.34, .62, -.30); g.scale.setScalar(.66); this._foto(g, [-.40, .0, 4.7], [-.40, -.27, 0]); g.children.forEach((m) => m.material.dispose()); const x = this.cv.getContext('2d'), P = (k) => { const b = 1 - k; return [S * (.07 * b * b + .36 * b * k + .73 * k * k), S * (.48 * b * b + 1.68 * b * k + .33 * k * k), S * (.03 + .19 * k ** .8)]; }; // va y vuelve: baja, da la curva y entra por detrás de la gorra
       const f = document.createElement('canvas'); f.width = f.height = S; const y = f.getContext('2d'); pintaRastro(y, id, P, COLORES[0].css); y.drawImage(this.cv, 0, 0); x.clearRect(0, 0, S, S); this.c.set(k, f.toDataURL('image/webp', .9)); } return this.c.get(k);
   }
   prenda(tipo, id) { return tipo === 'rastros' ? this.rastro(id) : tipo === 'gorras' ? this.gorra(id) : tipo === 'crew' ? this.crew(id) : this.playera(id, ['cafeina', 'spooky', 'cabra', 'generik', 'registro', 'neon', 'tintazo', 'huesitos', 'sarape', 'crew', 'rayas', 'puntadas', 'mandala', 'lienzo'].includes(id) ? 0 : 1); }
