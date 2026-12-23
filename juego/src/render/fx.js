@@ -47,9 +47,9 @@ export class Manchas {
 class Gotas {
   constructor(max, manchas) { this.max = max; this.man = manchas; const g = PACK_OBJ.geometry('gota'); this.malla = new THREE.InstancedMesh(g, vestir(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 1.2 }), { rim: .8 }), max); this.malla.frustumCulled = false; this.malla.castShadow = true; this.malla.count = 0; this.malla.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.v = []; this.piso = null; }
   suelta(x, y, z, vx, vy, vz, r, c, mancha = 0) { if (this.v.length >= this.max) this.v.shift(); this.v.push({ x, y, z, vx, vy, vz, r, c: col(c), mancha, t: 0 }); }
-  update(dt) {
-    let n = 0; const V = this.v; for (let i = V.length - 1; i >= 0; i--) { const o = V[i]; o.t += dt; o.vy -= 21 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = this.piso ? this.piso(o.x, o.z) : true; if (k && o.y < .04 && o.vy < 0) { if (o.mancha > 0) this.man.pon(o.x, o.z, o.r * (2.2 + R() * 1.6) * o.mancha, o.c, { vida: 7 + R() * 5 }); V.splice(i, 1); } else if (o.y < -4 || o.t > 3) V.splice(i, 1); }
-    for (const o of V) { const sp = Math.hypot(o.vx, o.vy, o.vz), st = 1 + Math.min(1.1, sp * .07); _p.set(o.vx, o.vy, o.vz).normalize(); _q.setFromUnitVectors(_s.set(0, 1, 0), _p); _m.compose(_p.set(o.x, o.y, o.z), _q, _s.set(o.r * 10 / Math.sqrt(st), o.r * 10 * st, o.r * 10 / Math.sqrt(st))); this.malla.setMatrixAt(n, _m); this.malla.setColorAt(n, o.c); n++; }
+  update(dt, cam) {
+    let n = 0; const V = this.v, C = cam?.isPerspectiveCamera ? cam.position : null; for (let i = V.length - 1; i >= 0; i--) { const o = V[i]; o.t += dt; o.vy -= 21 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = this.piso ? this.piso(o.x, o.z) : true; if (k && o.y < .04 && o.vy < 0) { if (o.mancha > 0) this.man.pon(o.x, o.z, o.r * (2.2 + R() * 1.6) * o.mancha, o.c, { vida: 7 + R() * 5 }); V.splice(i, 1); } else if (o.y < -4 || o.t > 3) V.splice(i, 1); }
+    for (const o of V) { const sp = Math.hypot(o.vx, o.vy, o.vz), st = 1 + Math.min(1.1, sp * .07), r = o.r * 10 * (C ? Math.min(1, Math.max(.02, (Math.hypot(o.x - C.x, o.y - C.y, o.z - C.z) - 1.2) / 2)) : 1); /* pegada al lente tapaba media pantalla: ahí se hace chiquita */ _p.set(o.vx, o.vy, o.vz).normalize(); _q.setFromUnitVectors(_s.set(0, 1, 0), _p); _m.compose(_p.set(o.x, o.y, o.z), _q, _s.set(r / Math.sqrt(st), r * st, r / Math.sqrt(st))); this.malla.setMatrixAt(n, _m); this.malla.setColorAt(n, o.c); n++; }
     this.malla.count = n; if (n) { this.malla.instanceMatrix.needsUpdate = true; this.malla.instanceColor.needsUpdate = true; }
   }
 }
@@ -96,23 +96,26 @@ function letrero(txt, c, borde) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); /* los más viejos se tiran; el que siga en pantalla se vuelve a subir solo */ if (letras.size > 40) { const [v, q] = letras.entries().next().value; q.t.dispose(); letras.delete(v); } return o;
 }
 class Letreros {
-  constructor(grupo) { this.g = grupo; this.v = []; this.topeT = 0; }
-  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const ya = this.v.find((q) => q.txt === txt + color && q.vida - q.t > .1 && Math.hypot(q.x - x, q.z - z) < 2.2); if (ya) { if (ya.t > .2) ya.t = .06; return; } /* el mismo grito en el mismo lugar rebota: no se apila */ const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z, txt: txt + color }; this._aparta(o); s.position.set(o.x, o.y, o.z); this.g.add(s); this.v.push(o); }
-  /** Dos letreros casi juntos no se enciman: el nuevo se pone arriba o abajo del que ya estaba. */
-  _aparta(o) {
-    const c = this.cam; if (!c) return; const T = Math.tan(c.fov * Math.PI / 360), caja = (q) => { const p = VL.set(q.x, q.y, q.z).applyMatrix4(c.matrixWorldInverse), m = -p.z * T; return { x: p.x / m, y: p.y / m, l: q.tam * q.w / 2 / m, h: q.tam / 2 / m, m }; };
-    for (let n = 0, hacia = 0; n < 4; n++) { const a = caja(o); if (a.m <= 0) return; const b = this.v.filter((q) => q.vida - q.t > .2).map(caja).find((b) => b.m > 0 && Math.abs(a.x - b.x) < (a.l + b.l) * .95 && Math.abs(a.y - b.y) < (a.h + b.h) * .78); if (!b) return; hacia ||= a.y > b.y && b.y < .4 ? 1 : -1; const d = (b.y + hacia * (a.h + b.h) * .84 - a.y) * a.m; VL.setFromMatrixColumn(c.matrixWorld, 1); o.x += VL.x * d; o.y += VL.y * d; o.z += VL.z * d; }
-  }
+  constructor(grupo) { this.g = grupo; this.v = []; this.topeT = 0; this.placaT = 0; }
+  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const ya = this.v.find((q) => q.txt === txt + color && q.vida - q.t > .1 && Math.hypot(q.x - x, q.z - z) < 2.2); if (ya) { if (ya.t > .2) ya.t = .06; return; } /* el mismo grito en el mismo lugar rebota: no se apila */ const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z, txt: txt + color }; s.position.set(x, y, z); this.g.add(s); this.v.push(o); }
+  /** A qué altura se ve (−1 abajo … 1 arriba): ni debajo del marcador o del aviso de arriba, ni detrás de la placa de quien ganó. */
+  _alto(x, y, l, h) { y = Math.min(y, (this.topeT > 0 ? this.tope : .78) - h); const k = this.placa; return this.placaT > 0 && Math.abs(x) < k.l + l && y - h < k.y1 && y + h > k.y0 ? k.y1 + h : y; }
   /** Hay un aviso arriba: mientras dure, ningún letrero sube más allá de `y` (−1 abajo … 1 arriba). */
-  bajo(y, s) { this.tope = Math.min(.78, y - .03); this.topeT = s; }
+  bajo(y, s) { this.tope = Math.min(.78, y - .03); this.topeT = s; this.placaT = 0; }
+  /** Salió la placa grande (quién ganó, ¡tiempo!…): lo que flote detrás brinca arriba de ella. y0, y1: de dónde a dónde; l: medio ancho. */
+  sobre(y0, y1, l, s) { this.placa = { y0: y0 - .02, y1: y1 + .02, l }; this.placaT = s; this.topeT = 0; }
   /** Se acabó la ronda: lo que siga flotando se despide pronto para no tapar a quien ganó. */
   despide(s = .4) { for (const o of this.v) o.vida = Math.min(o.vida, o.t + s); }
-  /** Que el letrero quepa: si su lugar está en pantalla, se recorre (o se encoge) para no salir mocho cuando la cámara se acerca. */
-  _cabe(o, cam) {
+  /** Que el letrero quepa: si su lugar está en pantalla, se recorre (o se encoge) para no salir mocho cuando la cámara se acerca. Y dos casi juntos no se enciman: el más nuevo se pone arriba o abajo del que ya estaba (`ya`: los acomodados en este cuadro). */
+  _cabe(o, cam, dt, ya) {
     const s = o.s, p = VL.copy(s.position).applyMatrix4(cam.matrixWorldInverse), m = -p.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect; let l = s.scale.x / 2; if (p.z > -.1 || Math.abs(p.x) > m + l * .5) return;
-    if (l > m * .6) { s.scale.multiplyScalar(m * .6 / l); l = m * .6; } const t = m * .97 - l, d = Math.max(-t, Math.min(t, p.x)) - p.x; const M = m / cam.aspect, h = s.scale.y / 2, y = p.y - h < M ? Math.min(0, M * (this.topeT > 0 ? this.tope : .78) - h - p.y) : 0; /* ni debajo del marcador */ if (d) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 0), d); if (y) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 1), y);
+    if (l > m * .6) { s.scale.multiplyScalar(m * .6 / l); l = m * .6; } const t = m * .97 - l, d = Math.max(-t, Math.min(t, p.x)) - p.x, M = m / cam.aspect, x = (p.x + d) / m, y0 = p.y / M; if (Math.abs(p.y) - s.scale.y / 2 > M) return;
+    const f = Math.min(1, m * 1.2 / (o.tam * o.w)), L = o.tam * o.w * f / 2 / m, h = o.tam * f / 2 / M, b0 = this._alto(x, y0, L, h); let y = b0;
+    for (let n = 0; n < 4; n++) { const b = ya.find((b) => Math.abs(x - b.x) < (L + b.l) * .95 && Math.abs(y - b.y) < (h + b.h) * .78); if (!b) break; const va = (k) => { const q = b.y + k * (h + b.h) * .84; return Math.abs(this._alto(x, q, L, h) - q) < .01; }; if (!o.hacia || !va(o.hacia)) { const k = o.hacia || (y0 > b.y && b.y < .4 ? 1 : -1); o.hacia = va(k) ? k : -k; } y = b.y + o.hacia * (h + b.h) * .84; }
+    if (o.vida - o.t > .2) ya.push({ x, y, l: L, h }); const q = y - b0; o.d = o.d == null ? q : o.d + (q - o.d) * (1 - Math.exp(-dt * (Math.abs(q) > Math.abs(o.d) ? 24 : 7))); const v = (b0 + o.d) * M - p.y;
+    if (d) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 0), d); if (v) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 1), v);
   }
-  update(dt, cam) { this.cam = cam?.isPerspectiveCamera ? cam : null; this.topeT -= dt; for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); if (cam?.isPerspectiveCamera) this._cabe(o, cam); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } }
+  update(dt, cam) { this.topeT -= dt; this.placaT -= dt; for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } if (cam?.isPerspectiveCamera) { const ya = []; for (const o of this.v) this._cabe(o, cam, dt, ya); } }
 }
 
 export class Efectos {
@@ -120,7 +123,7 @@ export class Efectos {
     this.k = q.particulas; this.raiz = new THREE.Group(); escena.add(this.raiz); this.manchas = new Manchas(q.id === 'baja' ? 60 : 120); this.gotas = new Gotas(q.id === 'baja' ? 90 : 220, this.manchas); this.part = new Particulas(q.id === 'baja' ? 260 : 700); this.letreros = new Letreros(this.raiz); this.raiz.add(this.manchas.malla, this.gotas.malla, this.part.malla);
   }
   n(v) { return Math.max(1, Math.round(v * this.k)); }
-  update(dt, cam) { this.manchas.update(dt); this.gotas.update(dt); this.part.update(dt, cam); this.letreros.update(dt, cam); }
+  update(dt, cam) { this.manchas.update(dt); this.gotas.update(dt, cam); this.part.update(dt, cam); this.letreros.update(dt, cam); }
   limpia() { this.manchas.limpia(); this.gotas.v.length = 0; this.part.v.length = 0; }
 
   // ── Recetas ──
