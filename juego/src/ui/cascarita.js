@@ -36,6 +36,7 @@ export class FutUI {
   }
   _saque(S, yo) {
     const a = S.teamScore[0] + S.teamScore[1]; if (!a && yo) { const d = yo.team ? '←' : '→'; this.h.avisa(yo.team ? `${d} Mete gol allá` : `Mete gol allá ${d}`, `Eres ${EQUIPOS[yo.team].nombre}`, EQUIPOS[yo.team].css, 2.4); return; }
+    if (!a && this.h.s.jug.filter((j) => j.local && j.kind !== 'bot').length > 1) { const d = (t) => `<em style="--e:${EQUIPOS[t].css}">${t ? '← ' : ''}${EQUIPOS[t].nombre.replace('Crew ', '')} mete acá${t ? '' : ' →'}</em>`; this.h.avisa(`<span class="lados">${d(1)}${d(0)}</span>`, '', 'transparent', 2.6); return; } // en bola: a qué portería le toca a cada quien
     const f = [0, 1].filter((t) => S.points - S.teamScore[t] === 1); if (f.length === 2) this.h.avisa('¡El que meta, gana!', '', '#ffc531', 1.8); else if (f.length) this.h.avisa(`A ${EQUIPOS[f[0]].nombre} le falta uno`, '', EQUIPOS[f[0]].css, 1.6);
   }
   _gol(e, S, yo) {

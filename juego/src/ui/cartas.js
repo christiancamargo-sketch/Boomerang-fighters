@@ -13,12 +13,12 @@ const SPLAT = (() => { let d = ''; const n = 22; for (let i = 0; i < n * 2; i++)
 
 export class CartasUI {
   constructor(app, hud) { this.app = app; this.hud = hud; this.r = nodo('<div id="cartas"></div>'); app.raiz.insertBefore(this.r, app.raiz.querySelector('#ui')); this.mesa = null; this.ficha = null; this.banca = null; }
-  quita() { this.r.innerHTML = ''; this.mesa = this.ficha = this.banca = this.fid = null; this.k = {}; clearTimeout(this.ft); this.r.classList.remove('no'); this.tac().classList.remove('banca', 'carga', 'carta'); }
+  quita() { this.yaBanca = false; this.r.innerHTML = ''; this.mesa = this.ficha = this.banca = this.fid = null; this.k = {}; clearTimeout(this.ft); this.r.classList.remove('no'); this.tac().classList.remove('banca', 'carga', 'carta'); }
   tac() { return this.app.raiz.querySelector('#tactil'); }
   _dev(j) { return j?.local && j.kind !== 'bot' ? j.dev : null; }
 
   cuadro(S, evs) {
-    const c = S.carta, viva = S.phase === 'carta' && c; for (const e of evs) if (e.e === 'banqueta' && this._dev(this.hud.s.jug[e.i])) this.hud.avisa(this.hud.s.solo ? '¡A la banqueta!' : `${this.hud.nom(e.i)}, ¡a la banqueta!`, 'Avienta globos desde la orilla', '#ccff00', 1.9);
+    const c = S.carta, viva = S.phase === 'carta' && c; for (const e of evs) if (e.e === 'banqueta' && this._dev(this.hud.s.jug[e.i]) && (this.hud.s.solo || !this.yaBanca)) { this.yaBanca = true; /* entre varios se explica una vez por partida: luego tapaba la pelea a cada caída */ this.hud.avisa(this.hud.s.solo ? '¡A la banqueta!' : `${this.hud.nom(e.i)}, ¡a la banqueta!`, 'Avienta globos desde la orilla', '#ccff00', 1.9); }
     if (viva && !this.mesa) this._abre(S, c); if (this.mesa && !viva) this._cierra(); if (this.mesa) this._mesa(S, c, evs); this._ficha(S, c); this._banca(S);
   }
 
@@ -48,7 +48,7 @@ export class CartasUI {
   // ── La que está puesta ──
   _ficha(S, c) {
     const id = c?.id && S.phase !== 'carta' && S.phase !== 'matchEnd' ? c.id : null; if (id === (this.fid || null)) return; this.fid = id; this.ficha?.remove(); this.ficha = null; clearTimeout(this.ft); if (!id) return;
-    const C = CARTA[id], n = this.ficha = nodo(`<div class="cl-ficha largo" style="--c:${C.c}"><span class="cl-arte">${dibujoCarta(id)}</span><span class="cl-t"><b>${C.n}</b><small>${C.d}</small></span></div>`); this.r.appendChild(n); this.ft = setTimeout(() => n.classList.remove('largo'), 5200);
+    const C = CARTA[id], n = this.ficha = nodo(`<div class="cl-ficha largo${this.app.entrada.ultimo === 'tactil' ? '' : ' suelo'}" style="--c:${C.c}"><span class="cl-arte">${dibujoCarta(id)}</span><span class="cl-t"><b>${C.n}</b><small>${C.d}</small></span></div>`); this.r.appendChild(n); this.ft = setTimeout(() => n.classList.remove('largo'), 5200);
   }
 
   // ── La banqueta ──

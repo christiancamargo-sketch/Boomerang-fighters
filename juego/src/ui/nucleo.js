@@ -94,6 +94,7 @@ export class UI {
 
   // ── Ayudas de botones al pie ──
   ayudas() { const P = this.top, u = this.app.entrada.ultimo; this.r.classList.toggle('toque', u === 'tactil'); this.r.classList.toggle('mando', u === 'mando'); if (!P || P.ayudas === false || u === 'tactil') { this.ay.innerHTML = ''; return; } const M = u === 'mando', K = (k, t) => `<span><kbd${M ? ` class="b${k}"` : ''}>${k}</kbd>${t}</span>`; const l = [K(M ? 'A' : 'Enter', 'Elegir')]; if (P.atras !== false) l.push(K(M ? 'B' : 'Esc', P.txtAtras || 'Volver')); for (const [m, k, t] of P.teclas || []) l.unshift(K(M ? m : k, t)); this.ay.innerHTML = l.join(''); }
-  aviso(txt, { icono = 'ok', color = '#ccff00', dur = 3200, img = '' } = {}) { const n = nodo(`<div class="aviso" style="--c:${color}">${img ? `<img ${img}>` : ico(icono)}<p>${txt}</p></div>`); this.avs.appendChild(n); this._imgs(n); while (this.avs.children.length > 3) this.avs.firstChild.remove(); setTimeout(() => { n.classList.add('fuera'); setTimeout(() => n.remove(), 260); }, dur); }
+  /** solo: de los avisos con el mismo nombre se queda nada más el último, para que no se apilen sobre la pantalla. */
+  aviso(txt, { icono = 'ok', color = '#ccff00', dur = 3200, img = '', solo = '' } = {}) { if (solo) this.avs.querySelectorAll(`[data-solo="${solo}"]`).forEach((x) => x.remove()); const n = nodo(`<div class="aviso" style="--c:${color}">${img ? `<img ${img}>` : ico(icono)}<p>${txt}</p></div>`); this.avs.appendChild(n); this._imgs(n); if (solo) n.dataset.solo = solo; while (this.avs.children.length > 3) this.avs.firstChild.remove(); setTimeout(() => { n.classList.add('fuera'); setTimeout(() => n.remove(), 260); }, dur); }
   cuadro(dt) { for (const P of this.pila) P.cuadro?.(dt); }
 }
