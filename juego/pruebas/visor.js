@@ -18,8 +18,8 @@ window.montar = async (o) => {
   const { names = [], cols = 6, yaw = 0, dist = 13, high = 1.2, fx = 0, fy = .9, sep = 1.75, estado = {}, emote, pasos = 30, res = 1, gorras, lod = 0, ev, evt = 0 } = o;
   if (gorras) gorras.forEach((g, i) => { const m = hacerGorra(g, { W: 2048, lod }); m.position.set(((i % cols) - (cols - 1) / 2) * 1.35, .3, -Math.floor(i / cols) * 1.5); m.rotation.set(o.inc || 0, yaw, 0); s.add(m); });
   names.forEach((n, i) => {
-    const [char, ropa, emo] = n.split(':'), m = new Muneco({ char, playera: ropa || undefined, res, lod }); m.root.position.set(((i % cols) - (cols - 1) / 2) * sep, 0, -Math.floor(i / cols) * 2.6); s.add(m.root); if (emo || emote) m.hacer(emo || emote);
-    m.yaw = yaw; for (let k = 0; k < pasos; k++) m.update(1 / 60, { rumbo: yaw, tieneGorra: true, ...estado }); if (ev) { m.evento(ev); for (let k = 0; k < evt; k++) m.update(1 / 60, { rumbo: yaw, tieneGorra: true, ...estado, ...(o.despues || {}) }); }
+    const [char, ropa, emo, np] = n.split(':'), m = new Muneco({ char, playera: ropa || undefined, res, lod }); m.root.position.set(((i % cols) - (cols - 1) / 2) * sep, 0, -Math.floor(i / cols) * 2.6); s.add(m.root); if (emo || emote) m.hacer(emo || emote);
+    m.yaw = yaw; for (let k = 0; k < (np ? +np : pasos); k++) m.update(1 / 60, { rumbo: yaw, tieneGorra: true, ...estado }); if (ev) { m.evento(ev); for (let k = 0; k < evt; k++) m.update(1 / 60, { rumbo: yaw, tieneGorra: true, ...estado, ...(o.despues || {}) }); }
     if (o.ko) { m.desarma(1, .3); for (let k = 0; k < o.ko; k++) m.update(1 / 60, {}); }
   });
   cam.position.set(fx, high, dist); cam.lookAt(fx, fy, o.lz ?? -1); r.render(s, cam);

@@ -12,6 +12,7 @@ import { texturaCara, celda, EXPR } from './caras.js';
 import { texturaPlayera, texturaGorra } from './telas.js';
 import { creaPlayera } from './playera.js';
 import { creaGorra } from './gorra.js';
+import { gesto, duraGesto } from './gestos.js';
 import { PERSONAJE } from '../datos/crew.js';
 import { GORRA } from '../datos/ropa.js';
 import cabeza from '../../recursos/modelos/personajes.json';
@@ -28,6 +29,7 @@ const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const angDif = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const BRAZO = .46; // el modelo trae los brazos abiertos; en reposo bajan este ángulo
+const FUN = ['hips', 'chest', 'head', 'armL', 'armR', 'legL', 'legR']; // huesos que se funden al cambiar de gesto
 const facil = (t) => t * t * (3 - 2 * t), rebote = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 
 // ── Geometrías compartidas ───────────────────────────────────
@@ -104,7 +106,14 @@ export class Muneco {
   gris(v) { for (const m of this.mats) m.userData.u.uGris.value = v; this.cara.material.color.setScalar(1); }
   sacude(v = 5) { this.sqv += v; }
   evento(tipo) { if (tipo === 'lanza') { this.lanza = 0; this.sqv += 3.5; } else if (tipo === 'atrapa') { this.atrapa = 0; this.sqv -= 4.5; } else if (tipo === 'golpe') this.golpe = 0; else if (tipo === 'empuja') this.empuja = 0; }
-  hacer(emote, dur = 0) { this.emote = emote; this.emoteT = 0; this.emoteDur = dur; }
+  /** 'propio' y 'toca-…' (gestos.js) traen su propia duración. */
+  hacer(emote, dur = 0) { if (emote !== this.emote || dur) this._funde(); this.emote = emote; this.emoteT = 0; this.emoteDur = dur || (emote === 'propio' || emote?.startsWith('toca-') ? duraGesto(this, emote) : 0); }
+  /** Guarda la pose de ahorita para que el siguiente gesto entre sin salto. */
+  _funde() { this.fun = this.pose ? .24 : 0; if (this.fun) (this.poseF ??= new Float32Array(24)).set(this.pose); this.B('head').position.copy(this.pos0[I.head]); this.gorraSube = this.gorraGira = 0; if (this.exprEmote != null) this.exprEmote = null; }
+  /** Lleva un brazo hacia una pose, k = cuánto (0..1); alarga: para que la mano libre la cabeza. */
+  brazo(l, x, y, z, k, alarga = 0) { if (k <= 0) return; const r = this.B(l === 'L' ? 'armL' : 'armR').rotation; r.set(lerp(r.x, x, k), lerp(r.y, y, k), lerp(r.z, z, k)); const c = l === 'L' ? 'alargaL' : 'alargaR'; this[c] = Math.max(this[c] || 0, alarga * k); }
+  /** Despega la cabeza del cuello (y la gira): solo para gestos. */
+  cabeza(y, giro) { const h = this.B('head'); h.position.copy(this.pos0[I.head]); h.position.y += y; h.rotation.y += giro; }
 
   /** Se desarma: cabeza, tenis, gorra y cuerpo salen volando y rebotan. */
   desarma(dx = 0, dz = 0, fuerza = 1) {
@@ -175,8 +184,9 @@ export class Muneco {
     if (this.empuja < .30) { const a = Math.sin(clamp(this.empuja / .30, 0, 1) * Math.PI); aL.rotation.set(-1.62 * a, 0, .1); aR.rotation.set(-1.62 * a, 0, -.1); chest.rotation.x += .35 * a; hips.position.z += .10 * a; }
     if (s.aturdido) { head.rotation.z += Math.sin(t * 9) * .22; head.rotation.x += Math.cos(t * 9) * .12; aL.rotation.x = Math.sin(t * 7) * .3; aR.rotation.x = -Math.sin(t * 7) * .3; }
     if (e) this._emote(dt, e, B);
+    this._mezclaPose(dt, B);
     // brazos arriba: se estiran para que las manos se vean a los lados de la cabeza y no queden atrás de ella
-    this.alL = damp(this.alL || 0, this.alarga || 0, 16, dt); this.alR = damp(this.alR || 0, Math.max(this.alarga || 0, this.alargaR || 0), 22, dt); this.alarga = this.alargaR = 0; B('handL').position.copy(this.pos0[I.handL]).multiplyScalar(1 + this.alL * .46); B('handR').position.copy(this.pos0[I.handR]).multiplyScalar(1 + this.alR * .46);
+    this.alL = damp(this.alL || 0, Math.max(this.alarga || 0, this.alargaL || 0), 16, dt); this.alR = damp(this.alR || 0, Math.max(this.alarga || 0, this.alargaR || 0), 22, dt); this.alarga = this.alargaL = this.alargaR = 0; B('handL').position.copy(this.pos0[I.handL]).multiplyScalar(1 + this.alL * .46); B('handR').position.copy(this.pos0[I.handR]).multiplyScalar(1 + this.alR * .46);
 
     aL.rotation.z -= BRAZO; aR.rotation.z += BRAZO;
 
@@ -189,7 +199,7 @@ export class Muneco {
     if (this.gorraEn) {
       if (this.enMano > .5 && this.gorra.parent !== this.mano) { this.mano.add(this.gorra); this.gorra.rotation.set(0, 0, 0); this.gorra.position.set(0, -.05, .1); }
       else if (this.enMano <= .5 && this.gorra.parent !== this.socket) { this.socket.add(this.gorra); this.gorra.position.set(0, 0, 0); this.gorra.rotation.set(0, this.giro, 0); }
-      const pop = this.atrapa < .22 ? rebote(clamp(this.atrapa / .22, 0, 1)) : 1; this.gorra.scale.setScalar(this.gorra.parent === this.mano ? .74 : Math.max(.2, pop)); if (this.gorra.parent === this.socket) this.gorra.position.y = (1 - Math.min(1, pop)) * .5 + Math.max(0, Math.abs(o1) * .05);
+      const pop = this.atrapa < .22 ? rebote(clamp(this.atrapa / .22, 0, 1)) : 1; this.gorra.scale.setScalar(this.gorra.parent === this.mano ? .74 : Math.max(.2, pop)); if (this.gorra.parent === this.socket) this.gorra.position.y = (1 - Math.min(1, pop)) * .5 + Math.max(0, Math.abs(o1) * .05) + (this.gorraSube || 0); if (this.gorra.parent === this.socket) this.gorra.rotation.y = this.giro + (this.gorraGira || 0);
     }
 
     // cara
@@ -198,8 +208,14 @@ export class Muneco {
     if (this.exprEmote != null && e) ex = this.exprEmote; if (ex !== EXPR.feliz && ex !== EXPR.ko && this.blink < 0) ex = EXPR.parpadeo; this.setCara(ex);
   }
 
+  _mezclaPose(dt, B) {
+    const P = this.pose ??= new Float32Array(24), k = B('hips').position; if (this.fun > 0) { this.fun -= dt; const F = this.poseF, q = facil(clamp(this.fun / .24, 0, 1)); for (let i = 0; i < 7; i++) { const r = B(FUN[i]).rotation; r.set(r.x + angDif(r.x, F[i * 3]) * q, r.y + angDif(r.y, F[i * 3 + 1]) * q, r.z + angDif(r.z, F[i * 3 + 2]) * q); } k.x = lerp(k.x, F[21], q); k.y = lerp(k.y, F[22], q); k.z = lerp(k.z, F[23], q); }
+    for (let i = 0; i < 7; i++) { const r = B(FUN[i]).rotation; P[i * 3] = r.x; P[i * 3 + 1] = r.y; P[i * 3 + 2] = r.z; } P[21] = k.x; P[22] = k.y; P[23] = k.z;
+  }
+
   _emote(dt, e, B) {
-    this.emoteT += dt; const t = this.emoteT, aL = B('armL'), aR = B('armR'), h = B('head'), c = B('chest'), k = B('hips'), lL = B('legL'), lR = B('legR'); if (this.emoteDur && t > this.emoteDur) { this.emote = null; this.exprEmote = null; return; }
+    this.emoteT += dt; const t = this.emoteT, aL = B('armL'), aR = B('armR'), h = B('head'), c = B('chest'), k = B('hips'), lL = B('legL'), lR = B('legR'); if (this.emoteDur && t > this.emoteDur) { this._funde(); this.emote = null; this.exprEmote = null; return; }
+    if (e === 'propio' || e.startsWith('toca-')) { this.exprEmote = gesto(this, e, t, dt); return; }
     const bt = t * TAU * 1.6; this.exprEmote = null;
     if (e === 'victoria') { const j = Math.max(0, Math.sin(bt * .8)); k.position.y += j * .22; aL.rotation.set(-.25, 0, 1.80 + Math.sin(bt) * .22); aR.rotation.set(-.25, 0, -1.80 - Math.sin(bt) * .22); this.alarga = 1; lL.rotation.x = -j * .5; lR.rotation.x = j * .5; h.rotation.x = -.18; this.exprEmote = EXPR.feliz; }
     else if (e === 'baile') { k.rotation.y = Math.sin(bt * .5) * .55; k.position.x = Math.sin(bt * .5) * .08; k.position.y += Math.abs(Math.sin(bt)) * .05; c.rotation.z = Math.sin(bt * .5) * .18; aL.rotation.set(-1.1 + Math.sin(bt) * .7, 0, .5); aR.rotation.set(-1.1 - Math.sin(bt) * .7, 0, -.5); h.rotation.z = -Math.sin(bt * .5) * .16; h.rotation.x = Math.sin(bt) * .08; lL.rotation.x = Math.sin(bt * .5) * .3; lR.rotation.x = -Math.sin(bt * .5) * .3; this.exprEmote = EXPR.feliz; }

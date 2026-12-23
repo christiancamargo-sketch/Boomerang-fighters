@@ -25,12 +25,15 @@
 //
 // Para colocar textos encima: v.donde(i, 'cabeza' | 'pecho' | 'pies') → { x, y } en pixeles CSS (muñeco, jugador o nodo i).
 // v.puntero(nx, ny) (−1..1) mueve la cámara tantito con el ratón. v.acomoda({ lado, zona }) reacomoda sin volver a montar.
-// Avisos para sonido (asígnalos tú): v.alAterrizar(i) · v.alCambiar(look) · v.alLanzar() · v.alAtrapar().
+// Se dejan tocar: un toque o clic sobre un muñeco (gorra, cara, panza o pies) lo hace reaccionar; muchos seguidos lo marean.
+// La vitrina lo escucha sola mientras está montada; los botones y las hojas del menú no cuentan. v.toca(x, y) hace lo mismo a mano.
+// Avisos para sonido (asígnalos tú): v.alAterrizar(i) · v.alCambiar(look) · v.alLanzar() · v.alAtrapar() · v.alTocar(parte, char, i) · v.alGesto(que, char, i).
 // Si cambia la calidad o se gira el teléfono, se vuelve a montar sola con el estado que tenía.
 // ─────────────────────────────────────────────────────────────
 import * as THREE from 'three';
 import { compartido, vestir, sueltaTodo } from './materiales.js';
 import { Muneco, hacerGorra, PACK_GORRA } from './muneco.js';
+import { duraGesto } from './gestos.js';
 import { Efectos, PACK_OBJ } from './fx.js';
 import { Estelas } from './marcas.js';
 import { Taller, azar } from './taller.js';
@@ -72,6 +75,8 @@ function temaDe(t) {
 let _mancha = null; // sombra de contacto suave
 const manchaTx = () => { if (_mancha) return _mancha; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(.45, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return (_mancha = new THREE.CanvasTexture(c)); };
 let _halo = null; const haloTx = () => { if (_halo) return _halo; const [c, x] = lienzoDe(256, 256), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.45)'); g.addColorStop(.65, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return (_halo = new THREE.CanvasTexture(c)); };
+/** El logo en relieve, doblado sobre un cilindro de radio r (para la taza de la copa). w: ancho. */
+let _curvo = null; function letreroCurvo(w, r) { if (_curvo) return _curvo; const g = PACK_GORRA.geometry('letrero'), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const a = p.getX(i) * w / r, R = r - .012 + p.getZ(i) * .55, s = Math.sin(a), c = Math.cos(a), nx = n.getX(i), nz = n.getZ(i); p.setXYZ(i, s * R, p.getY(i) * w, c * R); n.setXYZ(i, nx * c + nz * s, n.getY(i), nz * c - nx * s); } return _curvo = g; }
 /** Agranda (+) o encoge (−) un polígono a distancia pareja. */
 function crece(p, d) { const n = p.length; let a = 0; for (let i = 0; i < n; i++) { const [x, y] = p[i], [u, v] = p[(i + 1) % n]; a += x * v - u * y; } const s = a > 0 ? 1 : -1; return p.map((q, i) => { const a0 = p[(i + n - 1) % n], b = p[(i + 1) % n], l1 = Math.hypot(q[0] - a0[0], q[1] - a0[1]) || 1, l2 = Math.hypot(b[0] - q[0], b[1] - q[1]) || 1, n1 = [(q[1] - a0[1]) / l1, -(q[0] - a0[0]) / l1], n2 = [(b[1] - q[1]) / l2, -(b[0] - q[0]) / l2], mx = n1[0] + n2[0], my = n1[1] + n2[1], l = Math.hypot(mx, my) || 1, k = Math.min(2.2, 1 / Math.max(.3, (mx * n1[0] + my * n1[1]) / l)); return [q[0] + mx / l * d * k * s, q[1] + my / l * d * k * s]; }); }
 const lamina = (cv, o = {}) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; Object.assign(t, o); return t; };
@@ -93,10 +98,10 @@ export class Vitrina {
     this.desmonta(); const M = this.mundo; M.ajusta(); if (!M.escena) M.luzSol = null; this.modo = modo; this.op = { ...op }; this.forma = M.w / M.h < 1; this.q = M.q; this.actores = []; this.pasos = []; this.lado = op.lado || (modo === 'resultado' || modo === 'mapa' || modo === 'crew' ? 'centro' : 'izq'); this.zonaFija = op.zona || null; this.z = null; this.vista = { yaw: 0, pitch: .12, resp: 1 }; this.desecha = []; this.mt = 0;
     const s = this.escena = new THREE.Scene(); s.environment = M.entorno; s.environmentIntensity = .62; this._estudio(op.tema || { portada: 'tinta', personaje: TEMA_DE[op.char] || 'coral', ropa: TEMA_DE[op.char] || 'coral', crew: 'tinta', resultado: 'tinta', mapa: 'tinta' }[modo] || 'tinta');
     this.fx = new Efectos(s, this.q); this.estelas = new Estelas(4, 30); s.add(this.estelas.malla); this.cam.aspect = M.w / M.h;
-    this[`_${modo}`](this.op); this._camara(0, true); this.r.compile(s, this.cam); M.vigia?.reinicia(); return this;
+    this[`_${modo}`](this.op); this._oye(true); this._camara(0, true); this.r.compile(s, this.cam); M.vigia?.reinicia(); return this;
   }
   desmonta() {
-    if (!this.escena) return; for (const a of this.actores) this._quita(a); this.actores = []; this.taller?.dispose(); this.taller = null; for (const g of this.sueltas || []) { g.children.forEach((m) => m.material.dispose()); } this.sueltas = []; this.fx.limpia(); this.escena.traverse((o) => { if (o.userData.mia) { o.geometry?.dispose(); o.material?.map?.dispose?.(); o.material?.dispose?.(); } }); this.desecha.forEach((d) => d.dispose()); sueltaTodo(this.escena); this.escena.background?.dispose?.(); this.sol.dispose(); this.espejo?.rt?.dispose(); this.espejo = null; this.escena = null; this.rot = null; this.grada = null; this.gk = ''; this.sujeto = this.heroe = this.ganador = this.nodos = this.letras = this.giro = this.cambio = this._apagado = null;
+    this._oye(false); if (!this.escena) return; for (const a of this.actores) this._quita(a); this.actores = []; this.taller?.dispose(); this.taller = null; for (const g of this.sueltas || []) { g.children.forEach((m) => m.material.dispose()); } this.sueltas = []; this.fx.limpia(); this.escena.traverse((o) => { if (o.userData.mia) { o.geometry?.dispose(); o.material?.map?.dispose?.(); o.material?.dispose?.(); } }); this.desecha.forEach((d) => d.dispose()); sueltaTodo(this.escena); this.escena.background?.dispose?.(); this.sol.dispose(); this.espejo?.rt?.dispose(); this.espejo = null; this.escena = null; this.rot = null; this.grada = null; this.gk = ''; this.sujeto = this.heroe = this.ganador = this.nodos = this.letras = this.giro = this.cambio = this._apagado = null;
     const u = this.mundo.post.u; u.desenf.value = 0; u.gris.value = 0; u.crom.value = 0; if (this.css) { this.css = ''; this.mundo.canvas.style.filter = ''; this.mundo.css = ''; } olvidaTexturas((k) => k.endsWith(':2048'));
   }
 
@@ -125,7 +130,7 @@ export class Vitrina {
   // ── Encuadre ──
   /** Deja libre un lado (o fija la zona exacta). La cámara se acomoda sola, suave. */
   acomoda({ lado, zona } = {}) { if (lado) { this.lado = lado; this.zonaFija = null; } if (zona !== undefined) this.zonaFija = zona; return this; }
-  puntero(x, y) { this.pt.X = clamp(x, -1, 1); this.pt.Y = clamp(y, -1, 1); }
+  puntero(x, y) { this.ptT = this.t; this.pt.X = clamp(x, -1, 1); this.pt.Y = clamp(y, -1, 1); }
   get vertical() { return this.mundo.w / this.mundo.h < 1; }
   _zona() { if (this.zonaFija) return this.zonaFija; if (this.vertical) return this.modo === 'mapa' ? [.05, .08, .95, .84] : this.lado === 'centro' ? [.04, .07, .96, .66] : [.03, .06, .97, .55]; const m = .02; return this.lado === 'izq' ? [.37, .05, 1 - m, .97] : this.lado === 'der' ? [m, .05, .63, .97] : [.06, .05, .94, .97]; }
   _camara(dt, ya) {
@@ -145,13 +150,45 @@ export class Vitrina {
     const lod = this.q.id === 'baja' ? 1 : grande ? 0 : this.q.lod, res = grande ? 2 : this.q.tela, m = new Muneco({ char, playera: playera || look?.playera, gorra: gorra || look?.gorra, lod, res }), g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(esc); g.add(m.root); (padre || this.escena).add(g);
     m.yaw = rumbo; const a = { id: id ?? this.actores.length, m, g, x, y, z, esc, rumbo, emotes, prox: 1 + R() * 3, s: {}, vy: 0, h: cae, char: m.char };
     if (sombra) { const p = a.sombra = new THREE.Mesh(_pl(), new THREE.MeshBasicMaterial({ map: manchaTx(), transparent: true, depthWrite: false, opacity: .55, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); p.scale.set(1.15, 1, .95); p.position.y = .012; p.renderOrder = 1; g.add(p); }
-    if (cae) { m.root.position.y = cae; a.cayendo = true; } this.actores.push(a); m.update(.016, { rumbo }); return a;
+    if (cae) { m.root.position.y = cae; a.cayendo = true; } this._avisos(a); this.actores.push(a); m.update(.016, { rumbo }); return a;
   }
   _quita(a) { a.sombra?.material.dispose(); a.m.dispose(); a.g.removeFromParent(); a.extra?.(); const i = this.actores.indexOf(a); if (i >= 0) this.actores.splice(i, 1); }
   _mueveActor(a, dt) {
     const m = a.m; if (a.cayendo) { if (a.espera > 0) { a.espera -= dt; m.root.visible = false; } else { m.root.visible = true; a.vy -= 34 * dt; a.h += a.vy * dt; if (a.h <= 0) { a.h = 0; a.cayendo = false; m.sq = .62; m.sqv = 3; a.vy = 0; a.g.getWorldPosition(_w); this.fx.onda(_w.x, _w.z, a.color || '#ffffff', 1.5 * a.esc, .34, _w.y + .05); this._polvo(_w.x, _w.y, _w.z, 7, a.esc); this.alAterrizar?.(a.id); } m.root.position.y = a.h; } }
-    if (a.emotes && !a.cayendo) { a.prox -= dt; if (a.prox <= 0) { if (m.emote && m.emote !== a.base) { m.hacer(a.base || null); a.prox = 2.4 + R() * 4; } else { const e = a.emotes[R() * a.emotes.length | 0]; m.hacer(e); a.prox = 1.8 + R() * 1.6; } } }
-    if (a.sombra) { const k = clamp(1 - m.root.position.y / 3, 0, 1); a.sombra.material.opacity = .55 * k * k; } m.update(dt, { rumbo: a.rumbo, tieneGorra: true, ...a.s }); a.post?.(m, dt);
+    if (a.vuelve && !m.emote && !(a.mareo > 0) && !a.s.cargando && a.s.tieneGorra !== false) { m.hacer(a.vuelve); a.vuelve = null; }
+    if (a.emotes && !a.cayendo) { a.prox -= dt; if (a.prox <= 0) { if (m.emote && m.emote !== a.base) { m.hacer(a.base || null); a.prox = 2.4 + R() * 4; } else if (!this._ocupado(a)) { const e = a.emotes[R() * a.emotes.length | 0]; m.hacer(e); a.prox = e === 'propio' ? duraGesto(m, e) + 2.2 + R() * 3.5 : 1.8 + R() * 1.6; if (e === 'propio') a.vuelve = a.base; } else a.prox = .5; } }
+    if (a.sombra) { const k = clamp(1 - m.root.position.y / 3, 0, 1); a.sombra.material.opacity = .55 * k * k; } if (a.mareo > 0) a.mareo -= dt; m.update(dt, { rumbo: a.rumbo, tieneGorra: true, ...a.s, aturdido: a.mareo > 0 }); a.post?.(m, dt); this._mirada(a, dt); if (a.lata?.parent) { a.g.updateMatrixWorld(true); a.lata.quaternion.copy(m.mano.getWorldQuaternion(_q)).invert().multiply(_q2.setFromEuler(_eu.set(.30, m.yaw + this.giroY(a), -.12 + Math.sin(this.t * 27) * .10))); }
+  }
+  giroY(a) { return a === this.sujeto ? this.piv.rotation.y : 0; }
+  _ocupado(a) { return a.mareo > 0 || a === this.sujeto && (this.cambio || this.foco !== 'todo' || this.giro.quieto < 1.2); }
+  /** Siguen con la cabeza al ratón (o al último toque), sin torcerse. */
+  _mirada(a, dt) {
+    const m = a.m; if (a.cayendo || a.mareo > 0 || m.muerto) return; const p = this.pt, on = this.t - (this.ptT ?? -9) < 5 && !(a === this.sujeto && this.foco === 'espalda') ? 1 : 0; let X = 0, Y = 0;
+    if (on) { const q = this.donde(a.id, 'cabeza'), w = this.mundo.w, h = this.mundo.h; if (q) { X = clamp(((p.X * .5 + .5) * w - q.x) / h * 1.5, -1, 1); Y = clamp(((p.Y * .5 + .5) * h - q.y) / h * 1.5, -1, 1); } } const k = m.emote && m.emote !== 'pose' ? .35 : 1; a.mx = damp(a.mx || 0, X * k, 5, dt); a.my = damp(a.my || 0, Y * k, 5, dt);
+    const c = m.B('head').rotation; c.y += a.mx * .42; c.x += a.my * .24; m.B('chest').rotation.y += a.mx * .10;
+  }
+  /** Lo que acompaña a cada gesto: chispas, pintura, polvo. */
+  _avisos(a) {
+    a.m.avisa = (q) => { const m = a.m, e = a.esc, H = (b, dy = 0) => { m.B(b).getWorldPosition(_w); _w.y += dy * e; return _w; }, col = PERSONAJE[a.char]?.color || '#fff', f = this.fx; let p;
+      if (q === 'toma-lata') { if (!a.lata) { a.lata = lata('grafiti', .62, false); a.lata.position.set(0, -.10, .05); } m.mano.add(a.lata); } else if (q === 'deja-lata') a.lata?.removeFromParent();
+      else if (q === 'rocia') { p = (a.lata || m.mano).getWorldPosition(_w); for (let i = 0; i < f.n(2); i++) f.part.pon({ tipo: 0, x: p.x + (R() - .5) * .04, y: p.y + .22 * e, z: p.z + .20 * e, vx: (R() - .5) * .35, vy: .10 + R() * .25, vz: .9 + R() * .6, s0: .06 * e, s1: (.34 + R() * .22) * e, vida: .75 + R() * .35, color: i ? '#ffffff' : NEON, al: i ? .28 : .62, rot: R() * 6, fr: 2.8 }); }
+      else if (q === 'idea') { p = H('head', .95); f.brillos(p.x, p.y, p.z + .2, 7, NEON, .55 * e); } else if (q === 'charco') { p = H('hips'); a.g.getWorldPosition(_w); f.onda(_w.x, _w.z, col, 1.1 * e, .5, _w.y + .04); } else if (q === 'salpica') { a.g.getWorldPosition(_w); this._tinta(_w.x, _w.y + .3, _w.z + .1, col, 14, .6 * e); }
+      else if (q === 'estampa') { p = H('chest', -.15); f.brillos(p.x, p.y, p.z + .5 * e, 4, '#ff2f87', .4 * e); } else if (q === 'hilo') { p = H('head', -.1); f.brillos(p.x, p.y, p.z + .4 * e, 5, '#ffd23f', .45 * e); } else if (q === 'despega' || q === 'brinca' || q === 'polvo') { a.g.getWorldPosition(_w); this._polvo(_w.x, _w.y, _w.z - (q === 'polvo' ? .25 * e : 0), q === 'polvo' ? 3 : 6, (q === 'polvo' ? .55 : .8) * e); }
+      else if (q === 'tope') { p = H('head', .1); f.onda(p.x, p.z + .5 * e, NEON, .8 * e, .25, p.y); f.brillos(p.x, p.y, p.z + .6 * e, 6, '#ffffff', .5 * e); } else if (q === 'burbuja') { p = H('head', .5); for (let i = 0; i < f.n(3); i++) f.part.pon({ tipo: 0, x: p.x + (R() - .5) * .7 * e, y: p.y, z: p.z + .3 * e, vx: (R() - .5) * .3, vy: .8 + R() * .5, vz: .1, s0: .05 * e, s1: .11 * e, vida: .9 + R() * .4, color: '#bff0ff', al: .8, rot: 0, fr: .6 }); } else if (q === 'orbita') { p = H('chest'); f.brillos(p.x, p.y, p.z + .2, 4, col, .5 * e); }
+      if (q !== 'rocia') this.alGesto?.(q, a.char, a.id); };
+  }
+  /** Escucha toques y clics mientras está montada; ignora botones, listas y hojas. */
+  _oye(si) {
+    if (!si) { if (this.oye) { for (const [k, f] of this.oye) removeEventListener(k, f, true); this.oye = null; } return; } if (this.oye || typeof window === 'undefined') return; let d = null;
+    const libre = (n) => !n?.closest?.('button,a,input,select,textarea,label,[data-a],[data-k],.panel,.hoja,.detalle,#tactil,#hud'), baja = (e) => { d = libre(e.target) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, sube = (e) => { if (!d || !this.escena) return; const q = d; d = null; if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 12 || performance.now() - q.t > 450) return; const r = this.mundo.canvas.getBoundingClientRect(); this.toca((e.clientX - r.left) * this.mundo.w / (r.width || 1), (e.clientY - r.top) * this.mundo.h / (r.height || 1)); };
+    this.oye = [['pointerdown', baja], ['pointerup', sube]]; for (const [k, f] of this.oye) addEventListener(k, f, true);
+  }
+  /** Toque en (x, y), pixeles CSS. Regresa la parte que tocó: 'gorra' | 'cara' | 'panza' | 'pies' | 'letras' | null. */
+  toca(x, y) {
+    if (!this.escena) return null; this.puntero(x / this.mundo.w * 2 - 1, y / this.mundo.h * 2 - 1); let gana = null, dm = 1e9; for (const a of this.actores) { if (a.cayendo || !a.m.root.visible) continue; const c = { ...this.donde(a.id, 'cabeza') }, p = { ...this.donde(a.id, 'pies') }, h = p.y - c.y; if (!(h > 8)) continue; const u = (p.y - y) / h, dx = Math.abs(x - (c.x + p.x) / 2) / h; if (u < -.06 || u > 1.08 || dx > (u > .38 ? .36 : .27)) continue; a.g.getWorldPosition(_w); const d = _w.distanceTo(this.cam.position); if (d < dm) { dm = d; gana = { a, u }; } }
+    if (!gana) { const L = this.letras; if (L) for (const l of L.L) { const q = this.aPantalla(l.x + L.g.position.x, L.g.position.y, L.g.position.z); if (Math.abs(q.x - x) < this.mundo.h * .07 && Math.abs(q.y - y) < this.mundo.h * .12) { l.v += 3.4; this.alTocar?.('letras'); return 'letras'; } } return null; }
+    const { a, u } = gana, m = a.m, parte = u > .74 ? 'gorra' : u > .40 ? 'cara' : u > .15 ? 'panza' : 'pies'; if (a === this.sujeto && this.cambio || a.s.cargando || a.s.tieneGorra === false) return parte; a.toq = (this.t - (a.toqT ?? -9) < 1.1 ? a.toq || 0 : 0) + 1; a.toqT = this.t; a.lata?.removeFromParent();
+    if (a.toq >= 5) { a.toq = 0; a.mareo = 1.9; m.hacer(null); } else { m.hacer(`toca-${parte}`); m.sacude(parte === 'panza' || parte === 'cara' ? -5 : 3); } a.prox = a.base ? 1.5 : 3; if (a.base) { a.vuelve = a.base; } this.alTocar?.(parte, a.char, a.id); a.g.getWorldPosition(_w); const e = a.esc; this.fx.brillos(_w.x, _w.y + u * 2.05 * e, _w.z + .5 * e, 4, a.color || PERSONAJE[a.char]?.color || NEON, .45 * e); return parte;
   }
   _polvo(x, y, z, n = 6, e = 1) { for (let i = 0; i < this.fx.n(n); i++) { const a = i / n * TAU + R() * .5; this.fx.part.pon({ tipo: 0, x: x + Math.cos(a) * .3 * e, y: y + .1, z: z + Math.sin(a) * .3 * e, vx: Math.cos(a) * 1.9 * e, vy: .35 + R() * .4, vz: Math.sin(a) * 1.9 * e, s0: .24 * e, s1: .62 * e, vida: .42 + R() * .2, color: '#ffffff', al: .6, rot: R() * 6, fr: 4 }); } }
   _tinta(x, y, z, c, n = 16, e = 1) { for (let i = 0; i < this.fx.n(n); i++) { const a = R() * TAU, v = 1.6 + R() * 2.8; this.fx.gotas.suelta(x + Math.cos(a) * .3, y, z + Math.sin(a) * .3, Math.cos(a) * v * e, 2.4 + R() * 3.4, Math.sin(a) * v * e, (.035 + R() * .06) * e, i % 4 ? c : '#ffffff', 0); } }
@@ -201,7 +238,7 @@ export class Vitrina {
     // la crew
     const P = op.protagonista || { char: 'lienzo' }, crew = op.crew || [{ char: 'osote' }, { char: 'michi' }, { char: 'gotita' }, { char: 'cabrito' }], pos = [[-1.72, -.15, .30], [1.72, -.10, -.30], [-3.15, -1.15, .5], [3.2, -1.05, -.5]];
     const h = this._actor({ ...P, y, z: 1.55, esc: 1.62, grande: true, id: 0 }); h.base = 'pose'; h.m.hacer('pose'); this.heroe = h;
-    crew.slice(0, 4).forEach((c, i) => { const a = this._actor({ ...c, x: pos[i][0], z: pos[i][1], y, rumbo: pos[i][2], esc: i < 2 ? 1.55 : 1.5, id: i + 1, emotes: [['saludo', 'risa', 'victoria'], ['saludo', 'baile', 'risa'], ['baile', 'victoria', 'saludo'], ['enojo', 'risa', 'victoria']][i] }); a.base = [null, 'pose', null, null][i]; if (a.base) a.m.hacer(a.base); });
+    crew.slice(0, 4).forEach((c, i) => { const a = this._actor({ ...c, x: pos[i][0], z: pos[i][1], y, rumbo: pos[i][2], esc: i < 2 ? 1.55 : 1.5, id: i + 1, emotes: [['propio', 'saludo', 'risa'], ['propio', 'saludo', 'baile'], ['propio', 'baile', 'victoria'], ['propio', 'enojo', 'risa']][i] }); a.prox = 2 + i * 1.7 + R(); a.base = [null, 'pose', null, null][i]; if (a.base) a.m.hacer(a.base); });
     this._gorrasFlotan([{ id: 'inkcap-roja', x: -5.15, y: 3.75, z: -1.9, e: 1.25, ry: .5, gira: .25 }, { id: 'sarape', x: 5.2, y: 3.7, z: -1.9, e: 1.2, ry: -.6, gira: -.3 }, { id: 'neon', x: 3.9, y: 6.0, z: -3.2, e: 1.15, ry: 2, gira: .3 }, { id: 'inkcap-jaspe', x: -3.7, y: 6.1, z: -3.4, e: 1.1, ry: 1, gira: -.25 }]);
     this._gotas([[-5.2, 1.9, -1.8, .26, '#19c8ff'], [-4.9, 1.35, -1.2, .12, '#19c8ff'], [5.15, 1.7, -1.4, .22, '#ff2f87'], [5.45, 2.3, -1.9, .12, '#ff2f87'], [-2.2, 6.55, -3, .17, NEON], [2.0, 6.45, -3, .24, '#ff9a1f'], [1.55, 6.1, -2.7, .10, '#ff9a1f'], [-5.35, 4.9, -3, .16, '#ff9a1f'], [5.3, 4.75, -3, .15, '#19c8ff']].map(([x, Y, z, r, c]) => ({ x, y: Y, z, r, c })));
     this._bumeran();
@@ -221,8 +258,8 @@ export class Vitrina {
 
   // ── PERSONAJE y ROPA ──
   _pedestal(op, ropa) {
-    this.sombraDe(2.7); this.ropa = ropa; const ta = this.ped = this._tarima(1.22, { alto: .34, cinta: ropa ? 'WWW.INKCAP.COM.MX  ·  ' : 'DISEÑADO POR ARTISTAS  ·  ' }), y = .348; this._espejo(1.05, y - .003, { k: .5 }); this.piso = y; this.piv = new THREE.Group(); this.piv.position.y = y; this.escena.add(this.piv); this.giro = { a: 0, v: 0, obj: 0, quieto: 9, vaiven: 0 };
-    this.look = { char: op.char || 'lienzo', playera: op.playera, gorra: op.gorra }; this.sujeto = this._actor({ ...this.look, padre: this.piv, grande: true, id: 0 }); this.cambio = null; this.sigue = null; this.uc.uFoco.value.set(0, -3.2, 5.2, .62); if (op.rotulo !== false) this._rotulo(this._nombre(this.look.char));
+    this.sombraDe(2.7); this.ropa = ropa; const ta = this.ped = this._tarima(1.22, { alto: .34, cinta: ropa ? 'WWW.INKCAP.COM.MX  ·  ' : 'DISEÑADO POR ARTISTAS  ·  ' }), y = .358; this._espejo(1.05, y - .002, { k: .62 }); this.piso = y; this.piv = new THREE.Group(); this.piv.position.y = y; this.escena.add(this.piv); this.giro = { a: 0, v: 0, obj: 0, quieto: 9, vaiven: 0 };
+    this.look = { char: op.char || 'lienzo', playera: op.playera, gorra: op.gorra }; this.sujeto = this._actor({ ...this.look, padre: this.piv, grande: true, id: 0, emotes: ropa ? ['pose', 'pose', 'saludo', 'propio'] : ['propio', 'pose', 'propio', 'saludo'] }); this.sujeto.prox = ropa ? 6 : 1.6; this.cambio = null; this.sigue = null; this.uc.uFoco.value.set(0, -3.2, 5.2, .62); if (op.rotulo !== false) this._rotulo(this._nombre(this.look.char));
     this._gotas([[1.42, 1.75, -.7, .085, 1], [1.56, 1.52, -.55, .04, 1], [-1.38, 1.05, -.6, .07, 0], [-1.52, 1.28, -.75, .035, 0], [1.5, .82, -.5, .055, 0], [-1.3, 1.98, -.9, .05, 1]].map(([x, Y, z, r, c]) => ({ x, y: Y, z, r, c: c ? NEON : '#ffffff' })));
     this.pasos.push((dt) => {
       const G = this.giro; G.quieto += dt; const base = this.foco === 'espalda' ? Math.PI : 0; if (G.quieto < .06) { /* lo están girando */ } else { G.a += G.v * dt; G.v *= Math.exp(-2.6 * dt); if (G.quieto > 2.6) { G.vaiven = Math.min(1, G.vaiven + dt * .5); const o = base + Math.sin(this.t * .55) * .30 * G.vaiven, d = difAng(G.a, o); G.v += (d * 7 - G.v * 4) * dt; } else G.vaiven = 0; }
@@ -241,17 +278,17 @@ export class Vitrina {
   /** Cambia de personaje, playera o gorra con brinco, giro y polvo de tinta. */
   pon(n = {}) {
     if (!this.sujeto) return this; const L = this.look, m = { char: n.char || L.char, playera: n.playera ?? (n.char && n.char !== L.char ? undefined : L.playera), gorra: n.gorra ?? (n.char && n.char !== L.char ? undefined : L.gorra) }; if (m.char === L.char && m.playera === L.playera && m.gorra === L.gorra) return this;
-    this.look = m; Object.assign(this.op, m); if (this.cambio) { this.cambio.look = m; return this; } this.cambio = { t: 0, look: m, hecho: false, extra: 0 }; this.sujeto.m.hacer(null); this.sujeto.m.sacude(-6); return this;
+    this.look = m; Object.assign(this.op, m); if (this.cambio) { this.cambio.look = m; return this; } this.cambio = { t: 0, look: m, hecho: false, extra: 0 }; this.sujeto.m.hacer(null); this.sujeto.mareo = 0; this.sujeto.m.sacude(-6); return this;
   }
   _pasoCambio(dt) {
     const c = this.cambio, a = this.sujeto; c.t += dt; const A = .12, S = .24, B = .22, t = c.t; // agacharse · subir · bajar
-    if (t < A) return; const k = (t - A) / (S + B), h = .72; if (!c.hecho && t >= A + S * .8) { c.hecho = true; const nuevo = c.look.char !== a.char, y = a.m.root.position.y, col = PERSONAJE[c.look.char]?.color || '#fff'; if (nuevo) { a.m.dispose(); a.m = new Muneco({ ...c.look, lod: this.q.id === 'baja' ? 1 : 0, res: 2 }); a.char = a.m.char; a.g.add(a.m.root); a.m.root.position.y = y; if (this.op.rotulo !== false) { this.tm = temaDe(this.op.temaFijo || TEMA_DE[a.char] || col); this._rotulo(this._nombre(a.char)); } if (!this.op.temaFijo) this.tema(TEMA_DE[a.char] || col, .35); } else a.m.vestir(c.look); c.puso = { ...c.look }; this._tinta(0, this.piso + y + .7, 0, nuevo ? col : NEON, nuevo ? 26 : 14); this.fx.humo(0, this.piso + y + .6, .2, nuevo ? 7 : 4, '#ffffff', .55, 1.4); this.alCambiar?.({ ...c.look }); }
+    if (t < A) return; const k = (t - A) / (S + B), h = .72; if (!c.hecho && t >= A + S * .8) { c.hecho = true; const nuevo = c.look.char !== a.char, y = a.m.root.position.y, col = PERSONAJE[c.look.char]?.color || '#fff'; if (nuevo) { a.m.dispose(); a.m = new Muneco({ ...c.look, lod: this.q.id === 'baja' ? 1 : 0, res: 2 }); a.char = a.m.char; this._avisos(a); a.g.add(a.m.root); a.m.root.position.y = y; if (this.op.rotulo !== false) { this.tm = temaDe(this.op.temaFijo || TEMA_DE[a.char] || col); this._rotulo(this._nombre(a.char)); } if (!this.op.temaFijo) this.tema(TEMA_DE[a.char] || col, .35); } else a.m.vestir(c.look); c.puso = { ...c.look }; this._tinta(0, this.piso + y + .7, 0, nuevo ? col : NEON, nuevo ? 26 : 14); this.fx.humo(0, this.piso + y + .6, .2, nuevo ? 7 : 4, '#ffffff', .55, 1.4); this.alCambiar?.({ ...c.look }); }
     if (k < 1) { a.m.root.position.y = Math.sin(k * Math.PI) * h; c.extra = facil(k) * TAU; return; }
-    a.m.root.position.y = 0; c.extra = 0; a.m.sq = .66; a.m.sqv = 2.5; this._polvo(0, this.piso, 0, 8); this.fx.onda(0, 0, NEON, 1.5, .32, this.piso + .03); this.cambio = null; this.alAterrizar?.(0); a.m.hacer('pose', 2.2); if (c.puso.char !== this.look.char || c.puso.playera !== this.look.playera || c.puso.gorra !== this.look.gorra) { const L = this.look; this.look = c.puso; this.pon(L); }
+    a.m.root.position.y = 0; c.extra = 0; a.m.sq = .66; a.m.sqv = 2.5; this._polvo(0, this.piso, 0, 8); this.fx.onda(0, 0, NEON, 1.5, .32, this.piso + .03); this.cambio = null; this.alAterrizar?.(0); a.m.hacer('pose', 2.2); a.prox = this.ropa ? 7 : 2.4; if (c.puso.char !== this.look.char || c.puso.playera !== this.look.playera || c.puso.gorra !== this.look.gorra) { const L = this.look; this.look = c.puso; this.pon(L); }
   }
   /** Girar con el dedo o el ratón: dx en pixeles CSS (con inercia al soltar). */
   gira(dx) { const G = this.giro; if (!G) return this; const d = dx * .0095; G.a += d; G.v = clamp(lerp(G.v, d * 60, .4), -14, 14); G.quieto = 0; return this; }
-  emote(e, dur = 2.6, i = 0) { const a = this.sujeto || this.actores.find((q) => q.id === i) || this.actores[0]; a?.m.hacer(e, dur); return this; }
+  emote(e, dur = 2.6, i = 0) { const a = this.sujeto || this.actores.find((q) => q.id === i) || this.actores[0]; a?.m.hacer(e, dur); if (a) a.prox = dur + 2 + R() * 2; return this; }
   enfoca(k = 'todo', ya) {
     this.foco = this.op.enfoca = k; const F = this.ropa ? { todo: [[-.78, .78, -.16, 2.06, -.45, .45], .03, .09, 26], gorra: [[-.56, .56, .98, 1.86, -.45, .62], .34, .24, 24], playera: [[-.52, .52, .28, 1.12, -.25, .35], .14, .02, 24], espalda: [[-.55, .55, .26, 1.16, -.35, .25], -.12, .05, 24] } : { todo: [[-.95, .95, -.50, 2.10, -.5, .9], 0, .075, 26], gorra: [[-.6, .6, .95, 1.95, -.45, .62], .3, .2, 26], playera: [[-.6, .6, .2, 1.2, -.3, .35], .1, .02, 26], espalda: [[-.6, .6, .2, 1.25, -.35, .3], -.1, .05, 26] }, [b, yaw, pitch, fov] = F[k] || F.todo, y = this.piso;
     const an = this.vertical && k === 'todo' ? 1.42 : 1; this.caja = [b[0] * an, b[1] * an, b[2] + y, b[3] + y, b[4], b[5]]; this.vista = { ...this.vista, yaw, pitch, fov, resp: k === 'todo' ? .8 : .5 }; if (this.giro) { this.giro.quieto = 9; this.giro.vaiven = k === 'todo' ? .6 : .15; } if (ya) this.enc = null; return this;
@@ -275,9 +312,9 @@ export class Vitrina {
     this._gradas(F.filas, F.cols); while (this.pucks.length < n) this.pucks.push(this._puck()); this.pucks.forEach((p, i) => { p.f = F[i]; p.g.visible = i < n; if (!p.puesto && F[i]) { p.g.position.set(F[i].x, F[i].y, F[i].z); p.puesto = true; } });
     l.forEach((j, i) => {
       vis.add(i); const look = { char: j.char || 'lienzo', playera: j.look?.playera, gorra: j.look?.gorra }, k = `${look.char}|${look.playera}|${look.gorra}`, c = this.cj.get(i); const p = this.pucks[i]; p.color.set(j.color || '#ffffff'); p.pinta(j.nombre || '', j.color || '#fff', !!j.listo);
-      if (!c) { const a = this._actor({ ...look, padre: p.g, y: .24, id: i, grande: n <= 3, cae: 6, emotes: ['saludo', 'risa', 'baile'] }); a.color = j.color; a.espera = ya ? i * .13 : 0; this.cj.set(i, { a, k, listo: false }); }
-      else if (c.k !== k) { c.k = k; const [y, vy] = [c.a.m.root.position.y, c.a.vy]; c.a.m.dispose(); c.a.m = new Muneco({ ...look, lod: this.q.id === 'baja' ? 1 : n <= 3 ? 0 : this.q.lod, res: n <= 3 ? 2 : this.q.tela }); c.a.char = c.a.m.char; c.a.g.add(c.a.m.root); c.a.m.root.position.y = y; c.a.vy = Math.max(vy, 0) + 5; c.a.h = Math.max(.01, y); c.a.cayendo = true; c.a.giraX = TAU; p.g.getWorldPosition(_w); this._tinta(_w.x, _w.y + 1, _w.z, j.color, 16); this.fx.humo(_w.x, _w.y + .9, _w.z + .2, 5, '#fff', .55, 1.4); this.alCambiar?.(j); }
-      const q = this.cj.get(i); q.a.color = j.color; if (!!j.listo !== q.listo) { q.listo = !!j.listo; p.listo = q.listo; q.a.emotes = q.listo ? ['victoria', 'baile'] : ['saludo', 'risa', 'baile']; q.a.base = q.listo ? 'pose' : null; q.a.m.hacer(q.listo ? 'victoria' : null); q.a.prox = 1.5; if (q.listo) { p.g.getWorldPosition(_w); this.fx.brillos(_w.x, _w.y + 1.2, _w.z + .4, 8, j.color, .8); this.fx.onda(_w.x, _w.z, j.color, 1.5, .35, _w.y + .27); q.a.m.sacude(4); } }
+      if (!c) { const a = this._actor({ ...look, padre: p.g, y: .24, id: i, grande: n <= 3, cae: 6, emotes: ['saludo', 'propio', 'baile', 'propio'] }); a.color = j.color; a.espera = ya ? i * .13 : 0; this.cj.set(i, { a, k, listo: false }); }
+      else if (c.k !== k) { c.k = k; const [y, vy] = [c.a.m.root.position.y, c.a.vy]; c.a.m.dispose(); c.a.m = new Muneco({ ...look, lod: this.q.id === 'baja' ? 1 : n <= 3 ? 0 : this.q.lod, res: n <= 3 ? 2 : this.q.tela }); c.a.char = c.a.m.char; this._avisos(c.a); c.a.g.add(c.a.m.root); c.a.m.root.position.y = y; c.a.vy = Math.max(vy, 0) + 5; c.a.h = Math.max(.01, y); c.a.cayendo = true; c.a.giraX = TAU; p.g.getWorldPosition(_w); this._tinta(_w.x, _w.y + 1, _w.z, j.color, 16); this.fx.humo(_w.x, _w.y + .9, _w.z + .2, 5, '#fff', .55, 1.4); this.alCambiar?.(j); }
+      const q = this.cj.get(i); q.a.color = j.color; if (!!j.listo !== q.listo) { q.listo = !!j.listo; p.listo = q.listo; q.a.emotes = q.listo ? ['victoria', 'baile'] : ['saludo', 'propio', 'baile', 'propio']; q.a.base = q.listo ? 'pose' : null; q.a.m.hacer(q.listo ? 'victoria' : null); q.a.prox = 1.5; if (q.listo) { p.g.getWorldPosition(_w); this.fx.brillos(_w.x, _w.y + 1.2, _w.z + .4, 8, j.color, .8); this.fx.onda(_w.x, _w.z, j.color, 1.5, .35, _w.y + .27); q.a.m.sacude(4); } }
     });
     for (const [i, c] of this.cj) if (!vis.has(i)) { c.a.g.getWorldPosition(_w); this.fx.humo(_w.x, _w.y + .7, _w.z + .2, 10, '#ffffff', .7, 1.8); this._quita(c.a); this.cj.delete(i); const p = this.pucks[i]; p.listo = false; p.color.set('#8f88c0'); p.pinta('', '#8f88c0', false); } this.pucks.forEach((p, i) => { p.vacio = !vis.has(i); }); return this;
   }
@@ -306,7 +343,7 @@ export class Vitrina {
     this.lluvia = 0; this.fx.confeti(0, Y + 3.2, 0, 70, undefined, 8); this.pasos.push((dt, tt) => { this.lluvia += dt * 26 * this.fx.k; while (this.lluvia > 1) { this.lluvia--; this.fx.part.pon({ tipo: 4, x: (R() - .5) * 12, y: Y + 6.4 + R(), z: -2 + R() * 4.4, vx: (R() - .5) * .8, vy: -1.1 - R() * .8, vz: (R() - .5) * .5, s0: .2, s1: .2, vida: 4.6, color: ['#ccff00', '#ff2f87', '#00c2ff', '#ffffff', '#cc1111'][R() * 5 | 0], rot: R() * 6, vr: (R() - .5) * 7, fr: .05 }); } if (this.ganador?.taza) { this.ganador.taza.rotation.y = Math.sin(tt * 1.3) * .5; if (R() < dt * 5) { this.ganador.taza.getWorldPosition(_w); this.fx.brillos(_w.x, _w.y + .3, _w.z + .3, 1, '#ffe08a', .5); } } });
   }
   /** Taza trofeo dorada con el logo. */
-  _trofeo() { const g = new THREE.Group(), oro = vestir(new THREE.MeshStandardMaterial({ color: '#ffca4a', roughness: .8, metalness: .96, envMapIntensity: 2.6, emissive: '#7a3c00', emissiveIntensity: .35 }), { rim: .5 }), m = new THREE.Mesh(PACK_OBJ.geometry('taza'), oro); m.castShadow = true; m.userData.mia = true; const l = new THREE.Mesh(PACK_GORRA.geometry('letrero'), vestir(new THREE.MeshStandardMaterial({ color: '#17161d', roughness: .6 }), { rim: .2 })); l.scale.set(.46, .46, .5); l.position.set(0, .37, .30); l.userData.mia = true; g.add(m, l); g.scale.setScalar(.82); return g; }
+  _trofeo() { const g = new THREE.Group(), oro = vestir(new THREE.MeshStandardMaterial({ color: '#ffca4a', roughness: .8, metalness: .96, envMapIntensity: 2.6, emissive: '#7a3c00', emissiveIntensity: .35 }), { rim: .5 }), m = new THREE.Mesh(PACK_OBJ.geometry('taza'), oro); m.castShadow = true; m.userData.mia = true; const l = new THREE.Mesh(letreroCurvo(.46, .322), vestir(new THREE.MeshStandardMaterial({ color: '#17161d', roughness: .6 }), { rim: .2 })); l.position.set(0, .37, 0); g.add(m, l); g.scale.setScalar(.82); return g; }
 
   // ── MAPA ──
   _mapa(op) {
@@ -352,5 +389,5 @@ export class Vitrina {
     const r = this.r; r.info.reset(); this._dibujaEspejo(); M.post.dibuja(this.escena, this.cam); M.vigia?.cuadro(dt * 1000);
   }
 }
-const _v = new V3(), _w = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _neon = new C3(NEON), _c = new C3();
+const _v = new V3(), _w = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _eu = new THREE.Euler(), _neon = new C3(NEON), _c = new C3();
 const _matHaz = (c) => new THREE.ShaderMaterial({ uniforms: { c: { value: new C3(c) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u; varying vec3 n, v; void main(){ u = uv; n = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform vec3 c; varying vec2 u; varying vec3 n, v; void main(){ float o = pow(abs(dot(normalize(n), normalize(v))), 2.2); gl_FragColor = vec4(c * .20 * o * smoothstep(0., .75, u.y), 1.); }' }); let _p1 = null; const _pl = () => (_p1 ??= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
