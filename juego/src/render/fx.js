@@ -102,7 +102,7 @@ export class Efectos {
   // ── Recetas ──
   explosionTinta(x, z, dx, dz, c, c2, fuerza = 1) {
     for (let i = 0; i < this.n(30 * fuerza); i++) { const a = R() * TAU, v = 1.5 + R() * 5.5; this.gotas.suelta(x, .5 + R() * .7, z, Math.cos(a) * v + dx * (2 + R() * 5), 3 + R() * 7, Math.sin(a) * v + dz * (2 + R() * 5), .045 + R() * R() * .13, i % 4 === 0 && c2 ? c2 : c, i % 3 ? .8 : 1.1); }
-    this.manchas.pon(x + dx * .4, z + dz * .4, .85 * fuerza, c, { vida: 13 }); this.onda(x, z, c, 3.6 * fuerza, .42); this.part.pon({ tipo: 5, x, y: .9, z, s0: 2.6 * fuerza, s1: 3.4 * fuerza, vida: .12, color: '#fff', ad: 1, brillo: 1.3 }); // destello corto: no tapa a quien sigue jugando
+    this.manchas.pon(x + dx * .4, z + dz * .4, .85 * fuerza, c, { vida: 13 }); this.onda(x, z, c, 3.6 * fuerza, .42); if (!this.sinDestello) this.part.pon({ tipo: 5, x, y: .9, z, s0: 2.6 * fuerza, s1: 3.4 * fuerza, vida: .12, color: '#fff', ad: 1, brillo: 1.3 }); // destello corto: no tapa a quien sigue jugando
     for (let i = 0; i < this.n(9); i++) { const a = R() * TAU, v = 7 + R() * 7; this.part.pon({ tipo: 2, x, y: .9, z, vx: Math.cos(a) * v, vy: 2 + R() * 4, vz: Math.sin(a) * v, s0: .9, s1: .2, estira: 1, vida: .26 + R() * .14, color: c, sigue: 1, fr: 4, ad: .4, brillo: 1.3 }); } this.humo(x, .5, z, 6, '#ffffff', .7);
   }
   humo(x, y, z, n, c = '#ffffff', s = .5, vel = 1.6, al = .7) { for (let i = 0; i < this.n(n); i++) { const a = R() * TAU, v = vel * (.4 + R()); this.part.pon({ tipo: 0, x: x + Math.cos(a) * .15, y: y + R() * .2, z: z + Math.sin(a) * .15, vx: Math.cos(a) * v, vy: .5 + R() * 1.1, vz: Math.sin(a) * v, s0: s * .6, s1: s * (1.3 + R() * .8), vida: .38 + R() * .35, color: c, al, rot: R() * TAU, vr: (R() - .5) * 2, fr: 3.4 }); } }
@@ -112,5 +112,5 @@ export class Efectos {
   estrellas(x, y, z, n, c = '#ffe27a') { for (let i = 0; i < this.n(n); i++) { const a = i / n * TAU + R() * .4, v = 2.6 + R() * 1.6; this.part.pon({ tipo: 3, x, y, z, vx: Math.cos(a) * v, vy: 2.4 + R() * 1.6, vz: Math.sin(a) * v, s0: .34, s1: .16, vida: .55 + R() * .25, color: c, rot: R() * 6, vr: 7, g: 7, fr: 1.4 }); } }
   confeti(x, y, z, n = 60, cs = ['#ccff00', '#ff2f87', '#00c2ff', '#ffb000', '#f6f4ee', '#cc1111'], v = 7) { for (let i = 0; i < this.n(n); i++) { const a = R() * TAU, k = v * Math.sqrt(R()); this.part.pon({ tipo: 4, x, y, z, vx: Math.cos(a) * k, vy: v * (.7 + R() * .9), vz: Math.sin(a) * k, s0: .26, s1: .22, vida: 1.6 + R() * 1.4, color: cs[R() * cs.length | 0], rot: R() * 6, vr: (R() - .5) * 9, g: 6.5, fr: 1.5 }); } }
   brillos(x, y, z, n, c, r = .7) { for (let i = 0; i < this.n(n); i++) { const a = R() * TAU, d = r * Math.sqrt(R()); this.part.pon({ tipo: 6, x: x + Math.cos(a) * d, y: y + (R() - .5) * r, z: z + Math.sin(a) * d, vy: .8 + R(), s0: .1, s1: .34, vida: .4 + R() * .4, color: c, ad: 1, brillo: 1.8, rot: R() }); } }
-  texto(t, x, y, z, o) { this.letreros.pon(t, x, y, z, o); }
+  texto(t, x, y, z, o) { if (!this.sinLetras) this.letreros.pon(t, x, y, z, o); }
 }

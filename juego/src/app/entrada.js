@@ -24,7 +24,7 @@ export class Entrada {
   _usa(q) { if (this.ultimo !== q) { this.ultimo = q; this.alCambiar?.(q); } }
   mandos() { return [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected && p.buttons.length >= 10); }
   /** Dispositivos disponibles para sentarse a jugar. */
-  disponibles() { const l = []; if (this.ultimo === 'tactil') l.push({ id: 'tactil', nombre: 'Pantalla' }); l.push({ id: 't1', nombre: TECLAS.t1.nombre }, { id: 't2', nombre: TECLAS.t2.nombre }); this.mandos().forEach((p, i) => l.push({ id: `m${p.index}`, nombre: `Mando ${i + 1}` })); return l; }
+  disponibles() { const l = []; if (this.ultimo === 'tactil') l.push({ id: 'tactil', nombre: 'Pantalla' }); l.push({ id: 't1', nombre: TECLAS.t1.nombre }, { id: 't2', nombre: TECLAS.t2.nombre }); this.mandos().forEach((p, i) => l.push({ id: `m${p.index}`, nombre: `Control ${i + 1}` })); return l; }
 
   /** ¿Está apretado, o se apretó y soltó sin que nadie lo leyera? */
   _hay(c, abajo = this.k.has(c)) { const t = this.toq.get(c); if (t !== undefined) { this.toq.delete(c); if (performance.now() - t < TOQUE) return true; } return abajo; }

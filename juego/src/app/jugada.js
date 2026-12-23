@@ -1,0 +1,85 @@
+// ─────────────────────────────────────────────────────────────
+// LA JUGADA: al acabar la partida se repite el mejor golpe en cámara lenta.
+//   Cinta  → guarda los últimos segundos (30 fotos por segundo) y aparta los mejores golpes.
+//   Jugada → los vuelve a pasar con cámara de cine y marco propio. Se salta con cualquier botón.
+// Trabaja con copias del estado que ya se dibujó: sirve igual aquí, en la compu anfitriona y en
+// quien entró por Wi-Fi. No toca la simulación.
+//
+// En la Cascarita la jugada es un gol. Un modo nuevo solo tiene que agregar su caso en `_anota`.
+// ─────────────────────────────────────────────────────────────
+import { esc, nodo } from '../ui/nucleo.js';
+import { CAUSA } from '../datos/textos.js';
+import { EQUIPOS, PERSONAJE } from '../datos/crew.js';
+
+const PASO = 1 / 30, ANTES = 1.15, DESPUES = .85;
+const SIN = new Set(['historia', 'practica', 'aguante']);
+/** Qué tan lucido es cada golpe (el noqueo normal vale 1). */
+const LUCE = { teLaRegreso: 3, deBanda: 2.6, deRegreso: 2.2, tiraje: 2, splash: 1.8, zap: 1.8, vacio: 1.8, zaz: 1.4, lata: 1.6 };
+
+const copia = (o) => { if (Array.isArray(o)) return o.map(copia); if (!o || typeof o !== 'object' || ArrayBuffer.isView(o)) return o; const r = {}; for (const k in o) r[k] = copia(o[k]); return r; };
+/** Foto del estado. El piso pintado es enorme y no hace falta repetirlo: se comparte. */
+const foto = (S, tick) => { const r = {}; for (const k in S) r[k] = k === 'paint' || k === 'result' ? S[k] : copia(S[k]); r.tick = tick; return r; };
+
+export class Cinta {
+  constructor(ses) { this.ses = ses; this.si = !SIN.has(ses.o.cfg.mode) && !ses.o.cfg.stage; this.t = 0; this.n = 0; this.f = []; this.ev = []; this.pen = []; this.top = null; this.ult = null; this.ant = null; }
+  /** Una vez por cuadro ya dibujado. `t` avanza con el juego, no con el reloj: la cámara lenta no estira la cinta. */
+  graba(S, evs, dt) {
+    if (!this.si) return; const t = this.ses.tipo === 'cliente' ? this.t + dt : S.tick / 60, brinco = t - this.t > .5; this.t = t; if (brinco) { this.f.length = 0; this.pen.length = 0; }
+    if (S.phase !== 'play' && S.phase !== 'roundEnd') { if (this.pen.length) this._corta(true); this.f.length = 0; this.ev.length = 0; return; }
+    if (evs.length) this.ev.push(...evs); const u = this.f[this.f.length - 1]; if (u && t - u.t < PASO - .002) { this._anota(S, evs, t); return; }
+    this.f.push({ t, S: foto(S, ++this.n), evs: this.ev }); this.ev = []; this._anota(S, evs, t); while (this.f.length && t - this.f[0].t > ANTES + DESPUES + .6) this.f.shift(); if (this.pen.length) this._corta(false);
+  }
+  _anota(S, evs, t) {
+    for (const e of evs) {
+      let p = null; if (e.e === 'ko' && e.by >= 0 && e.by !== e.v && S.players[e.by]) { const a = S.players[e.by], doble = this.ant && this.ant.by === e.by && t - this.ant.t < 1.1; this.ant = { by: e.by, t }; p = { t, v: e.v, by: e.by, x: e.x, z: e.z, dx: e.dx || 0, causa: e.cause, doble, pts: (LUCE[e.cause] || 1) + Math.min(.9, Math.hypot(a.x - e.x, a.z - e.z) / 11) + (doble ? 2.4 : 0) + (this.ses.jug[e.by]?.kind !== 'bot' ? .7 : 0) + (this.ses.app.mundo.ultimoGolpe(S) ? .8 : 0) }; }
+      else if (e.e === 'goal') p = { t, v: -1, by: e.i ?? -1, x: e.x, z: e.z, dx: e.x, balon: true, titulo: e.own ? '¡Autogol!' : e.oro ? '¡Gol de oro!' : e.v > 13 ? '¡Golazo!' : '¡Gol!', pts: 5 + (e.v || 0) / 8 + (e.oro ? 2 : 0) + (e.own ? -1 : 0) + (this.ses.jug[e.i]?.kind !== 'bot' ? .7 : 0) };
+      if (p) { p.ronda = S.round; this.pen.push(p); }
+    }
+  }
+  _corta(ya) { this.pen = this.pen.filter((p) => { if (!ya && this.t < p.t + DESPUES) return true; const f = this.f.filter((q) => q.t >= p.t - ANTES && q.t <= p.t + DESPUES + .05); if (f.length < 8 || p.t - f[0].t < .35) return false; p.f = f; this.ult = p; if (!this.top || p.pts >= this.top.pts) this.top = p; return false; }); }
+  /** El golpe que cerró la partida, salvo que haya habido uno bastante más lucido. */
+  mejor() { if (!this.si) return null; if (this.pen.length) this._corta(true); const u = this.ult, m = this.top; if (!u) return m; const cierra = u.ronda === this.ses.S.round; return m && m !== u && m.pts > u.pts + (cierra ? 1.1 : 0) ? m : u; }
+}
+
+const lerp = (a, b, t) => a + (b - a) * t, lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = (v) => { v = lim(v); return v * v * (3 - 2 * v); };
+const MARCA = '<svg viewBox="0 0 40 40"><path d="M20 2v36M2 20h36" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M20 13a7 7 0 0 1 7 7h-7zM20 27a7 7 0 0 1-7-7h7z" fill="currentColor"/></svg>';
+
+export class Jugada {
+  constructor(ses, p) {
+    this.ses = ses; this.p = p; this.app = ses.app; this.r = 0; this.k = 0; this.u = p.f[0].t; this.fin = p.f[p.f.length - 1].t; this.lista = false; this.sal = -1; this.pego = -1; this.sueltos = [];
+    const M = this.app.mundo, J = ses.jug, a = J[p.by], v = J[p.v], eq = ['equipos', 'cascarita'].includes(ses.o.cfg.mode), col = (j) => (eq ? EQUIPOS[j.team]?.css : j.color) || '#ccff00', tactil = this.app.entrada.ultimo === 'tactil';
+    this.giro = (p.dx || (p.x - (this._pos(p.f[0].S)?.x ?? 0))) >= 0 ? -1 : 1; this.antes = { nombres: M.sinNombres, aros: M.sinAros, desenf: M.post.u.desenf.value };
+    const tit = p.titulo || (p.doble ? '¡Doble gorrazo!' : CAUSA[p.causa] || CAUSA.gorrazo);
+    this.el = nodo(`<div class="jugada" style="--c:${a ? col(a) : '#ccff00'}"><div class="jvis"><svg class="jrayo"><path/></svg></div><div class="jfr a"><b class="jlt">La jugada</b><span class="jlen"><i></i>Cámara lenta</span></div><div class="jfr b"><div class="jqn">${a ? '<img alt="">' : ''}<div><b>${a ? esc(a.nombre) : tit}</b><span>${a ? tit : ''}${v ? ` <em style="--v:${col(v)}">a ${esc(v.nombre)}</em>` : ''}</span></div></div><span class="jsk">${tactil ? 'Toca para saltar' : 'Cualquier botón: saltar'}</span></div>${['a', 'b', 'c', 'd'].map((k) => `<i class="jrg ${k}">${MARCA}</i>`).join('')}<div class="jtit">${tit}</div><div class="jav"><i></i></div><div class="jpas"><b>La jugada</b></div></div>`);
+    const im = this.el.querySelector('img'); if (im) this.app.retratos.pon(im, () => this.app.retratos.crew(a.char, { playera: PERSONAJE[a.char].playera, gorra: PERSONAJE[a.char].gorra, ...a.look }));
+    this.app.raiz.appendChild(this.el); this.tac = this.app.raiz.querySelector('#tactil'); this.tacVe = this.tac.classList.contains('ve'); this.barra = this.el.querySelector('.jav i'); this.raya = this.el.querySelector('.jrayo');
+    const oye = (t, f) => { addEventListener(t, f, true); this.sueltos.push(() => removeEventListener(t, f, true)); }, salta = () => { if (this.r > .55 && this.sal < 0) this.sal = this.r; }; oye('keydown', (e) => { if (!e.repeat) salta(); if (e.code === 'Escape') { e.stopPropagation(); e.preventDefault(); } }); oye('pointerdown', salta); this.salta = salta; this.btn = this._botones();
+    this.app.audio.play('shake'); this.app.audio.play('spray', { delay: .22 }); this.app.audio.duck(.45, 3);
+  }
+  _botones() { return this.app.entrada.mandos().some((g) => g.buttons.some((b) => b.pressed)) || (this.ses.tipo === 'anfitrion' && Object.values(this.ses.sala.inputs({}) || {}).some((i) => i && (i.fire || i.dash || i.hit || i.call))); }
+  _pos(S) { const p = this.p, B = p.balon && S.ball; if (B) return B; const c = S.caps?.find((q) => q.id === p.by + 1 && q.st !== 'ground'); return c || S.players[p.by] || null; }
+  /** Qué tan rápido corre la cinta a `d` segundos del golpe. */
+  _vel(d) { return this.app.movimiento ? (d < -.5 ? 1 : d < -.28 ? lerp(1, .27, (d + .5) / .22) : d < .08 ? .27 : d < .26 ? lerp(.27, .72, (d - .08) / .18) : .72) : .6; }
+  /** true cuando ya acabó (o se saltó) y la pantalla está lista para lo que sigue. */
+  cuadro(dt) {
+    const M = this.app.mundo, H = this.app.hud, p = this.p; this.r += dt; const b = this._botones(); if (b && !this.btn) this.salta(); this.btn = b;
+    if (!this.lista) { // la franja tapa la pantalla: ahí se regresa la cinta sin que se note
+      if (this.r < .24) return false; this.lista = true; H.oculta(true); this.tac.classList.remove('ve'); M.sinNombres = M.sinAros = true; M.fx.sinDestello = M.fx.sinLetras = true; M.toma(null); M._ronda(p.f[0].S); M.ronda = p.f[0].S.round; M.ult = -1; M.crom = 0; M.post.u.desenf.value = 1; this.el.classList.add('ve');
+    }
+    if (this.pego >= 0 && this.r - this.pego < .13) dt = 0; const d0 = this.u - p.t, q = this._vel(d0), du = dt * q; this.u = Math.min(this.fin, this.u + du); const F = p.f; let evs = []; while (this.k < F.length - 1 && F[this.k].t < this.u) { this.k++; if (F[this.k].evs.length) evs = evs.concat(F[this.k].evs); }
+    const f = F[this.k], g = F[Math.max(0, this.k - 1)], S = f.S, al = f === g ? 1 : lim((this.u - g.t) / Math.max(.001, f.t - g.t)); this._camara(S, this.u - p.t); M.movK = this.app.movimiento ? .4 : 0; M.dibuja(S, evs, du, al); this.app.audio.onEvents(evs, S);
+    if (this.pego < 0 && this.u >= p.t - .01) { this.pego = this.r; this.el.classList.add('pum'); if (this.app.movimiento) { const o = M.aPantalla(p.x, .9, p.z, {}); this._rayos(o.x, o.y - this.raya.parentNode.offsetTop); this.raya.dataset.on = 1; } }
+    if (this.raya.dataset.on) this.raya.style.opacity = Math.ceil(lim(1 - (this.r - this.pego - .1) / .32) * 4) / 4 * .85; // a mano: con animación CSS descuadraba las barras
+    this.el.classList.toggle('lenta', q < .5); this.barra.style.transform = `scaleX(${lim((this.u - F[0].t) / (this.fin - F[0].t)).toFixed(3)})`; return this.sal >= 0 || this.u >= this.fin;
+  }
+  /** Rayos de cómic que salen del golpe hacia la orilla. */
+  _rayos(x, y) { const w = this.raya.parentNode.offsetWidth, h = this.raya.parentNode.offsetHeight, R = Math.hypot(w, h), m = Math.min(w, h), n = 34; let s = ''; for (let i = 0; i < n; i++) { const a = (i + .35 * Math.sin(i * 7.3)) / n * 6.2832, g = .012 + .014 * Math.abs(Math.sin(i * 3.1)), r = m * (.44 + .2 * Math.abs(Math.sin(i * 5.7))), q = (v, k) => `${(x + Math.cos(a + v) * k).toFixed(1)} ${(y + Math.sin(a + v) * k).toFixed(1)}`; s += `M${q(0, r)}L${q(-g, R)}L${q(g, R)}Z`; } this.raya.firstElementChild.setAttribute('d', s); }
+  _camara(S, d) {
+    const M = this.app.mundo, p = this.p, o = this._pos(S) || p, alto = M.cam.aspect < 1 ? 1.5 : 1, k = suave((d + ANTES) / (ANTES - .3)), l = suave((d + .4) / .5), s = suave((d - .22) / .5), W = M.def.w / 2 - 2, H = M.def.d / 2 - 1.5, m = this.app.movimiento;
+    const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
+    const x = lerp(lerp(lerp(o.x, p.x, .45 + .4 * k), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, p.z, .45 + .4 * k), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
+    M.plano = { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7, k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: m ? lerp(.62, .42, k) : .6, giro: m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0, y: 1.05, duro: true };
+  }
+  /** Quita marco y ajustes. Lo llama la sesión al terminar o si se cierra a media jugada. */
+  cierra() { for (const f of this.sueltos.splice(0)) f(); this.el.remove(); const M = this.app.mundo; M.sinNombres = this.antes.nombres; M.sinAros = this.antes.aros; if (M.fx) M.fx.sinDestello = M.fx.sinLetras = false; M.post.u.desenf.value = this.antes.desenf; M.plano = null; if (this.tacVe) this.tac.classList.add('ve'); }
+}
