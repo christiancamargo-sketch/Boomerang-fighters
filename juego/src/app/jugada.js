@@ -48,7 +48,7 @@ export class Jugada {
   constructor(ses, p) {
     this.ses = ses; this.p = p; this.app = ses.app; this.r = 0; this.k = 0; this.u = p.f[0].t; this.fin = p.f[p.f.length - 1].t; this.lista = false; this.sal = -1; this.pego = -1; this.sueltos = [];
     const M = this.app.mundo, J = ses.jug, a = J[p.by], v = J[p.v], eq = ['equipos', 'cascarita'].includes(ses.o.cfg.mode), col = (j) => (eq ? EQUIPOS[j.team]?.css : j.color) || '#ccff00', tactil = this.app.entrada.ultimo === 'tactil';
-    this.giro = (p.dx || (p.x - (this._pos(p.f[0].S)?.x ?? 0))) >= 0 ? -1 : 1; this.antes = { nombres: M.sinNombres, aros: M.sinAros, desenf: M.post.u.desenf.value };
+    this.giro = (p.dx || (p.x - (this._pos(p.f[0].S)?.x ?? 0))) >= 0 ? -1 : 1; this.antes = { nombres: M.sinNombres, aros: M.sinAros, desenf: M.post.u.desenf.value }; this.lado = this.alza = 0; this._busca();
     const tit = p.titulo || (p.doble ? '¡Doble gorrazo!' : CAUSA[p.causa] || CAUSA.gorrazo);
     this.el = nodo(`<div class="jugada" style="--c:${a ? col(a) : '#ccff00'}"><div class="jvis"><svg class="jrayo"><path/></svg></div><div class="jfr a"><b class="jlt">La jugada</b><span class="jlen"><i></i>Cámara lenta</span></div><div class="jfr b"><div class="jqn">${a ? `<i data-l="${esc((a.nombre || '?')[0])}"><img alt=""></i>` : ''}<div><b>${a ? esc(a.nombre) : tit}</b><span>${a ? tit : ''}${v ? ` <em style="--v:${col(v)}">a ${esc(v.nombre)}</em>` : ''}</span></div></div><span class="jsk">${tactil ? 'Toca para saltar' : 'Cualquier botón: saltar'}</span></div>${['a', 'b', 'c', 'd'].map((k) => `<i class="jrg ${k}">${MARCA}</i>`).join('')}<div class="jtit">${tit}</div><div class="jav"><i></i></div><div class="jpas"><b>La jugada</b></div></div>`);
     const im = this.el.querySelector('img'); if (im) this.app.retratos.pon(im, () => this.app.retratos.crew(a.char, { playera: PERSONAJE[a.char].playera, gorra: PERSONAJE[a.char].gorra, ...a.look }));
@@ -74,11 +74,30 @@ export class Jugada {
   }
   /** Rayos de cómic que salen del golpe hacia la orilla. */
   _rayos(x, y) { const w = this.raya.parentNode.offsetWidth, h = this.raya.parentNode.offsetHeight, R = Math.hypot(w, h), m = Math.min(w, h), n = 34; let s = ''; for (let i = 0; i < n; i++) { const a = (i + .35 * Math.sin(i * 7.3)) / n * 6.2832, g = .012 + .014 * Math.abs(Math.sin(i * 3.1)), r = m * (.44 + .2 * Math.abs(Math.sin(i * 5.7))), q = (v, k) => `${(x + Math.cos(a + v) * k).toFixed(1)} ${(y + Math.sin(a + v) * k).toFixed(1)}`; s += `M${q(0, r)}L${q(-g, R)}L${q(g, R)}Z`; } this.raya.firstElementChild.setAttribute('d', s); }
-  _camara(S, d) {
+  _camara(S, d) { this.app.mundo.plano = this._plano(S, d); }
+  _plano(S, d, lado = this.lado, alza = this.alza) {
     const M = this.app.mundo, p = this.p, o = this._pos(S) || p, alto = M.cam.aspect < 1 ? 1.5 : 1, k = suave((d + ANTES) / (ANTES - .3)), l = suave((d + .4) / .5), s = suave((d - .22) / .5), W = M.def.w / 2 - 2, H = M.def.d / 2 - 1.5, m = this.app.movimiento;
     const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
     const x = lerp(lerp(lerp(o.x, p.x, .45 + .4 * k), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, p.z, .45 + .4 * k), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
-    M.plano = { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7, k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: m ? lerp(.62, .42, k) : .6, giro: m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0, y: 1.05, duro: true };
+    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7, k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
+  }
+  /** Escoge desde dónde (cuánto rodear y qué tan alto) se ve completo a quien le pegan: que no lo tape un mueble ni alguien parado enfrente. */
+  _busca() {
+    const M = this.app.mundo, p = this.p, F = p.f, ob = M.def.obstacles || [], ve = [-1, -.6, -.3, -.12, 0, .1, .7].map((d) => [d, F.reduce((a, f) => (Math.abs(f.t - p.t - d) < Math.abs(a.t - p.t - d) ? f : a)).S]); let mejor = 1e9; const W = M.def.w / 2 - .4, H = M.def.d / 2 - .4;
+    for (const g of [0, .45, -.45, .85, -.85, 1.25, -1.25]) for (const al of [0, .16, .32]) {
+      let c = Math.abs(g) * 1.2 + al * 5;
+      for (const [d, S] of ve) {
+        const q = this._plano(S, d, g, al), r = Math.cos(q.incl) * q.d, cx = q.x + Math.sin(q.giro) * r, cy = q.y + Math.sin(q.incl) * q.d, cz = q.z + Math.cos(q.giro) * r, V = p.balon ? S.ball || p : d < 0 && S.players[p.v] || p;
+        if (g && (Math.abs(cx) > W || cz < -H)) c += 1.5; /* que la cámara no se meta al muro */ if (d < -.5 || d > .5) continue;
+        for (const y of p.balon ? [.6] : [.45, 1.4]) {
+          const dx = V.x - cx, dy = y - cy, dz = V.z - cz; let tapa = 0;
+          for (const o of ob) { let a = 0, b = 1; for (const [s, v, lo, hi] of [[cx, dx, o.x - o.w / 2 - .15, o.x + o.w / 2 + .15], [cz, dz, o.z - o.d / 2 - .15, o.z + o.d / 2 + .15], [cy, dy, 0, (o.h || 1) + .1]]) { if (Math.abs(v) < 1e-6) { if (s < lo || s > hi) a = 2; continue; } const u = (lo - s) / v, w = (hi - s) / v; a = Math.max(a, Math.min(u, w)); b = Math.min(b, Math.max(u, w)); } if (a < b) tapa = 1; }
+          if (!tapa) for (const e of S.players) { if (e.i === p.v || !e.alive || e.benched) continue; const u = lim(((e.x - cx) * dx + (e.z - cz) * dz) / (dx * dx + dz * dz)); if (u < .97 && Math.hypot(cx + dx * u - e.x, cz + dz * u - e.z) < .6 && cy + dy * u < 2) tapa = Math.max(tapa, .7); }
+          c += tapa;
+        }
+      }
+      if (c < mejor - 1e-6) { mejor = c; this.lado = g; this.alza = al; }
+    }
   }
   /** Quita marco y ajustes. Lo llama la sesión al terminar o si se cierra a media jugada. */
   cierra() { for (const f of this.sueltos.splice(0)) f(); this.el.remove(); const M = this.app.mundo; M.sinNombres = this.antes.nombres; M.sinAros = this.antes.aros; if (M.fx) M.fx.sinDestello = M.fx.sinLetras = false; M.post.u.desenf.value = this.antes.desenf; M.plano = null; if (this.tacVe) this.tac.classList.add('ve'); }

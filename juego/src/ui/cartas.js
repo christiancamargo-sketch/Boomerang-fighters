@@ -33,10 +33,9 @@ export class CartasUI {
 
   // ── Escoger ──
   _abre(S, c) {
-    const J = this.hud.s.jug, j = J[c.quien], dev = this._dev(j), solo = this.hud.s.solo, eq = this.hud.eq, col = eq ? EQUIPOS[j.team].css : j.color, tactil = this.app.entrada.ultimo === 'tactil'; this.hud.let?.remove(); this.hud.let = null;
-    const mano = j.kind !== 'bot' && !j.local, tit = dev && solo ? '¡Te toca escoger!' : `${esc(j.nombre)} escoge`, sub = 'Le cambia la siguiente ronda a todos';
-    const K = dev === 'tactil' || (tactil && dev) ? null : dev?.[0] === 'm' || (dev === 't1' && solo && this.app.entrada.ultimo === 'mando') ? ['Palanca', 'X'] : dev === 't2' ? ['← →', TECLAS.t2.ayuda.lanzar] : dev ? [solo ? '← →' : 'A D', TECLAS.t1.ayuda.lanzar] : 0;
-    const ayuda = K ? `<span>${tecla(K[0])} Cambiar</span><span>${tecla(K[1])} ¡Esta!</span>` : K === null ? '<span>Toca la carta que quieras</span>' : mano ? '<span>Está escogiendo desde su celular</span>' : '<span>A ver con qué sale…</span>';
+    const J = this.hud.s.jug, j = J[c.quien], dev = this._dev(j), solo = this.hud.s.solo, eq = this.hud.eq, col = eq ? EQUIPOS[j.team].css : j.color; this.hud.let?.remove(); this.hud.let = null;
+    const tit = dev && solo ? '¡Te toca escoger!' : `${esc(j.nombre)} escoge`, sub = 'Le cambia la siguiente ronda a todos';
+    const ayuda = this._ayuda(j);
     const carta = (id, i) => { const C = CARTA[id], n = CARTA_N.indexOf(id) + 1; return `<button class="cl-c" data-i="${i}" data-id="${id}" style="--c:${C.c};--i:${i};--g:${(i - 1) * 3.5}deg" ${dev ? '' : 'tabindex="-1"'} aria-label="${C.n}. ${C.d}"><span class="cl-g"><span class="cl-f"><span class="cl-arte">${dibujoCarta(id)}</span><i class="cl-num">${String(n).padStart(2, '0')}<small>/${CARTA_N.length}</small></i><span class="cl-tx"><b>${C.n}</b><small>${C.d}</small></span><span class="cl-pie"><i>INKCAP</i><i>Carta loca</i></span></span><span class="cl-r"><span>${this.app.logo}</span></span></span></button>`; };
     const n = this.mesa = nodo(`<div class="cl ${dev ? 'mia' : ''}" style="--pj:${col}"><div class="cl-fondo"></div><div class="cl-banda"></div><div class="cl-cab"><span class="cl-foto"><img alt=""></span><span class="cl-tit"><b>${tit}</b><small>${sub}</small></span></div><div class="cl-mesa">${SPLAT}${c.ops.map(carta).join('')}</div><div class="cl-baja"><p class="cl-dice"><b></b><span></span></p><div class="cl-fila"><div class="cl-reloj"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="a" cx="22" cy="22" r="18" pathLength="100"/></svg><b>5</b></div><div class="cl-ay">${ayuda}</div></div></div></div>`);
     this.r.appendChild(n); const im = n.querySelector('.cl-foto img'), look = { playera: PERSONAJE[j.char].playera, gorra: PERSONAJE[j.char].gorra, ...j.look }; this.app.retratos.pon(im, () => this.app.retratos.crew(j.char, look, 'feliz'));
@@ -44,6 +43,13 @@ export class CartasUI {
     for (const b of this.cs) b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (dev && !this.est) this.hud.s.toqueCarta = { i: c.quien, k: +b.dataset.i, hasta: performance.now() + 160 }; });
     void n.offsetWidth; requestAnimationFrame(() => n.classList.add('ve'));
   }
+  /** Las teclas de abajo, según con qué juega; se rehace si cambia de mando con las cartas en la mesa. */
+  _ayuda(j) {
+    const dev = this._dev(j), solo = this.hud.s.solo, tactil = this.app.entrada.ultimo === 'tactil', mano = j.kind !== 'bot' && !j.local;
+    const K = dev === 'tactil' || (tactil && dev) ? null : dev?.[0] === 'm' || (dev === 't1' && solo && this.app.entrada.ultimo === 'mando') ? ['Palanca', 'X'] : dev === 't2' ? ['← →', TECLAS.t2.ayuda.lanzar] : dev ? [solo ? '← →' : 'A D', TECLAS.t1.ayuda.lanzar] : 0;
+    return K ? `<span>${tecla(K[0])} Cambiar</span><span>${tecla(K[1])} ¡Esta!</span>` : K === null ? '<span>Toca la carta que quieras</span>' : mano ? '<span>Está escogiendo desde su celular</span>' : '<span>A ver con qué sale…</span>';
+  }
+  cambia() { const c = this.hud.s?.S.carta; if (this.mesa && c && !this.est) this.mesa.querySelector('.cl-ay').innerHTML = this._ayuda(this.hud.s.jug[c.quien]); }
   _mesa(S, c, evs) {
     const n = this.mesa; if (!c.id) {
       const libre = S.phaseT <= CARTAS_T.tiempo, t = Math.min(CARTAS_T.tiempo, S.phaseT), s = Math.max(1, Math.ceil(t)); if (this.k.sel !== c.sel || this.k.libre !== libre) { this.k.sel = c.sel; this.k.libre = libre; this.cs.forEach((b, i) => { b.classList.toggle('sel', libre && i === c.sel); b.classList.toggle('no', libre && i !== c.sel); }); const C = CARTA[c.ops[c.sel]]; this.dice.style.setProperty('--c', C.c); this.dice.firstChild.textContent = C.n; this.dice.lastChild.textContent = C.d; this.dice.classList.toggle('ve', libre); }
