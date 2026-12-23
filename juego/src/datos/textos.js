@@ -28,12 +28,16 @@ export const LATA = {
 
 /** Letrero del KO: lo que se grita en pantalla. */
 export const CAUSA = {
-  gorrazo: '¡Gorrazo!', deRegreso: '¡De regreso!', deBanda: '¡De banda!', teLaRegreso: '¡Te la regreso!', zaz: '¡Zaz!', zap: '¡Zap!', splash: '¡Splash!', tiraje: '¡Triple tiraje!', vacio: '¡Al vacío!', drop: '¡Le cayó el drop!', embestida: '¡Embestida!', prensa: '¡Planchado!', trituradora: '¡Hecho confeti!', lata: '¡Tronó!', sello: '¡Sellado!', jefe: '¡Fuera!', mordida: '¡Mordida!', tiempo: '¡Se acabó!',
+  gorrazo: '¡Gorrazo!', deRegreso: '¡De regreso!', deBanda: '¡De banda!', teLaRegreso: '¡Te la regreso!', zaz: '¡Zaz!', zap: '¡Zap!', splash: '¡Splash!', tiraje: '¡Triple tiraje!', vacio: '¡Al vacío!', drop: '¡Le cayó el drop!', embestida: '¡Embestida!', prensa: '¡Planchado!', trituradora: '¡Hecho confeti!', lata: '¡Tronó!', sello: '¡Sellado!', jefe: '¡Fuera!', mordida: '¡Mordida!', truena: '¡Le tronó cerca!', tiempo: '¡Se acabó!',
 };
 export const DIFICULTAD = { facil: { n: 'Tranqui', d: 'Para agarrar la onda' }, normal: { n: 'Normal', d: 'Da pelea' }, dificil: { n: 'Dura', d: 'Rebota y regresa gorras' }, experto: { n: 'Leyenda', d: 'No falla casi nada' } };
 export const REGLAS = {
   suddenDeath: { n: 'Muerte súbita', d: 'A los 20 segundos se cierran las cortinas.' }, powerUps: { n: 'Latas de técnica', d: 'Caen latas con tiros especiales.' }, shove: { n: 'Empujón', d: 'Sin gorra, tu golpe empuja.' }, deflectReturn: { n: 'Regresar gorras', d: 'Un golpe a tiempo devuelve la gorra.' },
+  cartas: { n: 'Cartas locas', d: 'Quien va perdiendo escoge qué cambia en la siguiente ronda.' }, banqueta: { n: 'La banqueta', d: 'Si te sacan, avientas globos de pintura desde la orilla.' },
 };
+/** Reglas que solo existen en algunos modos y cómo vienen de fábrica. gente = jugadores mínimos. */
+export const REGLA_EN = { cartas: { modos: { gorrazo: true, equipos: false, lata: false } }, banqueta: { modos: { gorrazo: true, equipos: true, lata: true }, gente: 3 } };
+export const reglaDeFabrica = (k, modo) => (REGLA_EN[k] ? REGLA_EN[k].modos[modo] === true : true);
 export const RARO = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
 export const CONSEJOS = [
   'Si ya vas cayendo al hueco, un dash a tiempo te salva.', 'La gorra también pega de regreso. Ponte del otro lado del rival.', 'Deja apretado para cargar: la gorra vuela más lejos y más rápido.', 'Sin gorra no estás perdido: tu golpe empuja al vacío.', 'Un golpe justo antes del impacto le regresa la gorra a su dueño.',

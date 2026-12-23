@@ -13,6 +13,8 @@ const GOTEO = (() => { let d = 'M0 0H1600V120', x = 1600; const l = [46, 132, 30
 
 /** Color de la tinta que cruza la pantalla según a dónde vas. */
 const TINTAS = { principal: 'negra', portada: 'negra', modos: 'neon', mesa: 'papel', arenas: 'neon', ropa: 'roja', tienda: 'papel', mapa: 'negra', wifi: 'neon' };
+/** Pantallas con orilla de imprenta (cruces de registro y número de pliego). */
+const PLIEGOS = ['portada', 'principal', 'modos', 'mesa', 'arenas', 'ropa', 'tienda', 'resultado'];
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 export class UI {
@@ -33,7 +35,7 @@ export class UI {
   _viva(b) { return this.top && this.top.el.contains(b) && !b.disabled && !this.ocupada; }
 
   _monta(id, p, modal) {
-    const P = this.app.pantallas[id](this.app, p || {}); P.id = id; P.p = p; P.modal = modal; P.abrio = modal ? this.f : null; const el = P.el = document.createElement('section'); el.className = `pan ${modal ? 'modal' : ''} p-${id} ${P.clase || ''}`; el.innerHTML = P.html; this.capas.appendChild(el); this.pila.push(P); P.vivo?.(el); this._imgs(el); el.querySelectorAll('[data-e]').forEach((x, i) => x.style.setProperty('--i', x.dataset.e || i)); requestAnimationFrame(() => { el.classList.add('dentro'); this._sombras(); });
+    const P = this.app.pantallas[id](this.app, p || {}); P.id = id; P.p = p; P.modal = modal; P.abrio = modal ? this.f : null; const el = P.el = document.createElement('section'); el.className = `pan ${modal ? 'modal' : ''} p-${id} ${P.clase || ''}`; if (!modal && PLIEGOS.includes(id)) el.dataset.pliego = `INKCAP · Pliego ${PLIEGOS.indexOf(id) + 1} de ${PLIEGOS.length} · Hecho en México`; el.innerHTML = P.html; this.capas.appendChild(el); this.pila.push(P); P.vivo?.(el); this._imgs(el); el.querySelectorAll('[data-e]').forEach((x, i) => x.style.setProperty('--i', x.dataset.e || i)); requestAnimationFrame(() => { el.classList.add('dentro'); this._sombras(); });
     const m = !P.sinMemoria && this.memoria[id], f = (m && el.querySelector(`[data-k="${CSS.escape(m)}"]`)) || el.querySelector('[data-f].primero') || el.querySelector('[data-f]:not([data-a=volver]):not([data-tab])') || el.querySelector('[data-f]'); this.f = null; if (f) this.foco(f, false); if (modal && this.app.entrada.ultimo === 'tactil' && el.firstElementChild) el.firstElementChild.scrollTop = 0; this.ayudas(); if (P.escena !== undefined) this.app.escena(P.escena); if (P.musica) this.app.musica(P.musica); return P;
   }
   _quita(P, ya) { const i = this.pila.indexOf(P); if (i >= 0) this.pila.splice(i, 1); P.sale?.(); P.el.classList.remove('dentro'); P.el.classList.add('sale'); P.el.inert = true; const e = P.el; if (ya) e.remove(); else setTimeout(() => e.remove(), P.modal ? 200 : 140); }
