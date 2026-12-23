@@ -26,7 +26,7 @@ export class Hud {
   teclas() { const u = this.app.entrada.ultimo; if (u === 'mando') return { mover: ['Palanca'], lanzar: ['X', 'RT'], dash: ['A'], golpe: ['B'], burla: ['Y'] }; if (u === 'tactil') return { mover: ['Palanca izquierda'], lanzar: ['LANZA'], dash: ['DASH'], golpe: ['GOLPE'], burla: ['BURLA'] }; const A = TECLAS.t1.ayuda; return { mover: [A.mover, '←↑↓→'], lanzar: ['Clic', A.lanzar], dash: [A.dash, 'Q'], golpe: ['Clic der.', A.golpe], burla: [A.burla] }; }
   pistas(ses) { if (!ses.humanos.length || this.app.entrada.ultimo === 'tactil' || this.nivel?.type === 'tutorial') return; if ((this.app.G.d.stats.partidas || 0) > 4 && ses.solo) return; const k = this.teclas(), K = (l) => l.map((x) => `<kbd>${x}</kbd>`).join(''); const n = nodo(`<div class="pista"><span>${K(k.mover)} Mover</span><span>${K(k.lanzar)} Lanzar</span><span>${K(k.golpe)} Golpe</span><span>${K(k.dash)} Dash</span><span>${K(k.burla)} Burla</span></div>`); this.r.appendChild(n); this.pistaT = 9; this.pi = n; }
   oculta(si) { this.r.classList.toggle('no', si); this.cartas.r.classList.toggle('no', si); }
-  quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; }
+  quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; delete this.app.raiz.dataset.paso; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; }
 
   /** Letrero de lo que pasa MIENTRAS se juega: arriba, chico, para no tapar la pelea. */
   avisa(txt, sub = '', color = '', dur = 1.2) { this.grita(txt, sub, color, dur, 'arriba'); }
@@ -76,7 +76,7 @@ export class Hud {
   }
   _cuenta(n, ya) { this.cc?.remove(); const c = this.cc = nodo(`<div class="cuentac ${ya ? 'ya' : 'va'}">${n}</div>`); this.r.appendChild(c); setTimeout(() => c.remove(), 900); }
   _tutorial(e, S) {
-    if (e.ok) { this.tut?.classList.add('bien'); return; } const T = TUTORIAL[e.step]; if (!T) return; const k = this.teclas(), m = /\{(\w+)\}/.exec(T.ayuda)?.[1]; this.tut?.remove(); const n = this.tut = nodo(`<div class="tuto"><img data-r="crew:osote:feliz" alt=""><div><b>${T.t}</b><p>${T.d}</p><div class="tk">${(k[m] || []).map((x) => `<kbd>${x}</kbd>`).join('')}</div></div><div class="hv"></div></div>`); this.r.appendChild(n); this.app.ui._imgs(n); this.app.audio.babble('osote', T.t); this.hv = n.querySelector('.hv'); this._hvU = '';
+    const R = this.app.raiz; if (e.ok) { this.tut?.classList.add('bien'); delete R.dataset.paso; return; } const T = TUTORIAL[e.step]; if (!T) return; const k = this.teclas(), m = /\{(\w+)\}/.exec(T.ayuda)?.[1], q = T[this.app.entrada.ultimo] || {}; R.dataset.paso = m; this.cap.hv = null; this.tut?.remove(); const n = this.tut = nodo(`<div class="tuto"><img data-r="crew:osote:feliz" alt=""><div><b>${T.t}</b><p>${q.d || T.d}</p><div class="tk">${(q.k || k[m] || []).map((x) => `<kbd>${x}</kbd>`).join('')}</div></div><div class="hv"></div></div>`); this.r.appendChild(n); this.app.ui._imgs(n); this.app.audio.babble('osote', T.t); this.hv = n.querySelector('.hv'); this._hvU = '';
   }
 
   cuadro(S, evs, dt) {

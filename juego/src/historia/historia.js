@@ -133,17 +133,20 @@ export const NIVEL = {
     despues: [[D, 'susto', '¡No me vean! ¡Sin la etiqueta no me vean!'], [M, 'normal', 'Ya te vimos.'], [D, 'triste', 'Pues ya. Ándenle, búrlense.']] },
 };
 
-/** Lo que Osote explica en cada paso del tutorial; {mover} {lanzar} {dash} {golpe} se cambian por los botones reales. */
+/**
+ * Lo que Osote explica en cada paso. {mover} {lanzar} {dash} {golpe} se cambian por los botones reales.
+ * tactil / mando: { d, k } cuando ahí se hace distinto (k = lo que dice el botón en ese momento).
+ */
 export const TUTORIAL = {
-  mover: { t: 'Muévete', d: 'Pisa las marcas del piso.', ayuda: '{mover}' },
-  lanzar: { t: 'Lanza la gorra', d: 'Un toque lanza. Si dejas apretado, sale más fuerte y puedes apuntar.', ayuda: '{lanzar}' },
+  mover: { t: 'Muévete', d: 'Pisa las marcas del piso.', ayuda: '{mover}', tactil: { d: 'Pon el pulgar izquierdo donde quieras y arrastra. Pisa las marcas.' } },
+  lanzar: { t: 'Lanza la gorra', d: 'Apunta con el ratón. Déjalo apretado y sale más fuerte.', ayuda: '{lanzar}', tactil: { d: 'Un toque y sale. Arrastra el botón para apuntar; déjalo apretado para más fuerza.' }, mando: { d: 'Apunta con la palanca. Déjalo apretado y sale más fuerte.' } },
   atrapar: { t: 'Atrápala', d: 'La gorra regresa sola. Recíbela dos veces.', ayuda: '{lanzar}' },
-  llamar: { t: 'Llámala', d: '¿Se quedó tirada? Aprieta lanzar otra vez y vuelve a tu mano.', ayuda: '{lanzar}' },
-  dash: { t: 'Dash', d: 'Un jalón rápido. Con eso esquivas y cruzas los huecos.', ayuda: '{dash}' },
+  llamar: { t: 'Llámala', d: '¿Se quedó tirada? Aprieta lanzar otra vez y vuelve a tu mano.', ayuda: '{lanzar}', tactil: { d: '¿Se quedó tirada? El botón ahora dice LLAMA. Tócalo y vuelve.', k: ['LLAMA'] } },
+  dash: { t: 'Dash', d: 'Un jalón rápido para esquivar y cruzar huecos. Haz dos.', ayuda: '{dash}' },
   golpe: { t: '¡Zaz!', d: 'De cerca, pega con la gorra en la mano.', ayuda: '{golpe}' },
-  desviar: { t: 'Regrésasela', d: 'Pégale a la gorra que te lanzan justo antes de que llegue.', ayuda: '{golpe}' },
-  vacio: { t: 'Al vacío', d: 'Sin gorra tu golpe empuja. Avienta el muñeco al hueco.', ayuda: '{golpe}' },
-  lata: { t: 'Lata de técnica', d: 'Agárrala y tu siguiente tiro sale especial.', ayuda: '{lanzar}' },
+  desviar: { t: 'Regrésasela', d: 'Pégale a la gorra que te lanzan, justo antes de que llegue.', ayuda: '{golpe}' },
+  vacio: { t: 'Al vacío', d: 'Sin gorra, tu golpe empuja. Avienta el muñeco al hueco.', ayuda: '{golpe}', tactil: { k: ['EMPUJA'] } },
+  lata: { t: 'Lata de técnica', d: 'Agárrala. Tu siguiente tiro sale especial.', ayuda: '{lanzar}' },
 };
 
 const veces = (v) => (v === 1 ? 'una vez' : `${v} veces`);

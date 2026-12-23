@@ -14,3 +14,8 @@
 .p-vineta .flash{position:absolute;inset:0;z-index:3;background:#fff;pointer-events:none;animation:flash .65s ease-out both}@keyframes flash{0%,12%{opacity:1}100%{opacity:0}}.quieto .p-vineta .flash{opacity:0;animation:none}
 @media (orientation:portrait){.p-vineta::after{height:calc(var(--u)*17 + var(--sb))}.p-vineta .cap{bottom:calc(var(--u)*5 + var(--sb));font-size:max(17px,calc(var(--u)*2.05))}.p-vineta .tramos{width:56vw}}
 @media (max-height:480px) and (orientation:landscape){.p-vineta .cap{font-size:17px}}
+/* Tutorial: la ficha de Osote y el botón que toca, señalado en pantalla */
+.tuto .hv:empty{display:none}.tuto .hv{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (orientation:portrait){.tuto{width:calc(100vw - 2.2em);gap:.8em;padding:.7em .9em .7em .6em}.tuto>div:nth-child(2){flex:1}.tuto img{width:58px;height:58px}.tuto b{font-size:23px}.tuto p{font-size:15.5px;max-width:none}.tuto .tk kbd{font-size:14px}}
+@media (max-height:480px) and (orientation:landscape){.tuto{left:44.5%;max-width:50vw;gap:.7em;padding-right:.8em}.tuto img{width:52px;height:52px}.tuto p{font-size:14px}}
+[data-paso=lanzar] .tb.lanza,[data-paso=dash] .tb.dash,[data-paso=golpe] .tb.golpe,[data-paso=mover] .tz.izq .base{outline:3px solid var(--papel);outline-offset:3px;border-radius:50%;animation:aqui .8s infinite alternate ease-in-out}@keyframes aqui{to{outline-offset:9px;outline-color:var(--neon)}}.quieto .tb,.quieto .base{animation:none!important}
