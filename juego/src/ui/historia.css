@@ -45,3 +45,5 @@
 .vidas .jg:only-child:has(.v>span){display:none}
 /* Celular parado: la ficha de Osote va arriba, donde no tapa a nadie ni queda junto a los pulgares */
 @media (orientation:portrait){#hud:has(~ #tactil.ve) .tuto{bottom:auto;top:calc(62px + var(--sa))}}
+/* Celular parado: el título del jefe cabe completo y quien habla no queda detrás del globo */
+@media (orientation:portrait){.p-finNivel h1.larga{font-size:calc(var(--u)*4)}.p-dialogo .busto{bottom:calc(var(--u)*15.4 + var(--sb))}}
