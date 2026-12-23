@@ -22,3 +22,10 @@ prototipo/src/marca/artistas/
 unity/Assets/BoomerangFighters/Resources/Disenos/Playeras/Artista - *
 # El prototipo compilado incrusta esos diseños: se genera con `cd prototipo && node build.mjs`
 prototipo/dist/
+# Juego 1.0: lo compilado y todo lo que lleve diseños de artistas se queda fuera del repo público
+juego/dist/
+juego/dist-*/
+juego/pruebas/capturas/
+juego/recursos/marca/artistas/
+juego/recursos/marca/productos/
+__pycache__/

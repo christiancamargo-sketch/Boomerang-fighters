@@ -1,0 +1,14 @@
+{
+  "name": "gorrazo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GORRAZO by INKCAP: el juego completo (simulación pura + vista Three.js + sala Wi-Fi)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test pruebas/sim/",
+    "servidor": "node servidor/servidor.mjs"
+  },
+  "dependencies": { "three": "0.186.1" },
+  "devDependencies": { "esbuild": "0.25.10" }
+}
