@@ -13,13 +13,22 @@ const SPLAT = (() => { let d = ''; const n = 22; for (let i = 0; i < n * 2; i++)
 
 export class CartasUI {
   constructor(app, hud) { this.app = app; this.hud = hud; this.r = nodo('<div id="cartas"></div>'); app.raiz.insertBefore(this.r, app.raiz.querySelector('#ui')); this.mesa = null; this.ficha = null; this.banca = null; }
-  quita() { this.yaBanca = false; this.r.innerHTML = ''; this.mesa = this.ficha = this.banca = this.fid = null; this.k = {}; clearTimeout(this.ft); this.r.classList.remove('no'); this.tac().classList.remove('banca', 'carga', 'carta'); }
+  quita() { this.yaBanca = this.yaParche = false; this.fase = ''; this.r.innerHTML = ''; this.mesa = this.ficha = this.banca = this.fid = null; this.k = {}; clearTimeout(this.ft); this.r.classList.remove('no'); this.tac().classList.remove('banca', 'carga', 'carta'); }
   tac() { return this.app.raiz.querySelector('#tactil'); }
   _dev(j) { return j?.local && j.kind !== 'bot' ? j.dev : null; }
 
   cuadro(S, evs) {
     const c = S.carta, viva = S.phase === 'carta' && c; for (const e of evs) if (e.e === 'banqueta' && this._dev(this.hud.s.jug[e.i]) && (this.hud.s.solo || !this.yaBanca)) { this.yaBanca = true; /* entre varios se explica una vez por partida: luego tapaba la pelea a cada caída */ this.hud.avisa(this.hud.s.solo ? '¡A la banqueta!' : `${this.hud.nom(e.i)}, ¡a la banqueta!`, 'Avienta globos desde la orilla', '#ccff00', 1.9); }
+    if (S.phase === 'countdown' && this.fase !== 'countdown') this._parche(S); this.fase = S.phase;
     if (viva && !this.mesa) this._abre(S, c); if (this.mesa && !viva) this._cierra(); if (this.mesa) this._mesa(S, c, evs); this._ficha(S, c); this._banca(S);
+  }
+
+  /** Quien sale con ayuda (va muy atrás, o su equipo es más chico): se dice por qué una vez por partida y siempre se le ve el letrero. */
+  _parche(S) {
+    if (S.objective) return; const L = S.players.filter((p) => p.shield && p.alive); if (!L.length || L.length === S.players.length) return; const H = this.hud;
+    for (const p of L) this.app.mundo.fx.texto('¡CON PARCHE!', p.x, .15, p.z + 1.5, { color: '#ffb84a', tam: .6, vida: 1.6 });
+    if (this.yaParche || H.let?.isConnected) return; /* «a fulano le falta uno» importa más: ya se dirá en otra ronda */ this.yaParche = true; const yo = H.s.solo && this._dev(H.s.jug[L[0].i]);
+    if (H.eq) H.avisa('Parche para los que son menos', 'Aguantan un gorrazo', '#ffb84a', 1.9); else if (yo) H.avisa('¡Sales con parche!', 'Vas muy atrás: aguantas un gorrazo', '#ffb84a', 1.9); else H.avisa(`${H.nom(L[0].i)} sale con parche`, 'Va muy atrás: aguanta un gorrazo', '#ffb84a', 1.9);
   }
 
   // ── Escoger ──

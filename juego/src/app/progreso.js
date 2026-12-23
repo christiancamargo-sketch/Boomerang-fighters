@@ -26,9 +26,9 @@ export function sumaXp(n) {
 const golesDe = (r) => (r.modo === 'cascarita' && r.puntos ? r.puntos[r.yo ?? 0] || 0 : 0);
 /** r: { modo, gano, lugar, n, kos, caidas, desvios, regresos, segundos, historia?, puntos?, yo? } del jugador 1. */
 export function premiaPartida(r) {
-  const s = G.d.stats; s.partidas++; if (r.gano) s.ganadas++; s.kos += r.kos || 0; s.caidas += r.caidas || 0; s.desvios += r.desvios || 0; s.regresos += r.regresos || 0; s.goles = (s.goles || 0) + golesDe(r); s.minutos += (r.segundos || 0) / 60; s.porModo[r.modo] = (s.porModo[r.modo] || 0) + 1; s.porChar[r.char] = (s.porChar[r.char] || 0) + 1;
+  const s = G.d.stats; s.partidas++; if (r.gano) s.ganadas++; const facil = r.gano && G.aj.dificultad === 'facil' && !['historia', 'practica', 'diario'].includes(r.modo); if (facil) s.tranqui = (s.tranqui || 0) + 1; s.kos += r.kos || 0; s.caidas += r.caidas || 0; s.desvios += r.desvios || 0; s.regresos += r.regresos || 0; s.goles = (s.goles || 0) + golesDe(r); s.minutos += (r.segundos || 0) / 60; s.porModo[r.modo] = (s.porModo[r.modo] || 0) + 1; s.porChar[r.char] = (s.porChar[r.char] || 0) + 1;
   const lug = Math.max(0, (r.n || 2) - (r.lugar || r.n || 2)); const xp = Math.min(160, Math.round(20 + golesDe(r) * 8 + (r.kos || 0) * 5 + (r.desvios || 0) * 4 + (r.gano ? 35 : lug * 6) + Math.min(30, (r.segundos || 0) / 8))), gotas = Math.min(90, Math.round(8 + golesDe(r) * 3 + (r.kos || 0) * 2 + (r.gano ? 20 : lug * 3)));
-  G.d.perfil.gotas += gotas; const m = avanzaMisiones(r), x = sumaXp(xp + m.reduce((a, q) => a + q.xp, 0)); G.d.perfil.gotas += m.reduce((a, q) => a + q.gotas, 0); const l = revisaLogros(); G.guarda(); return { ...x, base: xp, gotas, misiones: m, logros: l };
+  G.d.perfil.gotas += gotas; const m = avanzaMisiones(r), x = sumaXp(xp + m.reduce((a, q) => a + q.xp, 0)); G.d.perfil.gotas += m.reduce((a, q) => a + q.gotas, 0); const l = revisaLogros(); G.guarda(); return { ...x, base: xp, gotas, misiones: m, logros: l, sube: facil && s.tranqui === 3 };
 }
 
 // ── Misiones del día (3, iguales todo el día) ──

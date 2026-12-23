@@ -11,7 +11,7 @@ const base = () => ({
   historia: { niveles: {}, visto: {}, dificultad: 'normal', fin: false },
   diario: { ultimo: '', racha: 0 }, reto: { fecha: '', hecho: false }, misiones: { fecha: '', lista: [] },
   stats: { partidas: 0, ganadas: 0, kos: 0, caidas: 0, desvios: 0, regresos: 0, goles: 0, copas: 0, aguante: 0, minutos: 0, porModo: {}, porChar: {} }, logros: {},
-  ajustes: { musica: .65, efectos: .9, voces: .9, calidad: 'auto', sacudida: 1, vibra: true, nombres: true, contraste: false, movimiento: true, dificultad: 'normal' },
+  ajustes: { musica: .65, efectos: .9, voces: .9, calidad: 'auto', sacudida: 1, vibra: true, nombres: true, contraste: false, movimiento: true, dificultad: 'facil' /* la primera partida es para agarrar la onda; a la tercera victoria se sugiere subirle */ },
   ultima: { modo: 'gorrazo', arena: 'callejon', bots: 3, puntos: null },
 });
 /** Copia lo guardado encima de lo de fábrica. Lo que no sea del mismo tipo se ignora: un archivo dañado nunca tumba el juego. */
