@@ -97,7 +97,7 @@ export class Hud {
   /** Práctica: si lo que pide Osote quedó fuera de cuadro, una flecha en la orilla dice para dónde. */
   _faro(S) {
     const M = this.app.mundo, W = M.w, H = M.h; let m = null, d = 1e9; if (S.phase === 'play') for (const q of [...S.props, ...S.cans, ...S.foes.filter((f) => f.alive)]) { if (q.hp === 0 && q.type === 'muneco') continue; const p = M.aPantalla(q.x, .8, q.z, _q), f = Math.max(-p.x, p.x - W); if (f < d) { d = f; m = { iz: p.x < W / 2, y: p.y }; } }
-    if (!m || d < -14) { this.faro?.classList.add('no'); return; } if (!this.faro?.isConnected) { this.faro = nodo(`<div class="orilla" style="--c:#ccff00;color:#0b0b0d;display:grid;place-items:center">${ico('diana')}</div>`); this.r.appendChild(this.faro); }
+    if (!m || d < -14) { this.faro?.classList.add('no'); return; } if (!this.faro?.isConnected) { this.faro = nodo(`<div class="orilla faro" style="--c:#ccff00;color:#0b0b0d">${ico('diana')}</div>`); this.r.appendChild(this.faro); }
     this.faro.classList.remove('no'); this.faro.classList.toggle('iz', m.iz); this.faro.style.transform = `translate(${m.iz ? 0 : W}px,${Math.max(H * .22, Math.min(H * .6, m.y)).toFixed(1)}px)`;
   }
   _pon(k, v, f) { if (this.cap[k] !== v) { this.cap[k] = v; f(v); } }

@@ -144,7 +144,7 @@ export const TUTORIAL = {
   llamar: { t: 'Llámala', d: '¿Se quedó tirada? Aprieta lanzar otra vez y vuelve a tu mano.', ayuda: '{lanzar}', tactil: { d: '¿Se quedó tirada? Toca LLAMA y vuelve a tu mano.', k: ['LLAMA'] } },
   dash: { t: 'Dash', d: 'Un jalón rápido para esquivar y cruzar huecos. Haz dos.', ayuda: '{dash}' },
   golpe: { t: '¡Zaz!', d: 'De cerca, pega con la gorra en la mano.', ayuda: '{golpe}' },
-  desviar: { t: 'Regrésasela', d: 'Pégale a la gorra que te lanzan, justo antes de que llegue.', ayuda: '{golpe}' },
+  desviar: { t: 'Regrésasela', d: 'Acércate. Cuando te tire su gorra, pégale justo antes de que llegue.', ayuda: '{golpe}' },
   vacio: { t: 'Al vacío', d: 'Sin gorra, tu golpe empuja. Avienta el muñeco al hueco.', ayuda: '{golpe}', tactil: { k: ['EMPUJA'] } },
   lata: { t: 'Lata de técnica', d: 'Agárrala. Tu siguiente tiro sale especial.', ayuda: '{lanzar}' },
 };

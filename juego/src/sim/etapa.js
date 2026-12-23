@@ -520,7 +520,7 @@ export class Etapa {
         break;
       case 'desviar':
         if (this.tutDesvio) { o.have = 1; break; }
-        if (!m.F.some((F) => F.s.alive) && this.pasoT > 0.3) { const F = m.nace('copia', 7.6, 0, { nace: 0.6 }); F.quieto = true; F.def = { ...F.def, speed: 2.6 /* solo camina si un mueble no la deja verte */, range: 30, capSpeed: 9.5, wind: 1.0, rest: [1.2, 1.6] }; }
+        if (!m.F.some((F) => F.s.alive) && this.pasoT > 0.3) { const F = m.nace('copia', 7.6, 0, { nace: 0.6 }); F.quieto = true; F.def = { ...F.def, speed: 0, range: 30, capSpeed: 9.5, wind: 1.0, rest: [1.2, 1.6] }; }
         break;
       case 'lata':
         if (this.tutLata && o.have === 0) { o.have = 1; this.pon('muneco', -5.5, 0); this.pon('muneco', -7.2, 0); }
@@ -563,8 +563,8 @@ export class Etapa {
     o.step = id; o.idx = k; o.have = 0;
     o.need = { mover: 3, lanzar: 2, atrapar: 2, llamar: 1, dash: 2, golpe: 1, desviar: 1, vacio: 1, lata: 3 }[id];
     if (id === 'mover') this.pon('marca', ...MARCAS[0]);
-    if (id === 'lanzar') { this.pon('muneco', 3.3, 0.4); this.pon('muneco', -3.3, 0.4); } // a la vista desde el sur: sin percheros de por medio
-    if (id === 'atrapar') this.pon('muneco', 3.3, 0.4, { revive: 1.5 });
+    if (id === 'lanzar') { this.pon('muneco', 5.4, 0.2); this.pon('muneco', -5.4, 0.2); }
+    if (id === 'atrapar') this.pon('muneco', 5.4, 0.2, { revive: 1.5 });
     if (id === 'golpe') this.pon('muneco', 0, 4.2, { solo: 'zaz' });
     if (id === 'desviar') this.tutDesvio = false;
     if (id === 'vacio') { this.pon('muneco', -7.7, 4.6, { solo: 'vacio' }); for (const j of m.J) { j.sinGorra = true; m._guardaGorra(j); j.s.charging = false; } }
