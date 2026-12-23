@@ -51,6 +51,7 @@ export class Novato {
     if (this.ido > 0) { this.ido -= 1 / 60; o.mx = o.mz = 0; return o; }
     let r = null, rd = 99;
     for (const p of S.players) if (p.alive && m.rival(this.i, p.i)) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < rd) { rd = d; r = p; } }
+    if (this.op.dora !== 0 && S.gold && S.gold.holder >= 0 && S.gold.holder !== this.i) { r = S.players[S.gold.holder]; rd = Math.hypot(r.x - s.x, r.z - s.z); } // la dorada brilla: hasta quien nunca ha jugado va contra quien la trae
     if (this.t > this.cam) { // hacia dónde: más o menos al rival (o a la dorada), con rodeos
       this.cam = this.t + R(0.4, 1.1);
       if (this.az() < 0.06) { this.ido = R(0.3, 0.8); return o; }
