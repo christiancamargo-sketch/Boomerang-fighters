@@ -34,17 +34,24 @@ const ropa = (app, { tab = 'crew', volver, id: pide } = {}) => {
   const pintaDet = () => app.ui.pinta(el.querySelector('.detalle'), det());
   const pintaTodo = () => { const q = el.querySelector('.rejilla')?.scrollTop || 0; app.ui.pinta(el.querySelector('.panel'), `${tabs()}<div class="rejilla rolla">${orden().map(cosa).join('')}</div>`); el.querySelector('.rejilla').scrollTop = q; pintaDet(); el.querySelector('.cab .fin').innerHTML = gotas(G.d.perfil.gotas); };
   const prueba = (id) => { if (id === sel) return; sel = id; G.visto(tab, id); el.querySelector(`[data-k="${tab}-${CSS.escape(id)}"] .nv`)?.remove(); V.pon(look(id)); pintaDet(); };
-  const compra = () => { if (!G.compra(tab, sel)) return; app.snd('ui_buy'); app.snd('ui_unlock'); G.pon(ch, { [PARTE[tab]]: sel }); V.emote('victoria', 2); app.ui.aviso(`«${item(sel).nombre}» ya es tuya y la traes puesta`, { icono: 'ok' }); pintaTodo(); };
+  // Estrenar se celebra: sello encima de tu personaje, tinta que salta y las gotas que bajan de a poquito.
+  const festeja = (antes) => {
+    const c = el.querySelector('.cab .fin'), hoy = G.d.perfil.gotas, t0 = performance.now(), D = app.movimiento ? 900 : 1, baja = () => { if (!el.isConnected) return; const k = Math.min(1, (performance.now() - t0) / D); c.innerHTML = gotas(Math.round(antes + (hoy - antes) * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(baja); }; baja();
+    el.querySelector('.tuya')?.remove(); const n = document.createElement('div'); n.className = 'tuya'; n.setAttribute('aria-hidden', 'true'); n.innerHTML = `${Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i * 25.7 + Math.random() * 14).toFixed(0)}deg;--l:${(9 + Math.random() * 8).toFixed(1)};--e:${(.5 + Math.random()).toFixed(2)}"></i>`).join('')}<b>¡Es tuya!</b>`; el.append(n); setTimeout(() => n.remove(), 1900);
+  };
+  const compra = () => { const antes = G.d.perfil.gotas; if (!G.compra(tab, sel)) return; app.snd('ui_buy'); app.snd('ui_unlock'); setTimeout(() => app.snd('stamp'), 120); G.pon(ch, { [PARTE[tab]]: sel }); V.emote('victoria', 2); app.ui.aviso(`Ya traes puesta «${item(sel).nombre}»`, { icono: 'ok' }); pintaTodo(); festeja(antes); };
   const falta = () => { app.snd('ui_error'); app.ui.aviso('Las gotas salen de jugar, de las misiones y del premio del día', { icono: 'gota' }); };
+  // La playera se ve de cerca pero con la cara completa; la gorra, un poco más cerca.
+  const zona = () => (ancho ? { crew: [.52, .05, .98, .72], gorras: [.56, .1, .94, .56], playeras: [.56, .3, .94, .565] } : { crew: [.04, .08, .96, .44], gorras: [.12, .1, .88, .38], playeras: [.1, .25, .9, .39] })[tab];
   sel = pide && item(pide) ? pide : traigo();
   return {
     html: `${cab('Vestidor', gotas(G.d.perfil.gotas))}<div class="gira" aria-hidden="true"></div><div class="panel">${tabs()}<div class="rejilla rolla">${orden().map(cosa).join('')}</div></div><div class="detalle">${det()}</div>`,
-    escena: { modo: 'ropa', lado: 'izq', zona: ancho ? [.52, .05, .98, .72] : [.04, .08, .96, .44], ...look(sel), enfoca: ENFOCA[tab] }, musica: 'menu', sinMemoria: true, teclas: [['X', 'X', 'Girar'], ['LB RB', 'Q E', 'Pestaña']],
+    escena: { modo: 'ropa', lado: 'izq', zona: zona(), ...look(sel), enfoca: ENFOCA[tab] }, musica: 'menu', sinMemoria: true, teclas: [['X', 'X', 'Girar'], ['LB RB', 'Q E', 'Pestaña']],
     vivo(e) { el = e; const g = e.querySelector('.gira'); let x0 = null; g.addEventListener('pointerdown', (v) => { x0 = v.clientX; g.setPointerCapture(v.pointerId); }); g.addEventListener('pointermove', (v) => { if (x0 != null) { V.gira(v.clientX - x0); x0 = v.clientX; } }); const f = () => { x0 = null; }; g.addEventListener('pointerup', f); g.addEventListener('pointercancel', f); },
     alFoco(b) { const a = b.dataset.a || ''; if (a.startsWith('toma:') && app.entrada.ultimo !== 'tactil') { clearTimeout(de); de = setTimeout(() => el.isConnected && prueba(a.slice(5)), 130); } },
     nav(d) { if (d === 'extra') { V.gira(330); return true; } return false; }, sale() { clearTimeout(de); }, atras: () => app.ui.ir(volver || 'principal'),
     acc: {
-      volver: () => app.ui.atras(), tab(k) { if (k === tab) return; tab = k; app.snd('ui_tab'); sel = traigo(); V.pon(look(sel)); V.enfoca(ENFOCA[tab]); pintaTodo(); el.querySelector('.rejilla').scrollTop = 0; app.ui.foco(el.querySelector(app.entrada.ultimo === 'tactil' ? `[data-k="tab-${k}"]` : '.rejilla .primero') || el.querySelector(`[data-k="tab-${k}"]`), false); },
+      volver: () => app.ui.atras(), tab(k) { if (k === tab) return; tab = k; app.snd('ui_tab'); sel = traigo(); V.pon(look(sel)); V.acomoda({ zona: zona() }); V.enfoca(ENFOCA[tab]); pintaTodo(); el.querySelector('.rejilla').scrollTop = 0; app.ui.foco(el.querySelector(app.entrada.ultimo === 'tactil' ? `[data-k="tab-${k}"]` : '.rejilla .primero') || el.querySelector(`[data-k="tab-${k}"]`), false); },
       // Lo que ya es tuyo se pone al elegirlo. Lo bloqueado primero se prueba; al volver a elegirlo se ofrece conseguirlo.
       async toma(id) {
         clearTimeout(de); const ya = id === sel; prueba(id); const it = item(id);
