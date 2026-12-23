@@ -97,7 +97,7 @@ function letrero(txt, c, borde) {
 }
 class Letreros {
   constructor(grupo) { this.g = grupo; this.v = []; this.topeT = 0; }
-  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z }; this._aparta(o); s.position.set(o.x, o.y, o.z); this.g.add(s); this.v.push(o); }
+  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const ya = this.v.find((q) => q.txt === txt + color && q.vida - q.t > .1 && Math.hypot(q.x - x, q.z - z) < 2.2); if (ya) { if (ya.t > .2) ya.t = .06; return; } /* el mismo grito en el mismo lugar rebota: no se apila */ const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z, txt: txt + color }; this._aparta(o); s.position.set(o.x, o.y, o.z); this.g.add(s); this.v.push(o); }
   /** Dos letreros casi juntos no se enciman: el nuevo se pone arriba o abajo del que ya estaba. */
   _aparta(o) {
     const c = this.cam; if (!c) return; const T = Math.tan(c.fov * Math.PI / 360), caja = (q) => { const p = VL.set(q.x, q.y, q.z).applyMatrix4(c.matrixWorldInverse), m = -p.z * T; return { x: p.x / m, y: p.y / m, l: q.tam * q.w / 2 / m, h: q.tam / 2 / m, m }; };
