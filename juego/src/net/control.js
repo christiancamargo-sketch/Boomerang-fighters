@@ -388,6 +388,10 @@ function pantallaMando() {
     lata: ([t]) => { vibra([12, 18, 12]); suena(520, 1040, 0.12); if (PODER[t]) grita(PODER[t][0]); },
     oro: () => { vibra([20, 20, 60]); grita('¡La traes!'); suena(660, 1320, 0.2); },
     caliente: () => { vibra([60, 30, 60, 30, 60]); brilla('#ff4b3e'); grita('¡Pásala!'); },
+    gol: () => { brinca(); vibra([60, 30, 60, 30, 220]); brilla(miColor()); grita('¡Gooool!'); suena(520, 1040, 0.18, 'square', 0.1); suena(780, 1560, 0.3, 'square', 0.1, 0.16); },
+    autogol: () => { vibra([200, 60, 200]); brilla('#cc1111'); grita('Qué oso'); suena(300, 90, 0.4, 'sawtooth', 0.16); },
+    golazo: ([mio]) => { vibra(mio ? [40, 30, 90] : 60); brilla(mio ? miColor() : '#8a8a94'); grita(mio ? '¡Gol!' : 'Nos metieron gol'); if (mio) suena(520, 1040, 0.2, 'square', 0.08); else suena(260, 150, 0.25, 'triangle', 0.14); },
+    canonazo: () => { vibra(45); suena(140, 50, 0.16, 'square', 0.12); },
     carta: () => { vibra([40, 30, 40]); brilla('#ccff00'); grita('¡Escoge carta!'); suena(520, 1040, 0.16); },
     cartaSel: () => { vibra(10); suena(620, 700, 0.05); },
     cartaVa: ([id]) => { vibra([20, 20, 70]); suena(240, 60, 0.25, 'square', 0.12); if (CARTA[id]) grita(CARTA[id].n); },
@@ -435,7 +439,7 @@ function pantallaMando() {
       for (const [sub, k, ...d] of m.g || []) if (sub === 0) SENAL[k]?.(d);
       const l = m.l?.[0]; if (!l) return;
       const antes = h; h = l;
-      dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Vidas' : 'Puntos';
+      dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Vidas' : (c.cfg || c.config)?.mode === 'cascarita' ? 'Goles' : 'Puntos';
       dato('.kos', l.kos);
       if (l.orilla !== antes?.orilla || l.carta !== antes?.carta || l.gorra !== antes?.gorra) { $('.guia', el).textContent = l.carta ? 'Mueve y toca' : l.orilla ? 'Avienta globos' : l.gorra !== 'puesta' ? 'Toca para que regrese' : 'Arrastra y suelta'; el.classList.toggle('orilla', !!l.orilla); el.classList.toggle('escoge', !!l.carta); }
       if (l.gorra !== antes?.gorra) {

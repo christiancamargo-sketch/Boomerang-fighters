@@ -84,7 +84,7 @@ export class Hud {
   }
   /** Celular parado: no cabe toda la arena, así que en las orillas se asoma la ficha de quien está fuera de cuadro. */
   _orillas(S) {
-    const M = this.app.mundo, yo = this.s.solo && this.s.jug.filter((j) => j.local && j.kind !== 'bot').length === 1, si = yo && M.cam.aspect < 1 && (S.phase === 'play' || S.phase === 'countdown'), W = M.w, H = M.h;
+    const M = this.app.mundo, yo = this.s.solo && this.s.jug.filter((j) => j.local && j.kind !== 'bot').length === 1, si = yo && !this.fut && M.cam.aspect < 1 && (S.phase === 'play' || S.phase === 'countdown'), W = M.w, H = M.h;
     for (const j of this.s.jug) { const p = S.players[j.i]; let n = this.or.get(j.i); if (!si || !p?.alive || p.benched || j.local) { n?.classList.add('no'); continue; } const q = M.aPantalla(p.x, 1, p.z, _q), fuera = q.x < 4 || q.x > W - 4; if (!fuera) { n?.classList.add('no'); continue; } if (!n) { n = nodo(`<div class="orilla" style="--c:${this.eq ? EQUIPOS[j.team].css : j.color}"><img alt="" class="ya"></div>`); this.r.appendChild(n); this.or.set(j.i, n); } const im = n.firstChild, ya = this.r.querySelector(`.jg img[data-j="${j.i}"]`)?.src; if (ya && im.src !== ya) im.src = ya; const iz = q.x < W / 2; n.classList.remove('no'); n.classList.toggle('iz', iz); n.style.transform = `translate(${iz ? 0 : W}px,${Math.max(H * .2, Math.min(H * .74, q.y)).toFixed(1)}px)`; }
   }
   _pon(k, v, f) { if (this.cap[k] !== v) { this.cap[k] = v; f(v); } }

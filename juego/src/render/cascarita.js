@@ -16,7 +16,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp 
 const SALIDA = '\n#include <tonemapping_fragment>\n #include <colorspace_fragment>\n';
 const PAPEL = '#f6f4ee', NEGRO = '#0b0b0d', NEON = '#ccff00';
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _blanco = new THREE.Color('#ffffff'), _neon = new THREE.Color(NEON);
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _blanco = new THREE.Color('#ffffff'), _neon = new THREE.Color(NEON), _oro = new THREE.Color('#ffb81f');
 
 // ── Balón ────────────────────────────────────────────────────
 /** El parche neón con el logo: se dibuja plano y se «planta» en dos lados del balón. */
@@ -62,6 +62,8 @@ class Balon {
     this.root.position.set(x, y + FUT.r * (1 + a * Math.abs(this.dir.y)), z); _q.setFromUnitVectors(_z, this.dir); this.root.quaternion.copy(_q); this.root.scale.set(1 - a * .5, 1 - a * .5, 1 + a); this.bola.quaternion.copy(_q.invert()).multiply(this.giro);
     const h = clamp(y / 6, 0, 1), s = FUT.r * lerp(1.12, .55, h); this.sombra.position.set(x, .014, z); this.sombra.scale.set(s, 1, s); this.sombra.material.opacity = lerp(.8, .3, h); this.sombra.visible = y > -.1;
   }
+  /** Gol de oro: el vinil se vuelve dorado y late. */
+  dora(si, t, dt) { const k = this.oro = damp(this.oro || 0, si ? 1 : 0, 5, dt); if (k < .004 && !si) { if (this.dorado) { this.dorado = false; this.mat.color.set('#ffffff'); this.mat.metalness = 0; this.mat.emissive.set(0); } return; } this.dorado = true; this.mat.color.copy(_blanco).lerp(_oro, k); this.mat.metalness = .45 * k; this.mat.roughness = lerp(.3, .22, k); this.mat.emissive.copy(_oro).multiplyScalar(k * (.16 + .1 * Math.sin(t * 6))); }
   gira(ax, ay, az, a) { this.giro.premultiply(_q.setFromAxisAngle(_v.set(ax, ay, az).normalize(), a)); }
   dispose() { this.map.dispose(); this.bump?.dispose(); this.mat.dispose(); this.bola.geometry.dispose(); this.sombra.material.map.dispose(); this.sombra.material.dispose(); this.sombra.geometry.dispose(); }
 }
@@ -167,14 +169,15 @@ export class EscenaFut {
     if (nuevo || !this.cur) { this.prev = this.cur; this.cur = { x: b.x, y: b.y, z: b.z }; if (!this.prev || Math.hypot(this.prev.x - b.x, this.prev.z - b.z) > 2.5 || Math.abs(this.prev.y - b.y) > 3) this.prev = this.cur; }
     const a = this.prev, c = this.cur, brinco = Math.hypot(c.x - B.x, c.z - B.z) > 2.5; if (brinco) { B.x = c.x; B.z = c.z; } let x = lerp(a.x, c.x, alfa), y = lerp(a.y, c.y, alfa), z = lerp(a.z, c.z, alfa); const v = Math.hypot(b.vx, b.vz);
     if (b.st === 'gol') { const s = Math.sign(b.x), k = this.fiesta ? this.t - this.fiesta.t : 1; x += s * .22 * Math.min(1, k * 6); if (k > .7 && this.M.movK) { const q = (k - .7) * 1.75, br = Math.abs(Math.sin(q * Math.PI)); y += br * .3 * Math.max(.25, 1 - q * .16); B.gira(0, 1, .25, dt * 5.5); const paso = Math.floor(q); if (this.fiesta && paso !== this.fiesta.paso) { this.fiesta.paso = paso; B.aplasta(0, 1, 0, 3.4); } } }
-    if (b.st === 'entra') B.gira(.4, 1, .2, dt * 9); B.pon(x, y, z, dt); B.root.visible = b.st !== 'cae' || y > -5.5;
+    if (b.st === 'entra') B.gira(.4, 1, .2, dt * 9); B.pon(x, y, z, dt); B.dora(!!b.oro, this.t, dt); if (b.oro && (this.bri = (this.bri || 0) - dt) <= 0) { this.bri = .16; F.brillos(x + (Math.random() - .5) * 1.4, y + .5 + Math.random(), z + (Math.random() - .5) * 1.2, 1, '#ffe27a', .5); } B.root.visible = b.st !== 'cae' || y > -5.5;
     this.v = v; const col = b.by >= 0 ? this.M.colorDe(b.by) : _blanco; if (this.tono) this.tono.lerp(col, 1 - Math.exp(-10 * dt)); else this.tono = new THREE.Color().copy(col);
     if (v > 6.5 && b.st !== 'cae' && b.st !== 'entra') this.M.estelas.punto('balon', x, y + .5, z, this.tono, .2 + clamp((v - 6.5) / 11, 0, 1) * .52);
     if (y < .1 && v > 3 && b.st === 'juego') { this.pol = (this.pol || 0) - dt * v; if (this.pol <= 0) { this.pol = 1.1; F.polvo(x - b.vx / v * .5, z - b.vz / v * .5, b.vx * .05, b.vz * .05, v > 10 ? 2 : 1); } }
     if (v > 15 && Math.random() < dt * 30) F.part.pon({ tipo: 2, x, y: y + .8, z, vx: -b.vx * .2 + (Math.random() - .5) * 3, vy: 1 + Math.random() * 2, vz: -b.vz * .2 + (Math.random() - .5) * 3, s0: .28, s1: .05, vida: .28, color: this.tono, sigue: 1, ad: 1, brillo: 2 });
     const pb = B.root.position; this._bv ??= { x: 0, y: 0, z: 0 }; this._bv.x = pb.x; this._bv.y = y; this._bv.z = pb.z; for (const r of this.redes) r.update(dt, B.root.visible && Math.abs(pb.x) > this.def.xg - 1.4 ? this._bv : null);
     for (const p of this.postes) { p.v += (-p.a * 260 - p.v * 9) * Math.min(dt, .033); p.a += p.v * Math.min(dt, .033); if (p.y > 0 || p.vy > 0) { p.vy -= 24 * dt; p.y = Math.max(0, p.y + p.vy * dt); if (!p.y) p.vy = p.vy < -2.5 ? -p.vy * .4 : 0; } p.g.position.y = p.y; p.g.rotation.x = p.a * p.dz; p.g.rotation.z = -p.a * p.dx; }
-    this.farol.forEach((f, k) => { const s = k ? 1 : -1, d = (s * this.def.xg - b.x) * s, viene = b.st === 'juego' && b.vx * s > 5 && d < 9 ? .35 : 0, go = b.st === 'gol' && Math.sign(b.x) === s ? .75 + .45 * Math.sin(this.t * 11) : 0; f.k = damp(f.k, Math.max(viene, go), go ? 14 : 5, dt); f.m.visible = f.k > .01; f.m.material.uniforms.k.value = f.k; });
+    const L = [...this.M.jug.values()].filter((q) => q.j.local), meta = S.phase === 'countdown' && L.length && L.every((q) => q.j.team === L[0].j.team) ? 1 - L[0].j.team : -1; // en la cuenta late la portería donde te toca meter gol
+    this.farol.forEach((f, k) => { const s = k ? 1 : -1, d = (s * this.def.xg - b.x) * s, viene = b.st === 'juego' && b.vx * s > 5 && d < 9 ? .35 : 0, go = b.st === 'gol' && Math.sign(b.x) === s ? .75 + .45 * Math.sin(this.t * 11) : 0; f.k = damp(f.k, Math.max(viene, go, k === meta ? .42 + .3 * Math.sin(this.t * 7) : 0), go ? 14 : 5, dt); f.m.visible = f.k > .01; f.m.material.uniforms.k.value = f.k; });
   }
 
   /** Aro del balón (de quién es y hacia dónde va) y aviso de dónde va a caer. */
@@ -194,18 +197,26 @@ export class EscenaFut {
       case 'save': F.onda(e.x, e.z, C(e.i), 2.4, .35); F.texto('¡ATAJADÓN!', e.x, 2.6, e.z, { color: '#' + C(e.i).getHexString(), tam: .82, vida: 1 }); break;
       case 'ballFall': F.humo(e.x, .1, e.z, 9, '#fff', .6, 2.4); F.texto('¡SE FUE AL HOYO!', e.x, 1.7, e.z, { color: '#fff', tam: .7, vida: 1.1 }); break;
       case 'ballStuck': F.humo(e.x ?? B.x, .6, e.z ?? B.z, 8, '#fff', .5, 2); break;
+      case 'golden': F.onda(B.x, B.z, '#ffc531', 4.5, .6); F.brillos(B.x, 1, B.z, 16, '#ffd84d', 1.4); M.sacude(.3); break;
       case 'goal': this._gol(e, S); break;
       default:
     }
   }
   /** Toma que cabe también en celular parado: `ancho` = metros que se tienen que ver. */
   _toma(o, ancho) { const M = this.M; M.toma({ ...o, d: Math.max(o.d, ancho / (2 * Math.tan(THREE.MathUtils.degToRad(M.cam.fov / 2)) * M.cam.aspect)) }); }
+  /** De qué lado se ve mejor a `p`: el giro (empezando por el que pides) donde menos gente y muebles le tapan. */
+  _libre(p, S, giro) {
+    let mejor = giro, menos = 1e9; for (const g of [giro, 0, -giro, giro * 2.6, -giro * 2.6, giro * 4.2, -giro * 4.2]) {
+      const sx = Math.sin(g), cz = Math.cos(g), tapa = (x, z, r) => { const dx = x - p.x, dz = z - p.z, a = dx * sx + dz * cz, l = Math.abs(dx * cz - dz * sx); return a > .3 && a < 9.5 && l < r ? (r - l) * (1 + a * .25) : 0; };
+      let k = Math.abs(g - giro) * .12; for (const q of S.players) if (q.alive && q !== p) k += tapa(q.x, q.z, 1.7); for (const o of this.def.obstacles) if (o.h > 1) k += tapa(o.x, o.z, .7 + (o.r || Math.min(o.w, o.d) / 2)); if (k < menos - .01) { menos = k; mejor = g; }
+    } return mejor;
+  }
   _gol(e, S) {
     const M = this.M, F = M.fx, s = Math.sign(e.x), col = this.C[e.team], hex = this.cols[e.team], zb = clamp(e.z, -1.4, 1.4), xb = s * (this.def.xg + .5); this.fiesta = { t: this.t, paso: -1 }; this.redes[s < 0 ? 0 : 1].gol(e.x + s * .5, .8, e.z); this.balon.aplasta(s, 0, 0, 6);
     for (const p of this.postes) if (Math.sign(p.x) === s) { p.vy = 3.4 + Math.random(); p.dx = s; p.dz = 0; p.v += 3; } M.sacude(.75); M.crom = 1.3; M.golpeCam = 1; F.onda(xb, zb, col, 5, .55); F.onda(xb, zb, '#ffffff', 3, .35); F.estrellas(xb, 1.2, zb, 8); F.humo(xb, .3, zb, 10, '#fff', .8, 4); F.confeti(xb, 1.2, zb, 70, [hex, PAPEL, hex, NEON, '#0b0b0d'], 8);
     const m = this.def.bocas[s < 0 ? 0 : 1] / 2 + .4; for (let i = 0; i < 5; i++) this.luego(.25 + i * .3, () => { const z = i % 2 ? m : -m; F.confeti(s * this.def.xg, 1.7, z, 26, [hex, PAPEL, NEON], 7.5); F.chispas(s * this.def.xg, 1.8, z, 9, col, 8); });
     if (!M.movK || M.plano?.duro) return; /* en la repetición manda la cámara de la jugada */ this._toma({ x: s * (this.def.xg - 1.1), z: zb * .5, y: -.5, d: 12.5, incl: .52, giro: -s * .42, v: 5.5, dur: 1.25 }, 7.5);
-    const quien = S.players[e.i]; this.luego(1.2, () => { const p = quien && quien.alive ? quien : S.players.find((q) => q.team === e.team && q.alive); if (!p) return; F.confeti(p.x, 1.6, p.z, e.own ? 0 : 40, [hex, PAPEL, NEON], 6); this._toma({ x: p.x, z: p.z, y: -.1, d: 10, incl: .42, giro: s * .22, v: 4.2, dur: e.fin ? 1.4 : 1.35 }, 5.5); });
+    const quien = S.players[e.i]; this.luego(1.2, () => { const p = quien && quien.alive ? quien : S.players.find((q) => q.team === e.team && q.alive); if (!p) return; F.confeti(p.x, 1.6, p.z, e.own ? 0 : 40, [hex, PAPEL, NEON], 6); this._toma({ x: p.x, z: p.z, y: -.1, d: 10, incl: .46, giro: this._libre(p, S, s * .22), v: 4.2, dur: e.fin ? 1.4 : 1.35 }, 5.5); });
   }
 
   dispose() { this.cola.length = 0; this.balon.dispose(); for (const r of this.redes) r.dispose(); for (const f of this.farol) { f.m.geometry.dispose(); f.m.material.dispose(); } this.llantas.geometry.dispose(); this.llantas.dispose(); this.matL.dispose(); this.matC.dispose(); this.txC.dispose(); this.taller.dispose(); this.raiz.removeFromParent(); void _q2; }

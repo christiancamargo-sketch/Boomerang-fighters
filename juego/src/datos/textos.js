@@ -7,14 +7,14 @@ export const MODOS = {
   dorada: { n: 'La gorra dorada', d: 'Quien trae la dorada junta tiempo, pero todos van sobre esa persona. Llega primero a la meta.', corto: 'Póntela y aguanta a todos encima.', color: '#ffc531', gente: '2 a 8', puntos: [20, 30, 45], unidad: 'segundos', icono: 'corona' },
   lata: { n: 'Lata caliente', d: 'Alguien trae una lata a punto de tronar. Pásala de un gorrazo antes de que reviente.', corto: 'Va a tronar. Que no te toque.', color: '#ff4b3e', gente: '3 a 8', puntos: [3, 5, 7], unidad: 'puntos', icono: 'bomba' },
   reta: { n: 'La reta', d: 'Uno contra uno. Quien pierde se sale y entra quien sigue. Junta tres victorias seguidas.', corto: 'El que pierde, sale. Racha de tres.', color: '#9d7bff', gente: '2 a 8', puntos: null, icono: 'espadas' },
-  copa: { n: 'Copa INKCAP', d: 'Cinco pruebas seguidas, cada una con otro modo y otro escenario. Al final, una taza de campeonato.', corto: 'Cinco pruebas. Una taza.', color: '#ffc531', gente: '2 a 8', puntos: null, icono: 'taza' },
+  copa: { n: 'Copa INKCAP', d: 'Seis pruebas seguidas, cada una con otro modo y otro escenario. Al final, una taza de campeonato.', corto: 'Seis pruebas. Una taza.', color: '#ffc531', gente: '2 a 8', puntos: null, icono: 'taza' },
   aguante: { n: 'Aguante', d: 'Oleadas de GENERIK que no se acaban y un jefe cada cinco. De 1 a 4 en equipo.', corto: 'Oleadas sin fin. ¿Hasta dónde llegas?', color: '#1fd08a', gente: '1 a 4', puntos: null, icono: 'escudo' },
   diario: { n: 'Reto del día', d: 'Un escenario y una regla distintos cada día.', corto: 'Uno nuevo cada día.', color: '#ff9f1a', gente: '1', puntos: null, icono: 'calendario' },
   practica: { n: 'Práctica', d: 'Muñecos que se levantan solos. Sin reloj, sin presión.', corto: 'Afina la muñeca.', color: '#c9c5ba', gente: '1 a 4', puntos: null, icono: 'diana' },
   historia: { n: 'Historia', d: 'La Tinta Madre', corto: '', color: '#ccff00', gente: '1 a 4', puntos: null, icono: 'libro' },
 };
 export const ORDEN_MODOS = ['gorrazo', 'cascarita', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'copa', 'aguante'];
-export const COPA = [['gorrazo', 3], ['pinta', 60], ['dorada', 20], ['lata', 3], ['gorrazo', 5]];
+export const COPA = [['gorrazo', 3], ['pinta', 60], ['cascarita', 2], ['dorada', 20], ['lata', 3], ['gorrazo', 5]];
 
 export const ESCENARIO = {
   callejon: { n: 'El Callejón', d: 'Coladeras abiertas y bardas para rebotar.' }, museo: { n: 'Museo INKCAP', d: 'El láser barre la sala. Avisa, pero no perdona.' }, azotea: { n: 'La Azotea', d: 'Dos techos y un hueco de tres pisos.' }, popup: { n: 'Pop-up Store', d: 'Cae la caja del drop. No te pares debajo.' }, estudio: { n: 'Estudio Inkspiral', d: 'El mandala gira y te lleva.' },
@@ -43,4 +43,5 @@ export const RARO = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria
 export const CONSEJOS = [
   'Si ya vas cayendo al hueco, un dash a tiempo te salva.', 'La gorra también pega de regreso. Ponte del otro lado del rival.', 'Deja apretado para cargar: la gorra vuela más lejos y más rápido.', 'Sin gorra no estás perdido: tu golpe empuja al vacío.', 'Un golpe justo antes del impacto le regresa la gorra a su dueño.',
   'Las latas brillan dos segundos antes de desaparecer.', 'Rebota la gorra en la pared: «de banda» no se la espera nadie.', 'El dash atrapa tu gorra desde más lejos.', 'En el Barrio Spooky, los portales del mismo color están conectados.', 'Con el parche de Bordado aguantas un gorrazo completo.',
+  'En la Cascarita, carga la gorra para sacar un cañonazo. Al regresar, también jala el balón.', 'En la Cascarita, tumba a quien cuida la portería y tira: tarda unos segundos en levantarse.',
 ];

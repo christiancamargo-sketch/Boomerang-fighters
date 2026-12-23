@@ -580,6 +580,8 @@ export function senalPara(e, i, team = i) {
     case 'cartaElige': return ['cartaVa', e.id];
     case 'banqueta': return yo ? ['orilla'] : null;
     case 'globoCae': return yo && e.a.length ? ['mancha'] : e.a.includes(i) ? ['pintura'] : null;
+    case 'goal': return e.i === i ? [e.own ? 'autogol' : 'gol'] : ['golazo', e.team === team ? 1 : 0];
+    case 'kick': return yo && e.fuerte ? ['canonazo'] : null;
     case 'go': return ['ya'];
     case 'countdown': return ['cuenta', e.n ?? 0];
     case 'roundEnd': case 'matchEnd': return [e.e === 'roundEnd' ? 'ronda' : 'fin', e.winner === i || (e.team >= 0 && e.team === team) ? 1 : 0];
