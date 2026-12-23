@@ -16,7 +16,7 @@ export function crewPortada(G) { const p = G.d.perfil.char, real = PLAYERAS.filt
 
 const portada = (app) => ({
   html: `<div class="logo">${app.logo}</div><div class="porlinea" data-e="16"><img data-fija src="${app.marca.logo}" alt="INKCAP"><span>presenta: ponte la gorra.</span></div><button class="btn neon toca primero" data-f data-a="entra" data-e="20" data-inicio>${app.entrada.ultimo === 'tactil' ? 'Toca para jugar' : 'Dale para jugar'}</button>`,
-  escena: { modo: 'portada', lado: 'izq', tema: 'tinta', ...crewPortada(app.G) }, musica: 'menu', atras: false, ayudas: false,
+  escena: { modo: 'portada', lado: 'izq', ...(innerWidth > innerHeight ? { zona: [.44, .04, 1.02, .97] } : {}), tema: 'tinta', ...crewPortada(app.G) }, musica: 'menu', atras: false, ayudas: false,
   vivo(el) { el.addEventListener('click', (e) => { if (!e.target.closest('[data-a]')) this.acc.entra(); }); app.audio.stinger('intro'); }, nav(d) { if (d !== 'atras') { this.acc.entra(); } return true; }, acc: { entra() { app.audio.unlock(); app.snd('whistle'); app.ui.ir('principal'); } },
 });
 

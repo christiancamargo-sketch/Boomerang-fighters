@@ -66,7 +66,7 @@ class Particulas {
       vertexShader: `attribute vec4 ia, ib, ic; varying vec2 u; varying vec4 vc; varying float ad;
         void main(){ float tipo = floor(ib.y + .5); float ori = floor(ib.z / 10. + .01); ad = ib.z - ori * 10.; vec2 p = position.xy; float c = cos(ib.x), s = sin(ib.x); u = (vec2(mod(tipo, 4.), floor(tipo / 4.)) + p + .5) * vec2(.25, .5); vc = ic; p.x *= ib.w; p = mat2(c, s, -s, c) * p * ia.w; vec4 mv;
           if (ori > .5) mv = modelViewMatrix * vec4(ia.xyz + vec3(p.x, 0., p.y), 1.); else { mv = modelViewMatrix * vec4(ia.xyz, 1.); mv.xy += p; } gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform sampler2D t; uniform float luz; varying vec2 u; varying vec4 vc; varying float ad; void main(){ float a = texture2D(t, u).a * vc.a; if (a < .004) discard; gl_FragColor = vec4(vc.rgb * luz * a, a * (1. - ad));\n#include <tonemapping_fragment>\n #include <colorspace_fragment>\n }` });
+      fragmentShader: `uniform sampler2D t; uniform float luz; varying vec2 u; varying vec4 vc; varying float ad; void main(){ float a = texture2D(t, u).a * vc.a; if (a < .004) discard; gl_FragColor = vec4(vc.rgb * luz, a);\n#include <tonemapping_fragment>\n #include <colorspace_fragment>\n gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1. - ad)); }` });
     this.malla = new THREE.Mesh(g, this.mat); this.malla.frustumCulled = false; this.malla.renderOrder = 8; this.g = g; g.instanceCount = 0; this.v = [];
   }
   /** o: tipo,x,y,z,vx,vy,vz,s0,s1,vida,color,al,ad(0..1 aditivo),rot,vr,g(gravedad),fr(freno),piso,estira,sigue(orienta a su velocidad) */

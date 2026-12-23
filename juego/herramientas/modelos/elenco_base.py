@@ -9,6 +9,8 @@ import pickle
 import numpy as np
 from multiprocessing import get_context
 from kit import *
+import fast_simplification
+from skimage import measure
 
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 CACHE = os.environ.get('ELENCO_CACHE', os.path.join('/tmp', 'gorrazo_elenco'))
@@ -78,13 +80,34 @@ def limites(f, c=(0, 1.6, 0), R=3.2, paso=.16):
     return lo, hi
 
 
+# Presupuesto: qué tanto se reducen los triángulos pedidos (el pack completo no debe pasar de 900 KB).
+PRESUP = dict(borrabardas=.66, zumbona=.70, espresso=.64, cabra=.68, copia=.80, escudo=.80, dron=.80, rociador=.85, caja=.85)
+
+
+def malla(f, lo, hi, step, tris, color, rough):
+    """Como kit.sculpt, pero insiste con la simplificación hasta llegar a los triángulos pedidos."""
+    dims = np.ceil((hi - lo) / step).astype(int) + 1; ax = [lo[i] + np.arange(dims[i]) * step for i in range(3)]
+    X = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+    vals = np.concatenate([f(X[i:i + 400000]) for i in range(0, len(X), 400000)]).reshape(dims)
+    if vals.min() > 0 or vals.max() < 0: raise ValueError('la forma no cruza la caja')
+    v0, f0, _, _ = measure.marching_cubes(vals, 0.0, spacing=(step,) * 3, gradient_direction='ascent'); v0 = v0 + lo; v, fc = v0, f0
+    if len(f0) > tris:
+        for agg in (3, 5, 7, 9):
+            v, fc = fast_simplification.simplify(v0.astype(np.float32), f0.astype(np.int32), target_count=int(tris), agg=agg); v = v.astype(float)
+            if len(fc) <= tris * 1.12: break
+    for _ in range(4):
+        g = grad(f, v, 1e-3); d = f(v); v = v - np.clip(d / np.maximum((g * g).sum(1), .05), -step, step)[:, None] * g
+    n = grad(f, v, 1e-3); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    a = np.cross(v[fc[:, 1]] - v[fc[:, 0]], v[fc[:, 2]] - v[fc[:, 0]]); ok = np.linalg.norm(a, axis=1) > 1e-10; fc, a = fc[ok], a[ok]
+    fl = (a * (n[fc[:, 0]] + n[fc[:, 1]] + n[fc[:, 2]])).sum(1) < 0; fc[fl] = fc[fl][:, ::-1]
+    return Mesh(v, fc, n, srgb(color) if isinstance(color, str) else color, rough)
+
+
 def _haz(i):
     f, res, paso, tris, color, rough, lim = _TAREAS[i]
     lo, hi = lim if lim is not None else limites(f)
     st = paso or max(float(np.max(hi - lo)) / res, .0045)
-    lo = lo - st * 2; hi = hi + st * 2
-    m = sculpt(f, lo, hi, step=st, tris=tris, color=color, rough=rough)
-    return m
+    return malla(f, lo - st * 2, hi + st * 2, st, tris, color, rough)
 
 
 class Figura:
@@ -114,12 +137,12 @@ class Figura:
         if ry: e['ry'] = round(float(ry), 4)
         s.refs.append(e)
 
-    def ojos(s, padre, x, y, z, r, iris='#ffb12a', parp='#8d8f96', pup=1.0, uno=False, bajo=False):
+    def ojos(s, padre, x, y, z, r, iris='#ffb12a', parp='#8d8f96', pup=1.0, uno=False, bajo=False, pupila='comun/pupila'):
         """Par de ojos con volumen: huesos ojoL/R (mirada), parpL/R (párpado de arriba) y bajoL/R."""
         for q, sg in ((('L', 1), ('R', -1)) if not uno else (('L', 0 if uno is True else uno),)):
             for h in ('ojo', 'parp') + (('bajo',) if bajo else ()): s.hueso(h + q, padre, x * sg, y, z)
             k = r / .1
-            s.ref('comun/ojo', 'ojo' + q, k); s.ref('comun/iris', 'ojo' + q, k, iris); s.ref('comun/pupila', 'ojo' + q, k); s.ref('comun/brillo', 'ojo' + q, k)
+            s.ref('comun/ojo', 'ojo' + q, k); s.ref('comun/iris', 'ojo' + q, k, iris); s.ref(pupila, 'ojo' + q, k); s.ref('comun/brillo', 'ojo' + q, k)
             s.ref('comun/parpado', 'parp' + q, k, parp)
             if bajo: s.ref('comun/parpado', 'bajo' + q, k * .985, parp)
 
@@ -146,7 +169,8 @@ class Figura:
     def esculpe(s, procs=2):
         """Esculpe todo; regresa (mallas, meta)."""
         global _TAREAS
-        _TAREAS = [(q['f'], q['res'], q['paso'], q['tris'], q['color'], q['rough'], q['lim']) for q in s.t]
+        kp = PRESUP.get(s.id, 1)
+        _TAREAS = [(q['f'], q['res'], q['paso'], max(80, int(q['tris'] * kp)), q['color'], q['rough'], q['lim']) for q in s.t]
         with get_context('fork').Pool(procs) as p: M = p.map(_haz, range(len(_TAREAS)), chunksize=1)
         out = {}; pz = []
         fijos = [q['f'] for q in s.t if not q['inst'] and q['b'] and q['ao'] > 0] + [mirror2(q['f']) for q in s.t if q['espejo'] and q['ao'] > 0]

@@ -29,7 +29,8 @@ export class Sesion {
       if (n >= 7) this.acu = 0;
     }
     const S = this.S; for (const e of evs) this._evento(e, S); if (mundo.gris.v > 0) mundo.avance(S.boss ? 1 - S.boss.hp / S.boss.maxHp : S.objective?.need ? S.objective.have / S.objective.need : 0);
-    const d = this.pausada ? 0 : dt * (this.escalaT < 1 ? Math.max(.35, this.escalaT) : 1); mundo.dibuja(S, evs, d, Math.min(1, this.acu / DT)); this.app.audio.onEvents(evs, S); this.app.hud.cuadro(S, evs, dt);
+    const d = this.pausada ? 0 : dt * (this.escalaT < 1 ? Math.max(.35, this.escalaT) : 1); const B = S.boss, A = this.actua, ant = A && B && [B.act, B.actT, B.actDur]; if (ant) { A.t += dt; const [n, t0, u] = A.t < 1.6 ? ['entra', 0, 1.6] : A.t < 3.4 ? ['burla', 1.6, 1.8] : ['camina', 3.4, 9]; B.act = n; B.actT = A.t - t0; B.actDur = u; }
+    mundo.dibuja(S, evs, d, Math.min(1, this.acu / DT)); if (ant) [B.act, B.actT, B.actDur] = ant; if (mundo.jefeV) mundo.jefeV.o.root.visible = !this.sinJefe; this.app.audio.onEvents(evs, S); this.app.hud.cuadro(S, evs, dt);
     if (S.phase === 'matchEnd' && !this.fin && this.tipo !== 'cliente') { this.fin = true; this.espera = this.o.esperaFin ?? .5; } if (this.fin && this.espera >= 0) { this.espera -= dt; if (this.espera < 0) this._termina(); }
   }
 

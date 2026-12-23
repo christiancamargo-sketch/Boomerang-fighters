@@ -9,7 +9,7 @@ import { brillo, resplandor, estampaHaz, gorrasJuntas, playerasJuntas } from './
 import cab from '../../recursos/modelos/arena_popup.json';
 import bin from '../../recursos/modelos/arena_popup.bin';
 
-const P = openPack(cab, bin), MURO = '#1f1f24', PANEL = '#2a2a31', CARBON = '#131316', CONCRETO = '#b4b4ba', CROMO = '#dfe3ea';
+const P = openPack(cab, bin), MURO = '#1f1f24', CARBON = '#131316', CONCRETO = '#b4b4ba', CROMO = '#dfe3ea';
 const Z = -8.0, ALTO = 3.25, NICHO = 3.45; // cara del muro del fondo, alto y medio ancho del mostrador
 const precio = (o) => (o?.real ? `$${o.real.precio}` : 'PRONTO');
 
@@ -37,7 +37,7 @@ export default {
         c.strokeStyle = '#1b1b20'; c.lineWidth = .13; c.beginPath(); c.arc(0, 0, 2.55, 0, 7); c.stroke(); c.strokeStyle = NEON; c.lineWidth = .06; c.beginPath(); c.arc(0, 0, 2.36, 0, 7); c.stroke();
         const T = 'POP-UP STORE  ✦  HECHO EN MÉXICO  ✦  DISEÑADO POR ARTISTAS  ✦  '; c.fillStyle = 'rgba(24,24,30,.80)'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < T.length; i++) { c.save(); c.rotate((i + .5) / T.length * Math.PI * 2 - 1.35); c.translate(0, -2.92); c.scale(.01, .01); c.font = `800 34px ${TIT}`; c.fillText(T[i], 0, 0); c.restore(); }
         // la fila del drop
-        c.save(); c.globalAlpha = .82; texto(c, 'LA FILA DEL DROP EMPIEZA AQUÍ', -3.6, 6.72, .50, '#1b1b20', { al: 'left' }); c.restore(); for (let i = 0; i < 4; i++) { const x = 3.05 + i * .42; c.fillStyle = i < 3 ? 'rgba(27,27,32,.82)' : NEON; c.beginPath(); c.moveTo(x, 6.50); c.lineTo(x + .20, 6.70); c.lineTo(x, 6.90); c.lineTo(x + .16, 6.90); c.lineTo(x + .36, 6.70); c.lineTo(x + .16, 6.50); c.fill(); }
+        c.save(); c.globalAlpha = .58; texto(c, 'LA FILA DEL DROP EMPIEZA AQUÍ', -3.6, 6.72, .50, '#1b1b20', { al: 'left' }); c.restore(); for (let i = 0; i < 4; i++) { const x = 3.05 + i * .42; c.fillStyle = i < 3 ? 'rgba(27,27,32,.58)' : NEON; c.beginPath(); c.moveTo(x, 6.50); c.lineTo(x + .20, 6.70); c.lineTo(x, 6.90); c.lineTo(x + .16, 6.90); c.lineTo(x + .36, 6.70); c.lineTo(x + .16, 6.50); c.fill(); }
         // aerosol de la inauguración
         for (const [x, y, s, col] of [[-8.3, -1.0, 1.15, '204,255,0'], [8.6, 1.5, 1.0, '204,17,17']]) { const g = c.createRadialGradient(x, y, 0, x, y, s); g.addColorStop(0, `rgba(${col},.42)`); g.addColorStop(.6, `rgba(${col},.20)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - s, y - s, s * 2, s * 2); for (let i = 0; i < 46; i++) { const a = z() * 6.28, d = s * (.6 + z() * .9), e = .012 + z() * .03; c.fillStyle = `rgba(${col},.5)`; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, e, 0, 7); c.fill(); } }
         logo(c, 'rgba(24,24,30,.62)', -8.3, -1.0, 1.75, -.10); logo(c, 'rgba(246,244,238,.80)', 8.6, 1.5, 1.6, .08); sticker(c, 'redondo', -2.9, -6.0, .62, -.2); sticker(c, 'rayo', 10.4, 3.6, .55, .25, NEON); sticker(c, 'corona', -11.0, 1.9, .55, -.2, '#ffd34d');
@@ -58,14 +58,14 @@ export default {
     paredGorras(t, q, -7.85); mostrador(t);
     // playeras de artista al frente del muro derecho
     const colg = []; { const xs = [4.42, 5.72, 7.02, 8.32], ids = [['cabra', 0], ['cafeina', 0], ['mandala', 1], ['spooky', 1]]; t.caja(5.5, 2.36, .06, { pos: [6.37, .34, Z + .07], color: CONCRETO, mat: 'mate', r: .02 }); t.pinta(5.4, 2.28, (c, w, h) => { c.fillStyle = '#b4b4ba'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { const X = 27 + 48 + i * 130, g = c.createRadialGradient(X, 40, 8, X, 90, 130); g.addColorStop(0, '#fffaf0'); g.addColorStop(.5, 'rgba(236,232,226,.65)'); g.addColorStop(1, 'rgba(180,180,186,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); } }, { pos: [6.37, 1.52, Z + .104], px: 50, rough: .9 }); t.tubo([[3.78, 2.44, Z + .34], [8.96, 2.44, Z + .34]], .026, { color: '#17171b', suave: false, seg: 8 }); for (const x of [3.86, 6.37, 8.88]) t.tubo([[x, 2.44, Z + .34], [x, 2.44, Z + .08]], .022, { color: CROMO, mat: 'metal', suave: false, seg: 6 });
-      ids.forEach(([id, lado], i) => { const x = xs[i], p = PLAYERA[id]; colg.push({ id, lado, pos: [x, 2.22, Z + .36], rot: [-.06, 0, 0], esc: 1.20 }); gancho(t, x, 2.22, Z + .34, 1.2); etiqueta(t, x, .60, Z + .12, id === 'cafeina' ? 'La Cafeína' : p.nombre, p.real?.artista || 'INKCAP', precio(p)); brillo(t, x, 1.9, Z + .16, .95, '#fff3da', .34, { rot: [0, 0, 0] }); }); }
-    probador(t, 10.75, r);
+      ids.forEach(([id, lado], i) => { const x = xs[i], p = PLAYERA[id]; colg.push({ id, lado, pos: [x, 2.22, Z + .36], rot: [-.06, 0, 0], esc: 1.20 }); gancho(t, x, 2.22, Z + .34, 1.2); etiqueta(t, x, .60, Z + .12, id === 'cafeina' ? 'La Cafeína' : p.nombre, p.real?.artista || 'INKCAP', precio(p)); }); }
+    probador(t, 10.75);
     // ── Rieles de luz ──
     for (const s of [-1, 1]) t.caja(an - .2, .06, .08, { pos: [s * cx, ALTO - .16, Z + .86], color: '#0e0e11', r: .015 }); const hz = estampaHaz(t);
-    for (const x of [-11.2, -9.3, -7.4, -5.5, 4.42, 5.72, 7.02, 8.32, 10.75]) { t.cil(.075, .09, .24, { pos: [x, ALTO - .36, Z + .82], rot: [-.55, 0, 0], color: '#0e0e11', seg: 14, r: .02 }); t.cil(.062, .062, .02, { pos: [x, ALTO - .375, Z + .81], rot: [-.55, 0, 0], color: '#fff4dc', mat: 'luz', fuerza: 2.6, seg: 12, r: .004 }); resplandor(t, hz, [[x - .10, ALTO - .30, Z + .80], [x + .10, ALTO - .30, Z + .80], [x + .85, .75, Z + .30], [x - .85, .75, Z + .30]], '#fff0d2', .30); }
+    for (const x of [-11.0, -9.0, -7.0, -5.0, 4.42, 5.72, 7.02, 8.32, 10.75]) { t.cil(.075, .09, .24, { pos: [x, ALTO - .36, Z + .82], rot: [-.55, 0, 0], color: '#0e0e11', seg: 14, r: .02 }); t.cil(.062, .062, .02, { pos: [x, ALTO - .375, Z + .81], rot: [-.55, 0, 0], color: '#fff4dc', mat: 'luz', fuerza: 2.6, seg: 12, r: .004 }); resplandor(t, hz, [[x - .10, ALTO - .30, Z + .80], [x + .10, ALTO - .30, Z + .80], [x + .85, .35, Z + .80], [x - .85, .35, Z + .80]], '#fff0d2', x < 0 ? .20 : .13); }
 
     // ── Costados ──
-    ladoIzquierdo(t, -W - .30, r); ladoDerecho(t, W + .30, r);
+    ladoIzquierdo(t, -W - .30); ladoDerecho(t, W + .30);
     // ── Frente: umbral bajo, tapete y postes de la fila ──
     t.caja(26.4, .16, .34, { pos: [0, 0, D + .34], color: CARBON, r: .04 }); t.caja(26.4, .03, .06, { pos: [0, .155, D + .34], color: NEON, mat: 'luz', fuerza: 1.5, r: .01 }); t.caja(60, .3, 12, { pos: [0, -.46, D + 6.5], color: '#55565e', mat: 'mate', r: .02, ao: 0 });
     t.pinta(8.6, 1.0, (c, w, h) => { c.fillStyle = '#17171b'; c.beginPath(); c.roundRect(0, 0, w, h, 6); c.fill(); c.strokeStyle = NEON; c.lineWidth = 4; c.strokeRect(12, 12, w - 24, h - 24); logo(c, NEON, w * .5, h * .5, w * .235); texto(c, 'PÁSELE', w * .17, h * .55, 50, PAPEL); texto(c, 'PÁSELE', w * .83, h * .55, 50, PAPEL); }, { pos: [0, -.15, D + 1.13], piso: true, px: 80, rough: .95 });
@@ -89,20 +89,20 @@ export default {
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.RepeatWrapping; tx.anisotropy = 4; const LA = 5.24; tx.repeat.set(.42, 1); const matL = new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(1.5, 1.5, 1.5) }), led = new THREE.Mesh(new THREE.PlaneGeometry(LA, .40), matL); led.position.set(0, .50, Z + .16 + .352); led.name = 'marquesina'; t.raiz.add(led); t.desecha.push(tx, matL, led.geometry); t.caja(LA + .08, .50, .05, { pos: [0, .25, Z + .16 + .325], color: '#0c0c0f', r: .02 });
 
     // ── Lo que se mueve: neón que parpadea, pies en el probador y seguidor del drop ──
-    const neon = t.grupo('neon', (g) => { letrero(g, { pos: [0, 0, 0], esc: [4.9, 4.2, 2.4], color: NEON, luz: true, fuerza: 2.3 }); g.tubo([[-2.45, -.80, .02], [2.45, -.80, .02]], .035, { color: '#ffffff', mat: 'luz', fuerza: 2.3, suave: false, seg: 6 }); }, { pos: [0, 2.30, Z - .62], rot: [-.12, 0, 0] });
-    const pies = t.grupo('pies', (g) => { for (const n of ['cuerpo/tenis', 'cuerpo/suela', 'cuerpo/puntera']) g.modelo(PACK_LOD, n, { color: n === 'cuerpo/tenis' ? ROJO : '#ffffff', esc: 1.0, sinSombra: true }); }, { pos: [10.62, .06, Z - .12], rot: [0, .15, 0] });
-    const seguidor = t.grupo('seguidor', (g) => { g.halo(0, .05, 0, 2.6, '#e6ff80', { piso: true, fuerza: .85 }); const e = estampaHaz(g); if (e) g._mete({ P: [-.35, 9, -8.2, .35, 9, -8.2, 1.35, .05, .1, -1.35, .05, .1], N: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], I: [0, 2, 1, 0, 3, 2] }, { color: '#dfff70', mat: 'halo:.85', ao: 0 }, [e.u0, e.v0, e.u1, e.v0, e.u1, e.v1, e.u0, e.v1]); }); seguidor.visible = false;
-    const lados = []; neon.traverse((m) => m.isMesh && lados.push(m)); const mats = lados.map((m) => (m.material = m.material.clone(), m.material.onBeforeCompile = () => { }, m.material)); void mats;
-    let av = 0, fl = 0, corre = 0;
+    const neon = t.grupo('neon', (g) => { letrero(g, { pos: [0, 0, 0], esc: [4.9, 4.2, 2.4], color: NEON, luz: true, fuerza: 1.7 }); g.tubo([[-2.45, -.76, .02], [2.45, -.76, .02]], .035, { color: '#ffffff', mat: 'luz', fuerza: 1.7, suave: false, seg: 6 }); }, { pos: [0, 2.06, Z - .60], rot: [-.12, 0, 0] });
+    const pies = t.grupo('pies', (g) => { for (const n of ['cuerpo/tenis', 'cuerpo/suela', 'cuerpo/puntera']) g.modelo(PACK_LOD, n, { color: n === 'cuerpo/tenis' ? ROJO : '#ffffff', esc: 1.0, sinSombra: true }); }, { pos: [10.62, .06, Z + .26], rot: [0, .15, 0] });
+    const seguidor = t.grupo('seguidor', (g) => { g.halo(0, .05, 0, 2.6, '#e6ff80', { piso: true, fuerza: .85 }); const e = estampaHaz(g); if (e) g._mete({ P: [-.40, 9, -.5, .40, 9, -.5, 1.30, .05, 1.1, -1.30, .05, 1.1], N: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], I: [0, 2, 1, 0, 3, 2] }, { color: '#dfff70', mat: 'halo:.85', ao: 0 }, [e.u0, e.v0, e.u1, e.v0, e.u1, e.v1, e.u0, e.v1]); }); seguidor.visible = false;
+    let matN = null, tic = 5;
+    let av = 0, fl = 0, corre = 0; const base = 1.7;
     return {
       update(dt, tt, S) {
         const d = S.drop; av += ((d ? 1 : 0) - av) * Math.min(1, dt * 7); fl = Math.max(0, fl - dt * 1.4); corre += dt * (.030 + av * .10); tx.offset.x = corre % 1; const par = d ? .75 + .75 * (Math.sin(tt * 18) > 0 ? 1 : 0) : 1, k = 1.45 * par + fl * 1.6; matL.color.setRGB(k, k, k);
         if (d) { seguidor.visible = true; seguidor.position.set(d.x, 0, d.z); } else if (av < .04) seguidor.visible = false; seguidor.scale.setScalar(.65 + av * .35);
-        pies.position.y = .06 + Math.max(0, Math.sin(tt * 5.2)) * (Math.sin(tt * .8) > .55 ? .05 : 0); pies.rotation.y = .15 + Math.sin(tt * .9) * .22;
+        if (!matN) neon.traverse((m) => { if (m.isMesh) matN = m.material; }); tic -= dt; if (tic < -.38) tic = 5 + r() * 8; const n = base * (tic < 0 && Math.sin(tt * 55) > .1 ? .35 : 1) * (1 + fl * .5); matN?.color.setRGB(n, n, n); // el neón titubea de vez en cuando
+        pies.position.y = .02 + Math.max(0, Math.sin(tt * 5.2)) * (Math.sin(tt * .8) > .55 ? .05 : 0); pies.rotation.y = .15 + Math.sin(tt * .9) * .22;
       },
       evento(e) { if (e.e === 'dropLand') { fl = 1; mundo && (mundo.crom = Math.max(mundo.crom || 0, .25)); } },
       ronda() { av = fl = 0; seguidor.visible = false; },
-      dispose() { t.jefe._haz = null; },
     };
   },
 };
@@ -114,16 +114,16 @@ function etiqueta(t, x, y, z, a, b, c0) { t.caja(1.02, .30, .03, { pos: [x, y - 
 /** Pared de gorras: las seis snapbacks de la tienda arriba y seis diseños abajo. */
 function paredGorras(t, q, cx) {
   const an = 7.9, L = []; t.caja(an, 2.44, .08, { pos: [cx, .40, Z + .08], color: CONCRETO, mat: 'mate', r: .02 }); t.pinta(an - .1, 2.34, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#d2d2d6'); g.addColorStop(.48, '#a4a4ab'); g.addColorStop(.5, '#cfcfd3'); g.addColorStop(1, '#96969d'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(30,30,40,.20)'; for (let y = 8; y < h; y += 13) for (let x = 7; x < w; x += 13) { c.beginPath(); c.arc(x, y, 1.7, 0, 7); c.fill(); } }, { pos: [cx, 1.62, Z + .125], px: 78, rough: .9 });
-  const filas = [['inkcap-negra', 'inkcap-roja', 'inkcap-azul-rey', 'inkcap-azul-marino', 'inkcap-gris', 'inkcap-jaspe'], ['neon', 'sarape', 'chorreada', 'cuernitos', 'estrellas', 'flamas']];
+  const filas = [['inkcap-negra', 'inkcap-roja', 'inkcap-azul-rey', 'inkcap-azul-marino', 'inkcap-gris', 'inkcap-jaspe'], ['neon', 'sarape', 'chorreada', 'camuflaje', 'estrellas', 'flamas']];
   filas.forEach((f, j) => { const y = j ? .62 : 1.78; t.caja(an - .2, .06, .62, { pos: [cx, y - .10, Z + .42], color: CARBON, r: .015 }); t.caja(an - .2, .028, .028, { pos: [cx, y - .085, Z + .735], color: NEON, mat: 'luz', fuerza: 1.5, r: .006 }); t.caja(an - .3, .02, .05, { pos: [cx, y + 1.0, Z + .20], color: '#fff6e0', mat: 'luz', fuerza: 1.5, r: .005 }); brillo(t, cx, y + .55, Z + .15, 1.0, '#fff2d8', .22, { rot: [0, 0, 0], esc: [4.4, .8] });
-    f.forEach((id, i) => { const x = cx - 3.18 + i * 1.272; t.cil(.24, .20, .16, { pos: [x, y - .04, Z + .30], color: '#2c2c33', seg: 18, r: .02 }); L.push({ id, pos: [x, y + .15, Z + .22], rot: [.10, (i % 2 ? -.16 : .16), 0], esc: .98 }); const g = GORRA[id]; t.pinta(.46, .15, (c, w, h) => { c.fillStyle = j ? '#17171b' : NEON; c.beginPath(); c.roundRect(0, 0, w, h, 2); c.fill(); texto(c, j ? 'EDICIÓN JUEGO' : precio(g), w / 2, h / 2 + .8, j ? 7.5 : 13, j ? NEON : NEGRO, { max: w * .9 }); }, { pos: [x, y - .07, Z + .742], px: 210 }); }); });
+    f.forEach((id, i) => { const x = cx - 3.18 + i * 1.272; t.cil(.24, .20, .16, { pos: [x, y - .04, Z + .30], color: '#2c2c33', seg: 18, r: .02 }); L.push({ id, pos: [x, y + .15, Z + .22], rot: [.10, (i % 2 ? -.16 : .16), 0], esc: .98 }); const g = GORRA[id]; t.pinta(.46, .15, (c, w, h) => { c.fillStyle = j ? '#17171b' : NEON; c.beginPath(); c.roundRect(0, 0, w, h, 2); c.fill(); texto(c, j ? 'EDICIÓN JUEGO' : precio(g), w / 2, h / 2 + .8, j ? 7.5 : 13, j ? NEON : NEGRO, { max: w * .9 }); }, { pos: [x, y - .19, Z + .748], px: 210 }); }); });
   gorrasJuntas(t, L, { q, sombra: true, lod: 1, W: q?.id === 'baja' ? 384 : 640 });
 }
 
 /** Mostrador con caja, bolsas y cajas del drop detrás. */
 function mostrador(t) {
-  t.caja(NICHO * 2, ALTO, .3, { pos: [0, 0, Z - 1.05], color: '#18181c', mat: 'mate', r: .02 }); t.pinta(NICHO * 2 - .2, ALTO - .3, (c, w, h) => { const g = c.createRadialGradient(w / 2, h * .45, 20, w / 2, h * .45, w * .55); g.addColorStop(0, '#4d5a1c'); g.addColorStop(.6, '#25291a'); g.addColorStop(1, '#17171b'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < w; x += 57) c.fillRect(x, 0, 2, h); for (let y = 30; y < h; y += 74) c.fillRect(0, y, w, 2); pegotes(c, w, h, 0); }, { pos: [0, .3 + (ALTO - .3) / 2, Z - .89], px: 46 });
-  brillo(t, 0, 2.2, Z - .8, 2.6, NEON, .30, { rot: [0, 0, 0], esc: [1.35, .72] }); brillo(t, 0, .05, Z + 1.4, 3.0, NEON, .20, { piso: true, esc: [1.2, .55] });
+  t.caja(NICHO * 2, ALTO, .3, { pos: [0, 0, Z - 1.05], color: '#18181c', mat: 'mate', r: .02 }); t.pinta(NICHO * 2 - .2, ALTO - .3, (c, w, h) => { const g = c.createRadialGradient(w / 2, h * .45, 20, w / 2, h * .45, w * .55); g.addColorStop(0, '#4d5a1c'); g.addColorStop(.6, '#25291a'); g.addColorStop(1, '#17171b'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.35)'; for (let x = 0; x < w; x += 57) c.fillRect(x, 0, 2, h); for (let y = 30; y < h; y += 74) c.fillRect(0, y, w, 2); }, { pos: [0, .3 + (ALTO - .3) / 2, Z - .89], px: 46 });
+  brillo(t, 0, 2.0, Z - .8, 2.5, NEON, .30, { rot: [0, 0, 0], esc: [1.35, .72] }); brillo(t, 0, .05, Z + 1.4, 3.0, NEON, .20, { piso: true, esc: [1.2, .55] });
   // barra
   const z = Z + .16, an = 5.3; t.caja(an, .86, .62, { pos: [0, 0, z], color: CARBON, r: .03 }); for (let i = 0; i < 27; i++) t.caja(.10, .72, .04, { pos: [-an / 2 + .10 + i * .196, .08, z + .32], color: '#2c2c33', mat: 'mate', r: .012, sinSombra: true, ao: .4 }); t.caja(an + .16, .09, .78, { pos: [0, .86, z], color: '#c9c9ce', mat: 'mate', r: .025 }); t.caja(an, .03, .03, { pos: [0, .825, z + .36], color: NEON, mat: 'luz', fuerza: 1.5, r: .008 });
   // caja registradora: pantalla, teclado y terminal
@@ -136,10 +136,10 @@ function mostrador(t) {
 function cajaDrop(t, x, y, z, e, g) { for (const n of ['drop/caja', 'drop/tapa', 'drop/cinta']) t.modelo(PACK_OBJ, n, { pos: [x, y - .02 * e, z], rot: [0, g, 0], esc: e }); t._cD ??= t.dibujo(.56, .22, (c, w, h) => logo(c, PAPEL, w / 2, h / 2, w * .96), { px: 150 }); t.estampa(t._cD, { pos: [x + Math.sin(g) * .432 * e, y + .32 * e, z + Math.cos(g) * .432 * e], rot: [0, g, 0], w: .60 * e, h: .235 * e }); }
 
 /** Probador con cortina y espejo. */
-function probador(t, x, r) {
+function probador(t, x) {
   const an = 2.0; t.caja(an + .5, 2.86, .10, { pos: [x, 0, Z - .02], color: '#0f0f12', r: .02 }); t.pinta(an, 2.6, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fff0cf'); g.addColorStop(.35, '#b98f6c'); g.addColorStop(1, '#4a3a3c'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, { pos: [x, 1.32, Z + .034], px: 34 }); for (const s of [-1, 1]) t.caja(.16, 2.72, .66, { pos: [x + s * (an / 2 + .06), 0, Z + .30], color: CONCRETO, mat: 'mate', r: .03 }); t.caja(an + .30, .34, .66, { pos: [x, 2.42, Z + .30], color: CARBON, r: .03 });
   t.pinta(1.8, .28, (c, w, h) => texto(c, 'PROBADOR', w / 2, h / 2 + 1, 27, PAPEL, { max: w * .9 }), { pos: [x, 2.59, Z + .645], luz: true, fuerza: 1.5, px: 110 }); t.tubo([[x - an / 2, 2.38, Z + .42], [x + an / 2, 2.38, Z + .42]], .025, { color: CROMO, mat: 'metal', suave: false, seg: 8 });
-  t.modelo(P, 'cortina', { pos: [x - .13, .38, Z + .42], esc: [1.10, .86, 1.1], color: '#d5202c' }); for (let i = 0; i < 8; i++) t.torno([[.030, -.008], [.042, 0], [.030, .008]], { pos: [x - .86 + i * .21, 2.37, Z + .42], rot: [0, 0, Math.PI / 2], color: CROMO, mat: 'metal', seg: 10 }); void r;
+  t.modelo(P, 'cortina', { pos: [x - .13, .38, Z + .42], esc: [1.10, .86, 1.1], color: '#d5202c' }); for (let i = 0; i < 8; i++) t.torno([[.030, -.008], [.042, 0], [.030, .008]], { pos: [x - .86 + i * .21, 2.37, Z + .42], rot: [0, 0, Math.PI / 2], color: CROMO, mat: 'metal', seg: 10 });
 }
 
 /** Lado izquierdo: cubos con playeras dobladas, espejo y mural. */
@@ -162,21 +162,20 @@ function ladoDerecho(t, x) {
 /** Mesa de mercancía: tazas, gafetes y playeras dobladas. */
 function mesa(t, o) {
   const { x, z, w, d } = o, H = .70; t.caja(w, .07, d, { pos: [x, 0, z], color: CARBON, r: .02 }); t.caja(w - .34, H - .14, d - .30, { pos: [x, .06, z], color: '#24242a', r: .03 }); t.caja(w, .09, d, { pos: [x, H - .09, z], color: '#d7b98e', mat: 'mate', r: .03 }); t.caja(w - .32, .03, .03, { pos: [x, H - .13, z + d / 2 - .15], color: NEON, mat: 'luz', fuerza: 1.5, r: .008 });
-  t.pinta(1.6, .34, (c, a, h) => { logo(c, NEON, a * .28, h * .52, a * .46); texto(c, 'LLÉVELO', a * .98, h * .34, 17, PAPEL, { al: 'right' }); texto(c, 'TAZAS · GAFETES · PLAYERAS', a * .98, h * .72, 8.5, PAPEL, { al: 'right', peso: 700, it: false }); }, { pos: [x, .34, z + d / 2 - .146], px: 160 });
+  t.pinta(1.6, .34, (c, a, h) => { logo(c, NEON, a * .22, h * .52, a * .40); texto(c, 'LLÉVELO', a * .98, h * .34, 17, PAPEL, { al: 'right' }); texto(c, 'TAZAS · GAFETES · PLAYERAS', a * .98, h * .72, 8.5, PAPEL, { al: 'right', peso: 700, it: false }); }, { pos: [x, .34, z + d / 2 - .146], px: 160 });
   // tazas INK y CAP
-  const e = .52; for (const [dx, dz, g, col, tin, s] of [[-.80, .24, .25, '#17171a', NEON, 'INK'], [-.36, .30, -.20, '#f6f4ee', '#cc1111', 'CAP'], [-.78, -.26, .1, '#f6f4ee', NEGRO, 'INK'], [-.36, -.22, .3, NEON, NEGRO, 'CAP']]) { t.modelo(PACK_OBJ, 'taza', { pos: [x + dx, H, z + dz], rot: [0, g, 0], esc: e, color: col, rough: .25, sinSombra: false }); t.pinta(.24, .15, (c, a, h) => texto(c, s, a / 2, h / 2 + 1, 17, tin, { max: a * .95 }), { pos: [x + dx + Math.sin(g) * .176, H + .175, z + dz + Math.cos(g) * .176], rot: [0, g, 0], px: 230 }); }
+  const e = .52; for (const [dx, dz, g, col, tin, s] of [[-.80, .24, .25, '#17171a', NEON, 'INK'], [-.36, .30, -.20, '#f6f4ee', '#cc1111', 'CAP'], [-.78, -.26, .1, '#f6f4ee', NEGRO, ''], [-.36, -.22, .3, NEON, NEGRO, '']]) { t.modelo(PACK_OBJ, 'taza', { pos: [x + dx, H, z + dz], rot: [0, g, 0], esc: e, color: col, rough: .25, sinSombra: false }); if (s) t.pinta(.24, .15, (c, a, h) => texto(c, s, a / 2, h / 2 + 1, 17, tin, { max: a * .95 }), { pos: [x + dx + Math.sin(g) * .176, H + .175, z + dz + Math.cos(g) * .176], rot: [0, g, 0], px: 230 }); }
   // pilas dobladas
   for (const [dx, dz, g, cs] of [[.22, -.20, .06, ['#17171a', '#5a555b', '#c07ec4']], [.82, -.18, -.05, ['#f3f1ea', '#c4122c', '#17171a', '#f3f1ea']]]) { cs.forEach((c, i) => (i === cs.length - 1 ? t.modelo(P, 'doblada', { pos: [x + dx, H + i * .066, z + dz], rot: [0, g, 0], esc: [.96, .8, .94], color: c }) : t.caja(.50, .062, .56, { pos: [x + dx, H + i * .066, z + dz], rot: [0, g, 0], color: c, r: .028, ao: 0 }))); t.pinta(.30, .12, (c, a, h) => logo(c, cs.at(-1) === '#f3f1ea' ? NEGRO : '#ffffff', a / 2, h / 2, a * .95), { pos: [x + dx, H + (cs.length - 1) * .066 + .082, z + dz + .02], rot: [0, 0, 0], piso: true, px: 220 }); }
   // gafetes
-  for (const [dx, col, g] of [[.26, NEON, .3], [.60, ROJO, -.2], [.93, '#1f3fae', .15]]) { const a = x + dx, b = z + .36; t.tubo([[a - .03, H + .012, b + .02], [a - .13, H + .014, b - .06], [a - .02, H + .016, b - .17], [a + .12, H + .014, b - .08], [a + .03, H + .012, b + .02]], .013, { color: col, seg: 5 }); t.caja(.15, .014, .20, { pos: [a, H + .002, b + .10], rot: [0, g, 0], color: PAPEL, r: .004, ao: 0 }); t.caja(.15, .004, .05, { pos: [a, H + .016, b + .04], rot: [0, g, 0], color: col, r: .001, ao: 0 }); }
+  for (const [dx, col, g] of [[.26, NEON, .3], [.60, ROJO, -.2], [.93, '#1f3fae', .15]]) { const a = x + dx, b = z + .36; t.tubo([[a - .03, H + .012, b + .02], [a - .13, H + .014, b - .06], [a - .02, H + .016, b - .17], [a + .12, H + .014, b - .08], [a + .03, H + .012, b + .02]], .013, { color: col, seg: 5 }); t.caja(.15, .014, .20, { pos: [a, H + .002, b + .10], rot: [0, g, 0], color: PAPEL, r: .004, ao: 0 }); t.caja(.15, .004, .05, { pos: [a, H + .016, b + .04], rot: [0, g, 0], color: col, r: .001, ao: 0 }); t.pinta(.12, .06, (c, w, h) => logo(c, NEGRO, w / 2, h / 2, w * .98), { pos: [a + Math.sin(g) * .035, H + .0185, b + .135], rot: [0, g, 0], piso: true, px: 260 }); }
 }
 
 /** Escalera al sótano: baja hacia la cámara, con leds en cada nariz. */
 function escalera(t, v) {
   const a = v.w / 2, b = v.d / 2, o = { mat: 'mate', ao: 0, sinSombra: true }, H = 3.2; for (const s of [-1, 1]) t.caja(.3, H, v.d + .3, { ...o, pos: [v.x + s * (a + .15), -H - .01, v.z], color: '#2f2f37', color2: '#4a4a54', r: .01 }); t.caja(v.w + .6, H, .3, { ...o, pos: [v.x, -H - .01, v.z - b - .15], color: '#3a3a43', r: .01 }); t.caja(v.w + .6, H, .3, { ...o, pos: [v.x, -H - .01, v.z + b + .15], color: '#1c1c21', r: .01 });
-  for (let k = 0; k < 7; k++) { const z = v.z - b + .16 + k * .32, y = -.26 * (k + 1), c = Math.max(.12, 1 - k * .15); const g = (n) => `#${new THREE.Color(n).multiplyScalar(c).getHexString()}`; t.caja(v.w, .26, .34, { ...o, pos: [v.x, y, z], color: g('#c4c4ca'), r: .012 }); t.caja(v.w - .04, .035, .035, { ...o, pos: [v.x, y + .235, z + .158], color: g(NEON), mat: 'luz', fuerza: 1.5, r: .006 }); t.caja(v.w, 1, .3, { ...o, pos: [v.x, y - 1, z], color: g('#8a8a92'), r: .01 }); }
-  t.pinta(1.2, .20, (c, w, h) => { c.fillStyle = NEON; c.beginPath(); c.roundRect(0, 0, w, h, 3); c.fill(); texto(c, 'SÓTANO  ↓', w / 2, h / 2 + 1, 17, NEGRO, { max: w * .9 }); }, { pos: [v.x, -.075, v.z - b + .20], piso: true, h: .20, px: 170 }); brillo(t, v.x, -1.3, v.z + .3, 1.2, '#b9ff3a', .30, { piso: true, esc: [.7, .9] });
+  for (let k = 0; k < 7; k++) { const z = v.z - b + .16 + k * .32, y = -.26 * (k + 1) - .10, c = Math.max(.06, 1 - k * .23); const g = (n) => `#${new THREE.Color(n).multiplyScalar(c).getHexString()}`; t.caja(v.w, .26, .34, { ...o, pos: [v.x, y, z], color: g('#8b8b95'), r: .012 }); t.caja(v.w - .04, .035, .035, { ...o, pos: [v.x, y + .235, z + .158], color: g(NEON), mat: 'luz', fuerza: 1.5, r: .006 }); t.caja(v.w, 1, .3, { ...o, pos: [v.x, y - 1, z], color: g('#5c5c66'), r: .01 }); }
+  t.pinta(1.3, .24, (c, w, h) => { texto(c, 'SÓTANO', w / 2, h / 2 + 1, 25, '#17171b', { max: w * .9 }); }, { pos: [v.x, -.094, v.z - b + .15], piso: true, px: 170 }); brillo(t, v.x, -1.3, v.z + .3, 1.2, '#b9ff3a', .30, { piso: true, esc: [.7, .9] });
   // canto metálico con luz
   const g = .07; for (const s of [-1, 1]) { t.caja(v.w + g * 2, .06, g, { pos: [v.x, 0, v.z + s * (b + g / 2)], color: '#101013', r: .015 }); t.caja(g, .06, v.d, { pos: [v.x + s * (a + g / 2), 0, v.z], color: '#101013', r: .015 }); t.caja(.022, .022, v.d, { pos: [v.x + s * (a + .012), .05, v.z], color: NEON, mat: 'luz', fuerza: 1.5, r: .004 }); }
 }
-void PANEL;

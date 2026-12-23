@@ -32,7 +32,7 @@ export function vinilLuz() {
   m.onBeforeCompile = (s) => {
     antes(s); s.uniforms.uLuz = { value: L }; s.uniforms.uVul = V;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float luz; varying float vLuz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLuz = luz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz; uniform vec3 uLuz[5]; uniform float uVul;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ int q = int(vLuz + .5); if (q > 0) totalEmissiveRadiance += uLuz[q]; totalEmissiveRadiance += vec3(.55, 1., .0) * pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 2.) * uVul; }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz; uniform vec3 uLuz[5]; uniform float uVul;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ int q = int(vLuz + .5); if (q > 0) totalEmissiveRadiance += uLuz[q]; totalEmissiveRadiance += vec3(.55, 1., .0) * pow(1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.), 3.) * uVul; }');
   };
   m.customProgramCacheKey = () => 'vinilLuz'; return m;
 }

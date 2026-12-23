@@ -68,6 +68,14 @@ const D = {
   logo_neon: [260, 112, (c, w, h) => logo(c, NEON, w / 2, h / 2, w * .96)],
   grano: [150, 150, (c, w) => { const m = w / 2; el(c, m, m, m * .86, m * .86); fill(c, NEON); c.save(); c.translate(m, m); c.rotate(.6); el(c, 0, 0, m * .40, m * .62); fill(c, NEGRO); via(c, [[0, -m * .60], [m * .30, -m * .2, -m * .30, m * .2, 0, m * .60]]); stroke(c, NEON, 9); c.restore(); }],
   et_espresso: [360, 198, (c, w, h) => { caja(c, 2, 2, w - 4, h - 4, 14, PAPEL); txt(c, 'DON ESPRESSO', w / 2, h * .22, 62, INK, { peso: 900, it: true, max: w * .9 }); c.fillStyle = ROJO; c.fillRect(20, h * .38, w - 40, 5); txt(c, 'CAFÉ SIN GANAS', w / 2, h * .53, 38, ROJO, { peso: 900 }); barras(c, 24, h * .66, w * .5, h * .24, 44); generik(c, w * .78, h * .79, 34); }],
+  // ── La Cabra Brava ──
+  arete_cabra: [100, 122, (c, w, h) => { generik(c, w / 2, h * .26, 27); barras(c, 12, h * .40, w - 24, h * .24, 8, INK, 10); txt(c, 'N.º 13', w / 2, h * .82, 32, ROJO, { peso: 900 }); }],
+  // ── La Copiadora ──
+  placa_copiadora: [380, 76, (c, w, h) => { caja(c, 1, 1, w - 2, h - 2, 12, '#3b3946'); generik(c, w * .34, h * .52, 46, '#f4efe2'); txt(c, 'COPIADORA 3000', w * .80, h * .52, 21, '#19c8e8', { peso: 900 }); }],
+  cajon_oficio: [380, 76, (c, w, h) => { caja(c, 1, 1, w - 2, h - 2, 12, PAPEL); txt(c, 'TAMAÑO OFICIO', w * .32, h * .52, 34, INK, { peso: 900, it: true }); barras(c, w * .62, 14, w * .33, h - 28, 33); }],
+  pantalla_copia: [120, 102, (c, w, h) => { caja(c, 1, 1, w - 2, h - 2, 10, '#0c3a2a'); txt(c, 'COPIAS', w / 2, h * .28, 24, '#7dffb0', { peso: 900 }); txt(c, '9999', w / 2, h * .66, 44, '#7dffb0', { peso: 900 }); }],
+  cara_papel: [150, 200, (c, w, h) => { caja(c, 0, 0, w, h, 4, '#f4f1ea'); c.fillStyle = '#9a9da6'; c.fillRect(14, 14, w - 28, h * .60); el(c, w / 2, h * .40, w * .33, h * .20); fill(c, '#d4d5da'); for (const q of [-1, 1]) { el(c, w / 2 + q * 20, h * .38, 9, 13); fill(c, '#4b4d57'); } via(c, [[w / 2 - 16, h * .50], [w / 2, h * .53, w / 2 + 16, h * .50]]); stroke(c, '#4b4d57', 5); c.fillStyle = '#6b6862'; c.fillRect(w * .17, h * .20, w * .66, 13); generik(c, w / 2, h * .82, 32); }],
+  et_copiadora: [390, 180, (c, w, h) => { caja(c, 2, 2, w - 4, h - 4, 14, PAPEL); txt(c, 'COPIA FIEL', w / 2, h * .24, 60, INK, { peso: 900, it: true }); txt(c, '(MÁS O MENOS)', w / 2, h * .50, 32, ROJO, { peso: 900 }); barras(c, 26, h * .66, w * .46, h * .24, 91); generik(c, w * .76, h * .79, 38); }],
 };
 const PI2 = Math.PI / 2, lerp2 = (a, b, t) => a + (b - a) * t;
 export const registra = (o) => Object.assign(D, o);
