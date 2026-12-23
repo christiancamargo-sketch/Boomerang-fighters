@@ -14,7 +14,7 @@ export const MODOS = {
   historia: { n: 'Historia', d: 'La Tinta Madre', corto: '', color: '#ccff00', gente: '1 a 4', puntos: null, icono: 'libro' },
 };
 export const ORDEN_MODOS = ['gorrazo', 'cascarita', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'copa', 'aguante'];
-export const COPA = [['gorrazo', 3], ['pinta', 60], ['cascarita', 2], ['dorada', 20], ['lata', 5], ['gorrazo', 5]];
+export const COPA = [['gorrazo', 3], ['pinta', 60], ['cascarita', 2], ['dorada', 20], ['lata', 5, 8], ['gorrazo', 4]]; // [modo, puntos, puntos con 6 o más]: a 5, la Lata de 8 se acababa en una ronda
 
 export const ESCENARIO = {
   callejon: { n: 'El Callejón', d: 'Coladeras abiertas y bardas para rebotar.' }, museo: { n: 'Museo INKCAP', d: 'El láser barre la sala. Avisa, pero no perdona.' }, azotea: { n: 'La Azotea', d: 'Dos techos y un hueco de tres pisos.' }, popup: { n: 'Pop-up Store', d: 'Cae la caja del drop. No te pares debajo.' }, estudio: { n: 'Estudio Inkspiral', d: 'El mandala gira y te lleva.' },

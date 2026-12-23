@@ -15,8 +15,8 @@ export const MUY_ATRAS = 0.5;
 export const CARTAS_T = {
   entra: 0.45,     // s: caen las tres; los botones todavía no cuentan
   tiempo: 5,       // s para escoger
-  estampa: 0.85,   // s: la carta elegida se estampa
-  fin: 1.9,        // s de festejo cuando sigue carta (sin cartas son 2.6)
+  estampa: 0.7,    // s: la carta elegida se estampa
+  fin: 1.5,        // s de festejo cuando sigue carta (sin cartas son 2.6)
   bot: [1.1, 1.9], // s que se hace del rogar un bot
 };
 
@@ -72,13 +72,14 @@ export class Cartas {
     if (m.rules.carta && CARTAS[m.rules.carta]) this.fija = m.rules.carta; // para pruebas y retos: siempre la misma
   }
 
-  /** ¿Sigue carta después de esta ronda? */
-  toca() { return this.on && !this.fija; }
+  /** ¿Sigue carta después de esta ronda? Con dos personas, una ronda sí y una no: las rondas son cortas y se iba más tiempo en escoger que en jugar. */
+  toca() { return this.on && !this.fija && (this.m.n > 2 || this.m.state.round % 2 === 1); }
 
   /** Empieza la ronda: la carta escogida entra en vigor (o ninguna). */
   pone() {
     const m = this.m, S = m.state;
     if (this.fija) S.carta = { quien: -1, ops: [], sel: 0, id: this.fija };
+    else if (S.phase !== 'carta') S.carta = null; // ronda sin carta: la de la anterior ya se acabó
     m.K = modsDe(S);
   }
 

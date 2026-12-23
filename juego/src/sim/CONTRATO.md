@@ -249,6 +249,7 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 | perdón de orilla | 0 | 5 ticks (2 empujado) | menos caídas «yo ni pisé» |
 | protección al reaparecer | — | 1.5 s | modos con reaparición |
 | protección de salida | 0.6 s, gastada en el 3-2-1 | 2.5 s desde el «¡ya!» (no en Lata Caliente) | con 8, en 48 % de las rondas alguien caía antes de 2 s; con protección de 2 s, 10 a 14 %. Los 2.5 alcanzan a cubrir el primer cruce: de a dos, las rondas de menos de 3 s bajan de 11 a 5 % |
+| cuenta entre rondas | 1.8 s | 1.5 s (`countdownNext`; la primera de la partida sigue en 2.1); festejo con carta 1.9 → 1.5 y estampa 0.85 → 0.7 | de cada 100 s de gorrazo de 4, 32 no se jugaban; ahora 30 (de a dos, 39 → 34 con la carta cada dos rondas) |
 | perder la protección | al atacar, pasado 0.3 s | al atacar, siempre | nadie tira y se queda protegido |
 | salida de dos personas | a 13 m o más | a 20 m o más (`lejosDeDos`), como La Reta | las rondas de dos de menos de 3 s bajan de 16 a 10 % |
 | salir de una cripta | — | 0.35 s de protección | nadie te caza en la boca |
@@ -269,11 +270,11 @@ Antes de mover un número: `node pruebas/sim/ritmo.mjs [todo|ritmo|justo|tension
 
 ## 12. Cartas locas (`cartas.js`)
 
-Con `rules.cartas` en gorrazo, equipos y lata, al acabar cada ronda (menos la última) sigue la fase `carta`: quien va hasta abajo escoge 1 de 3 y la ronda que sigue cambia para **todos**. La primera ronda va sin carta.
+Con `rules.cartas` en gorrazo, equipos y lata, al acabar cada ronda (menos la última) sigue la fase `carta`: quien va hasta abajo escoge 1 de 3 y la ronda que sigue cambia para **todos**. La primera ronda va sin carta. Con dos personas hay carta una ronda sí y una no (`Cartas.toca`): la 2, la 4, la 6…; en las otras `carta` es `null`.
 
 - **Quién:** menos puntos; si empatan, a quien menos le ha tocado, luego una persona antes que un bot, luego al azar. En equipos, alguien del equipo que va perdiendo.
 - **Cómo:** por `inputs`, como todo. `mx` a los lados cambia de carta (sostenerla repite), `fire`, `dash` o `hit` escoge; con `ax/az` se señala directo (izquierda, arriba o abajo = la de en medio, derecha): así llega el toque sobre una carta. El botón que ya venía apretado no cuenta.
-- **Tiempos** (`CARTAS_T`): 0.45 s para que caigan, 5 s para escoger, 0.85 s de estampa. Si no contesta vale la que alcanzó a señalar, o una al azar. Los bots se deciden en 1.1–1.9 s. A cambio, el festejo de la ronda baja de 2.6 a 1.9 s.
+- **Tiempos** (`CARTAS_T`): 0.45 s para que caigan, 5 s para escoger, 0.7 s de estampa. Si no contesta vale la que alcanzó a señalar, o una al azar. Los bots se deciden en 1.1–1.9 s. A cambio, el festejo de la ronda baja de 2.6 a 1.5 s.
 - **Empujoncito** (`MUY_ATRAS`, `Cartas.apoya`): si quien escogió va a media partida o más del primero (3 de 5, 2 de 3), sale además con un parche Bordado (`shield`). Escoger, solito, no ayudaba: ganaba esa ronda 0.94 veces lo que le tocaba; ahora 1.18 (con niveles mezclados, 0.60 → 0.81). En Lata Caliente no.
 - **Mazo:** con solo dos jugadores no salen `metiche` ni `turbo` (acababan la ronda en un parpadeo); en lata no salen `escudo`, `latas` ni `truena`, y `latas` tampoco sale con `powerUps` apagado.
 - `carta.id` es `null` mientras escoge; luego, la carta puesta hasta que acaba su ronda. `phaseT` = lo que falta.

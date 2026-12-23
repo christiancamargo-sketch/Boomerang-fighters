@@ -25,6 +25,14 @@ test('la primera ronda va sin carta y en la segunda escoge quien va hasta abajo'
   for (const id of S.carta.ops) assert.ok(CARTAS[id], id);
 });
 
+test('con dos personas hay carta una ronda sí y una no; con tres, en todas', () => {
+  for (const [n, espera] of [[2, [false, true, false, true, false]], [3, [false, true, true, true, true]]]) {
+    const m = lista(con({}, { n, points: 9 }), []), S = m.state, hubo = [];
+    for (let r = 1; r <= 5; r++) { hubo.push(!!(S.carta && S.carta.id)); assert.equal(m.K.id, S.carta ? S.carta.id : null); gana(m, 0); let k = 0; while ((S.round === r || S.phase !== 'play') && k++ < 1200) m.step([]); assert.equal(S.round, r + 1); m.takeEvents(); }
+    assert.deepEqual(hubo, espera, `${n} personas`);
+  }
+});
+
 test('palanca a los lados y cualquier botón: se estampa y la ronda sale con esa carta', () => {
   for (const b of ['fire', 'dash', 'hit']) {
     const m = lista(con({}, { n: 2, points: 5 }), []), S = m.state; gana(m, 0); aCarta(m); assert.equal(S.carta.quien, 1);
@@ -144,8 +152,8 @@ test('Gorra tronadora: avisa, truena donde da la vuelta, y al llamarla truena an
   ev = corre(m, 2, [inp({ ax: 1, fire: true })]); assert.equal(de(ev, 'truena').length, 1); assert.deepEqual(de(ev, 'ko').map((k) => [k.v, k.by, k.cause]), [[1, 0, 'truena']]);
 });
 
-test('la carta solo dura su ronda', () => {
-  const m = lista(con({}, { n: 2, points: 9 }), []), S = m.state; gana(m, 0); aCarta(m); S.carta.ops[1] = 'golpe'; corre(m, 40); corre(m, 2, [null, inp({ fire: true })]); assert.equal(S.carta.id, 'golpe');
+test('la carta solo dura su ronda', () => { // de a tres, que es donde hay carta en dos rondas seguidas
+  const m = lista(con({}, { n: 3, points: 9 }), []), S = m.state; S.players[2].score = 1; gana(m, 0); aCarta(m); S.carta.ops[1] = 'golpe'; corre(m, 40); corre(m, 2, [null, inp({ fire: true })]); assert.equal(S.carta.id, 'golpe');
   while (S.phase !== 'play') m.step(null); assert.ok(!S.players[0].hasCap); gana(m, 0); aCarta(m); assert.equal(S.carta.id, null); assert.equal(modsDe(S).id, null); assert.equal(m.K.id, null);
   S.carta.ops[1] = 'turbo'; corre(m, 40); corre(m, 2, [null, inp({ fire: true })]); while (S.phase !== 'play') m.step(null); assert.ok(S.players.every((p) => p.hasCap && !p.shield));
 });

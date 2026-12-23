@@ -21,9 +21,9 @@ Este documento manda. Si el código y la spec no coinciden, se corrige uno de lo
 | `pinta` | Pinta la Barda | 90 s. Tu gorra pinta el piso por donde vuela; un KO suelta un manchón grande de tu color. Se reaparece a los 2 s. Gana quien tenga más piso. | 2–8 (solos o equipos) |
 | `cascarita` | Cascarita | Futbol de la calle por equipos: un balón gigante que se mueve con el cuerpo, el golpe y a gorrazos. A 3 goles o 2 minutos; empate = gol de oro. Quien cae se levanta a los 2.5 s. | 2–8 |
 | `dorada` | La Gorra Dorada | Una gorra dorada en el centro. Quien la trae puesta suma 1 punto por segundo, pero no puede lanzar (solo golpe/empujón y dash). KO = la suelta. Gana quien llegue a 30. Se reaparece a los 2 s. | 2–8 |
-| `lata` | Lata Caliente | La lata se pega a alguien y explota; gorrazos y golpes la pasan. | 3–8 |
+| `lata` | Lata Caliente | La lata se pega a alguien y explota; gorrazos y golpes la pasan. A 8 puntos, sin importar cuánta gente: con 6 o más dura 3 o 4 rondas. | 3–8 |
 | `reta` | La Reta | 1 contra 1, el ganador se queda. | 2–8 |
-| `copa` | Copa INKCAP | Torneo: 6 pruebas que mezclan modos y arenas, con cartas locas en las que van por rondas; puntos por lugar (gana la copa quien junte más). La maneja la capa de juego: la sim solo corre cada partida. | 2–8 |
+| `copa` | Copa INKCAP | Torneo: 6 pruebas que mezclan modos y arenas, con cartas locas en las que van por rondas; puntos por lugar (gana la copa quien junte más). Metas: Gorrazo a 3, La Pinta 60 s, Cascarita a 2, Gorra Dorada 20 s, Lata Caliente a 5 (a 8 con 6 o más) y Gorrazo final a 4; con 4 personas dura unos 11 min. La maneja la capa de juego: la sim solo corre cada partida. | 2–8 |
 | `diario` | Reto del Día | Tú contra 3 bots difíciles, misma arena y regla para todos hoy. | 1 |
 | `aguante` | Aguante | Cooperativo, oleadas sin fin de Genéricos; ¿cuánto duran? | 1–4 |
 | `historia` | Historia | Campaña, 1–4 en cooperativo. | 1–4 |
@@ -33,7 +33,7 @@ Se conservan todas las reglas de v0.2/v0.3: una pega = KO, la gorra regresa, mue
 
 ### 1.1 Lo que se agregó en la segunda etapa
 
-- **Cartas locas** (`src/sim/cartas.js`, `src/datos/cartas.js`): 15 cartas. Entre rondas, quien va en último lugar escoge una de tres y la siguiente ronda cambia para todos. La primera ronda va sin carta. Encendidas de fábrica en `gorrazo` y en la Copa.
+- **Cartas locas** (`src/sim/cartas.js`, `src/datos/cartas.js`): 15 cartas. Entre rondas, quien va en último lugar escoge una de tres y la siguiente ronda cambia para todos. La primera ronda va sin carta; con 2 personas hay carta una ronda sí y una no. Entre rondas, la cuenta es de 1.5 s y el festejo con carta también. Encendidas de fábrica en `gorrazo` y en la Copa.
 - **La banqueta:** quien queda fuera camina por la orilla y avienta globos de pintura que manchan, empujan poquito y alentan; no eliminan. Medido con bots, no cambia quién gana.
 - **La burla** (`src/sim/burla.js`): 1.15 s de baile sin defensa. Terminarla con un rival a menos de 6.5 m deja el siguiente tiro a tope.
 - **La jugada** (`src/app/jugada.js`): repetición de unos 4 s del mejor golpe. Por Wi-Fi se salta por votos.

@@ -15,11 +15,12 @@ import { fileURLToPath } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import { createMatch, ARENAS, ARENA_IDS, CARTA_IDS, POWERUPS, TUNING } from '../../src/sim/index.js';
 import { GENIO } from '../../src/sim/genios.js';
+import { COPA } from '../../src/datos/textos.js';
 
 const NIV = ['facil', 'normal', 'dificil', 'experto'], CHARS = Object.keys(GENIO).filter((c) => c !== 'generico');
 const POR_RONDAS = ['gorrazo', 'equipos', 'lata', 'reta', 'diario'], TODOS = ['gorrazo', 'equipos', 'lata', 'dorada', 'pinta', 'reta', 'cascarita', 'diario'];
 /** Puntos que propone la app según cuánta gente juega. */
-const PUNTOS = { gorrazo: (n) => (n > 5 ? 3 : 5), equipos: () => 5, lata: (n) => (n > 5 ? 5 : 8), dorada: () => 30, pinta: () => 90, reta: () => 3, cascarita: () => 3, diario: () => 5 };
+const PUNTOS = { gorrazo: (n) => (n > 5 ? 3 : 5), equipos: () => 5, lata: () => 8, dorada: () => 30, pinta: () => 90, reta: () => 3, cascarita: () => 3, diario: () => 5 };
 const MINIMO = { lata: 3, cascarita: 2 };
 export const METAS = {
   ronda: { 2: [6, 16], 3: [7, 18], 4: [8, 20], 6: [8, 24], 8: [8, 26] }, // s, mediana
@@ -318,10 +319,10 @@ function pintaNovato(P) {
 }
 
 // ── Copa: las seis pruebas y los puntos de app.js ────────────
-const COPA = [['gorrazo', 3], ['pinta', 60], ['cascarita', 2], ['dorada', 20], ['lata', 5], ['gorrazo', 5]];
-function copa({ n, k, dif }) {
+export function copa({ n, k, dif, plan: pruebas = COPA }) {
   const tab = new Array(n).fill(0), az = semilla(k + 5), A = [...ARENA_IDS].sort(() => az() - 0.5), hist = []; let t = 0;
-  COPA.forEach(([modo0, puntos], q) => {
+  pruebas.forEach(([modo0, pocos, muchos], q) => {
+    const puntos = n > 5 && muchos ? muchos : pocos;
     const modo = modo0 === 'lata' && n < 3 ? 'gorrazo' : modo0, r = juega({ modo, n, arena: A[q], k: k * 7 + q, puntos: modo0 === 'lata' && n < 3 ? 3 : puntos, dif, reglas: modo === 'lata' ? { cartas: true } : {} });
     t += r.t;
     for (let i = 0; i < n; i++) if (modo === 'cascarita') tab[i] += i % 2 === r.gana ? 4 : 1; else { const l = r.orden.indexOf(i); tab[i] += ([5, 3, 2, 1][l] ?? 0) + (n > 4 ? Math.max(0, n - l - 1) * 0.5 | 0 : 0); }

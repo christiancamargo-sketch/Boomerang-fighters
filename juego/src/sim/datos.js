@@ -71,7 +71,7 @@ export const TUNING = {
     sprayR: 0.65, sprayLife: 4.5, sprayEvery: 0.07, // respaldo: grafitiWall apagado
   },
   round: {
-    intro: 1.4, countdown: 2.1, countdownNext: 1.8, end: 2.6, stageEnd: 2.4,
+    intro: 1.4, countdown: 2.1, countdownNext: 1.5, end: 2.6, stageEnd: 2.4,
     freezeKo: 5, freezeRespawn: 3, freezeFoe: 2, freezeBoss: 10,
     doubleKoTicks: 6,
     suddenAt: 20, suddenWarn: 1, suddenSpeed: 0.5, suddenWidth: 8, tieAt: 45,
