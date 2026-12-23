@@ -14,43 +14,58 @@ const lerp = (a, b, t) => a + (b - a) * t, pasa = (a, b, x) => { const t = min(1
 const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * h * k / 6; };
 
 const CUELGA = -.36, HX = .265, HY = .695;                 // giro del brazo en reposo (BRAZO − .10 en muneco.js) y su articulación
-const SX = .228, SY = .700, AX = cos(-.70), AY = sin(-.70), LARGO = .218; // manga: arranque, eje y largo
-const NX = 2.5, CZ = .005, BAJO = .352, BASTA = .392, SISA = .592, CUELLO = .131, CUELLOZ = .012;
-
-const ancho = (y) => .305 - .012 * min(1, max(0, (y - .34) / .46)) - .135 * pasa(.72, 1, y), fondo = (y) => .232 - .010 * min(1, max(0, (y - .34) / .46)) - .085 * pasa(.76, 1, y);
-const torso = (x, y, z) => { const w = ancho(y), d = fondo(y), q = (abs(x) / w) ** NX + (abs(z - CZ) / d) ** NX; return -smin(-(q ** (1 / NX) - 1) * min(w, d), -(y - .815), .10); };
-const manga = (x, y, z) => { const X = abs(x) - SX, Y = y - SY, t = min(1, max(0, (X * AX + Y * AY) / LARGO)); return hypot(X - AX * LARGO * t, Y - AY * LARGO * t, z - .004) - lerp(.094, .119, t); };
-const tela = (x, y, z) => smin(torso(x, y, z), manga(x, y, z), .055);
-const cabeza = (x, y, z) => { const a = abs(x) / .47, b = abs(y - 1.18) / .40, c = abs(z) / .43; return ((a ** NX + b ** NX + c ** NX) ** (1 / NX) - 1) * .40; };
-
-/** Un cuarto de contorno del bajo, en metros: es el ancho que ocupa media cara en el lienzo. */
-export const LADO = (() => { let s = 0, px = 0, pz = fondo(.5); for (let i = 1; i <= 400; i++) { const a = PI / 2 * (1 - i / 400), x = ancho(.5) * cos(a) ** (2 / NX), z = fondo(.5) * max(0, sin(a)) ** (2 / NX); s += hypot(x - px, z - pz); px = x; pz = z; } return s; })();
-export const ALTO = .485, TECHO = .83, CUERPO_V = .75, MANGA_V = [.77, .965], MANGA_L = .27; // la manga con su puño mide MANGA_L en el lienzo
+const NX = 2.5, CZ = .005, al = (a) => a * a * sqrt(a);      // al(a) = a ** NX, tres veces más rápido
+// Dos cortes, los de la tienda: regular (180 g) y oversize (250 g: hombro caído, manga al codo, más holgada). Y cada uno en dos versiones:
+//   puesta   → la que traen los muñecos: a su cuerpo de juguete y con el largo hasta la cadera (el pantalón empieza en .48)
+//   catalogo → la prenda sola (tienda, vestidor y ganchos), en metros reales: más larga que ancha
+// w, d: medio ancho y medio fondo · hom: cuánto cierran los hombros · bajo: orilla · sisa: donde empieza la manga
+// mx, my, ang, ml, r0, r1: arranque, caída, largo y radios de la manga · cr, cz: cuello
+const CORTES = {
+  puesta: { w: .302, d: .234, hom: .135, bajo: .282, sisa: .592, mx: .232, my: .700, ang: -.68, ml: .218, r0: .094, r1: .119, cr: .131, cz: .012 },
+  'puesta-oversize': { w: .318, d: .246, hom: .140, bajo: .262, sisa: .570, mx: .244, my: .684, ang: -.70, ml: .250, r0: .100, r1: .126, cr: .131, cz: .012 },
+  catalogo: { w: .258, d: .148, hom: .238, bajo: .122, sisa: .558, mx: .194, my: .704, ang: -.80, ml: .205, r0: .077, r1: .094, cr: .096, cz: .030, suelta: true },
+  'catalogo-oversize': { w: .290, d: .160, hom: .232, bajo: .082, sisa: .510, mx: .224, my: .672, ang: -.92, ml: .276, r0: .084, r1: .104, cr: .098, cz: .030, suelta: true },
+};
+/** El corte de una prenda del catálogo de ropa. uso: 'puesta' o 'catalogo'. */
+export const corteDe = (p, uso = 'puesta') => (p?.corte === 'oversize' ? `${uso}-oversize` : uso);
+export const TECHO = .83, CUERPO_V = .75, MANGA_V = [.77, .965], MANGA_L = .27; // la manga con su puño mide MANGA_L en el lienzo
+const listos = new Map();
+/** Volumen y medidas de un corte. lado: un cuarto de contorno (lo que ocupa media cara en el lienzo) · alto: metros de tela que caben en el lienzo. */
+export function molde(corte = 'puesta') {
+  if (listos.has(corte)) return listos.get(corte); const C = CORTES[corte], AX = cos(C.ang), AY = sin(C.ang);
+  const baja = (y) => min(1, max(0, (y - C.bajo) / (.80 - C.bajo))), ancho = (y) => C.w + .006 - .014 * baja(y) - C.hom * pasa(.72, 1, y), fondo = (y) => C.d + .004 - .012 * baja(y) - C.d * .37 * pasa(.76, 1, y);
+  const torso = (x, y, z) => { if (y !== uy) { uy = y; uw = ancho(y); ud = fondo(y); } const w = uw, d = ud, q = al(abs(x) / w) + al(abs(z - CZ) / d); return -smin(-(q ** (1 / NX) - 1) * min(w, d), -(y - .815), .10); };
+  let uy = NaN, uw = 0, ud = 0; const manga = (x, y, z) => { const X = abs(x) - C.mx, Y = y - C.my, t = min(1, max(0, (X * AX + Y * AY) / C.ml)); const a = X - AX * C.ml * t, b = Y - AY * C.ml * t, c = z - .004; return sqrt(a * a + b * b + c * c) - lerp(C.r0, C.r1, t); };
+  let lado = 0, px = 0, pz = fondo(.5); for (let i = 1; i <= 400; i++) { const a = PI / 2 * (1 - i / 400), x = ancho(.5) * cos(a) ** (2 / NX), z = fondo(.5) * max(0, sin(a)) ** (2 / NX); lado += hypot(x - px, z - pz); px = x; pz = z; }
+  const M = { ...C, AX, AY, ancho, fondo, tela: (x, y, z) => smin(torso(x, y, z), manga(x, y, z), .055), basta: C.bajo + .040, lado, alto: TECHO - C.bajo + .007 }; listos.set(corte, M); return M;
+}
+const cabeza = (x, y, z) => { const a = abs(x) / .47, b = abs(y - 1.18) / .40, c = abs(z) / .43; return ((al(a) + al(b) + al(c)) ** (1 / NX) - 1) * .40; };
 
 /** Caída: ondas del bajo, tirones de la axila y una arruga floja en la panza. Casi nada donde va el estampado. */
-function pliegues(x, y, z) {
-  const th = atan2(z, x), ax = abs(x), bajo = pasa(.62, .37, y), lib = 1 - .6 * pasa(.20, .10, ax) * pasa(.05, .12, abs(z));
+function pliegues(x, y, z, C) {
+  const th = atan2(z, x), ax = abs(x), bajo = pasa(C.bajo + .27, C.bajo + .02, y), lib = 1 - .6 * pasa(.20, .10, ax) * pasa(.05, .12, abs(z));
   let f = (.0085 * bajo * cos(th * 6 + .5) + .0042 * bajo * sin(th * 10 + 1.1)) * lib;
-  const ex = exp2(ax - .285, y - .575, .0075); f += .0085 * ex * sin((ax * .95 - y) * 40 + sign(z) * .5 + sign(x) * .4);
-  f += .0050 * exp2(ax - .235, y - .47, .010) * sin((ax * .55 + y) * 46 + sign(x * z) * .8);
-  f -= .0040 * pasa(.70, .55, y) * pasa(.40, .50, y) * max(0, cos(th * 2)) ** 2; // el costado se mete un poco
+  const ex = exp2(ax - C.w + .020, y - C.sisa + .017, .0075); f += .0085 * ex * sin((ax * .95 - y) * 40 + sign(z) * .5 + sign(x) * .4);
+  f += .0050 * exp2(ax - C.w + .070, y - lerp(C.bajo, C.sisa, .5), .010) * sin((ax * .55 + y) * 46 + sign(x * z) * .8);
+  f -= .0040 * pasa(.70, .55, y) * pasa(C.bajo + .05, C.bajo + .15, y) * max(0, cos(th * 2)) ** 2; // el costado se mete un poco
   return f;
 }
 const exp2 = (a, b, k) => Math.exp(-(a * a + b * b) / k);
 
-export function creaPlayera(lod = 0) {
+export function creaPlayera(lod = 0, corte = 'puesta') {
+  const Q = molde(corte), { AX, AY, ancho, fondo, tela, bajo: BAJO, basta: BASTA, sisa: SISA, mx: SX, my: SY, ml: LARGO, r0: RM0, r1: RM1, cr: CUELLO, cz: CUELLOZ, lado: LADO, alto: ALTO } = Q;
   const N = lod ? 32 : 64, c = N / 16, r0 = lod ? 4 : 8, RA = lod ? 4 : 8, RC = lod ? 2 : 4, K = lod ? 3 : 6, P = 2 * (2 * c + RA), r1 = r0 + RA, R = r1 + RC;
   const X = [], Y = [], Z = [], WL = [], WR = [], TI = []; const pt = (x, y, z) => { X.push(x); Y.push(y); Z.push(z); WL.push(0); WR.push(0); TI.push(1); return X.length - 1; };
   // ── 1. Puntos de arranque ──
   const B = []; for (let r = 0; r <= R; r++) { const F = []; for (let i = 0; i < N; i++) {
     const a = i / N * 2 * PI, lado = i <= c || i >= N - c ? 0 : abs(i - N / 2) <= c ? 1 : -1; if (lado >= 0 && r > r0 && r < r1 && (lado ? abs(i - N / 2) < c : min(i, N - i) < c)) { F.push(-1); continue; }
-    const t = r <= r0 ? 0 : (r - r0) / (R - r0), k = 1 - cos(t * PI / 2), y = r === 0 ? BAJO : r === 1 ? BASTA : r <= r0 ? lerp(BASTA, SISA, (r - 1) / (r0 - 1)) : SISA + .215 * sin(t * PI / 2);
+    const t = r <= r0 ? 0 : (r - r0) / (R - r0), k = 1 - cos(t * PI / 2), y = r === 0 ? BAJO : r === 1 ? BASTA : r <= r0 ? lerp(BASTA, SISA, (r - 1) / (r0 - 1)) : SISA + (.807 - SISA) * sin(t * PI / 2);
     const w = ancho(y), d = fondo(y), cx = sign(cos(a)) * abs(cos(a)) ** (2 / NX) * w, cz = sign(sin(a)) * abs(sin(a)) ** (2 / NX) * d + CZ;
     F.push(pt(lerp(cx, CUELLO * cos(a), k), y, lerp(cz, CUELLO * sin(a) + CUELLOZ, k)));
   } B.push(F); }
   const M = [1, -1].map((s) => { // anillos de manga; el primero es la sisa y comparte puntos con el torso
     const col = (j) => (s > 0 ? (j + N) % N : N / 2 - j), L = []; for (let j = -c; j < c; j++) L.push(B[r0][col(j)]); for (let r = r0; r < r1; r++) L.push(B[r][col(c)]); for (let j = c; j > -c; j--) L.push(B[r1][col(j)]); for (let r = r1; r > r0; r--) L.push(B[r][col(-c)]);
-    const G = [L]; for (let k = 1; k <= K; k++) { const A = []; for (let l = 0; l < P; l++) { const a = -PI * .75 + 2 * PI * l / P, t = LARGO * (.25 + .75 * k / K), ra = lerp(.094, .119, t / LARGO); A.push(pt(s * (SX + AX * t - AY * ra * sin(a)), SY + AY * t + AX * ra * sin(a), .004 + ra * cos(a))); } G.push(A); } return G;
+    const G = [L]; for (let k = 1; k <= K; k++) { const A = []; for (let l = 0; l < P; l++) { const a = -PI * .75 + 2 * PI * l / P, t = LARGO * (.25 + .75 * k / K), ra = lerp(RM0, RM1, t / LARGO); A.push(pt(s * (SX + AX * t - AY * ra * sin(a)), SY + AY * t + AX * ra * sin(a), .004 + ra * cos(a))); } G.push(A); } return G;
   });
   // ── 2. Se acomoda: cada punto busca el centro de sus vecinos y regresa a la superficie ──
   const n = X.length, V = Array.from({ length: n }, () => new Set()), une = (a, b) => { if (a >= 0 && b >= 0) { V[a].add(b); V[b].add(a); } };
@@ -65,7 +80,7 @@ export function creaPlayera(lod = 0) {
     for (let p = 0; p < n; p++) { if (fijo.get(p) === 3) { if (!it) { for (let j = 0; j < 6; j++) Y[p] -= tela(X[p], Y[p], Z[p]) * .9; } continue; } X[p] = nx[p]; Y[p] = ny[p]; Z[p] = nz[p]; ata(p); const f = tela(X[p], Y[p], Z[p]), q = max(.5, grad(X[p], Y[p], Z[p])), h = max(-.03, min(.03, f / q)); X[p] -= g[0] * h; Y[p] -= g[1] * h; Z[p] -= g[2] * h; ata(p); }
   }
   // ── 3. Pliegues, y quién mueve a quién ──
-  const base = []; for (let p = 0; p < n; p++) { grad(X[p], Y[p], Z[p]); nx[p] = g[0]; ny[p] = g[1]; nz[p] = g[2]; base[p] = pliegues(X[p], Y[p], Z[p]) * (fijo.get(p) === 3 ? 0 : 1); }
+  const base = []; for (let p = 0; p < n; p++) { grad(X[p], Y[p], Z[p]); nx[p] = g[0]; ny[p] = g[1]; nz[p] = g[2]; base[p] = pliegues(X[p], Y[p], Z[p], Q) * (fijo.get(p) === 3 ? 0 : 1); }
   M.forEach((G, s) => G.forEach((A, k) => { if (k) A.forEach((p, l) => { const a = 2 * PI * l / P, t = k / K; base[p] = .0050 * sin(a * 3 + (s ? 1.4 : .2)) * pasa(.1, .8, t) + .0045 * sin(t * 9 + cos(a) * 1.6) * (1 - t) * pasa(.2, -.9, sin(a - PI * .75)); }); A.forEach((p) => { (s ? WR : WL)[p] = k ? lerp(.14, 1, pasa(0, .62, k / K)) : .10; }); }));
   for (let p = 0; p < n; p++) { X[p] += nx[p] * base[p]; Y[p] += ny[p] * base[p] * (fijo.has(p) ? 0 : 1); Z[p] += nz[p] * base[p]; }
 
@@ -101,11 +116,13 @@ export function creaPlayera(lod = 0) {
   // ── 5. Normales sobre puntos soldados, sombra de contacto y regreso al reposo del esqueleto ──
   const m = X.length, na = new Float64Array(m * 3); for (const [a, b, d] of C) { const ux = X[b] - X[a], uy = Y[b] - Y[a], uz = Z[b] - Z[a], vx = X[d] - X[a], vy = Y[d] - Y[a], vz = Z[d] - Z[a], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const p of [a, b, d]) { na[p * 3] += x; na[p * 3 + 1] += y; na[p * 3 + 2] += z; } }
   const co = cos(CUELGA), si = sin(CUELGA), pos = [], nor = [], tin = [], uvs = [], jnt = [], wgt = [], idx = [], ya = new Map(), luz = new Float32Array(m);
-  for (let p = 0; p < m; p++) { const h = hypot(na[p * 3], na[p * 3 + 1], na[p * 3 + 2]) || 1; for (let k = 0; k < 3; k++) na[p * 3 + k] /= h; let o = 0; for (const [q, w] of [[.035, .34], [.08, .36], [.15, .30]]) { const x = X[p] + na[p * 3] * q, y = Y[p] + na[p * 3 + 1] * q, z = Z[p] + na[p * 3 + 2] * q; o += w * max(0, 1 - min(tela(x, y, z), cabeza(x, y, z)) / q); } luz[p] = TI[p] * (1 - .62 * min(1, o)); }
+  for (let p = 0; p < m; p++) { const h = hypot(na[p * 3], na[p * 3 + 1], na[p * 3 + 2]) || 1; for (let k = 0; k < 3; k++) na[p * 3 + k] /= h; let o = 0; for (const [q, w] of [[.035, .34], [.08, .36], [.15, .30]]) { const x = X[p] + na[p * 3] * q, y = Y[p] + na[p * 3 + 1] * q, z = Z[p] + na[p * 3 + 2] * q; o += w * max(0, 1 - min(tela(x, y, z), Q.suelta ? 1 : cabeza(x, y, z)) / q); } luz[p] = TI[p] * (1 - .62 * min(1, o)); }
   const saca = (p, u) => { const k = `${p}|${u[0].toFixed(5)}|${u[1].toFixed(5)}`; if (ya.has(k)) return ya.get(k); const i = ya.size; ya.set(k, i); let x = X[p], y = Y[p], a = na[p * 3], b = na[p * 3 + 1]; const d = na[p * 3 + 2];
-    for (const [w, s] of [[WL[p], 1], [WR[p], -1]]) if (w > 0) { const A = 1 - w + w * co, D = w * si * s, q = A * A + D * D, X0 = x - s * HX, Y0 = y - HY; x = (A * X0 + D * Y0) / q + s * HX; y = (A * Y0 - D * X0) / q + HY; const a0 = a; a = (A * a + D * b) / q; b = (A * b - D * a0) / q; }
-    const h = hypot(a, b, d) || 1, l = sqrt(luz[p]) * 255, bajo = pasa(.56, .38, Y[p]), w = max(WL[p], WR[p]), wa = Math.round(w * 255), wh = Math.round((1 - w) * bajo * 255);
-    pos.push(x, y, Z[p]); nor.push(a / h * 32767, b / h * 32767, d / h * 32767); tin.push(l, l, l, 224); uvs.push(u[0], u[1]); jnt.push(WL[p] >= WR[p] ? 4 : 5, 1, 2, 0); wgt.push(wa, wh, 255 - wa - wh, 0); return i; };
+    for (const [w, s] of [[WL[p], 1], [WR[p], -1]]) if (w > 0 && !Q.suelta) { const A = 1 - w + w * co, D = w * si * s, q = A * A + D * D, X0 = x - s * HX, Y0 = y - HY; x = (A * X0 + D * Y0) / q + s * HX; y = (A * Y0 - D * X0) / q + HY; const a0 = a; a = (A * a + D * b) / q; b = (A * b - D * a0) / q; }
+    const h = hypot(a, b, d) || 1, l = sqrt(luz[p]) * 255, w = max(WL[p], WR[p]), wa = Math.round(w * 255), wh = Math.min(255 - wa, Math.round((1 - w) * pasa(.56, .42, Y[p]) * 255)); // la suma nunca pasa de 255: si pasa, el byte da la vuelta y el punto sale volando
+    pos.push(x, y, Z[p]); nor.push(a / h * 32767, b / h * 32767, d / h * 32767); tin.push(l, l, l, 224); uvs.push(u[0], u[1]); // el faldón acompaña a las piernas para que no lo atraviesen al correr
+    if (wa < 2 && Y[p] < .44) { const tot = Math.round(255 * .24 * pasa(.44, BAJO + .01, Y[p])), iz = Math.round(tot * pasa(-.11, .11, X[p])), ca = Math.round((255 - tot) * wh / 255); jnt.push(6, 1, 2, 7); wgt.push(iz, ca, 255 - tot - ca, tot - iz); return i; }
+    jnt.push(WL[p] >= WR[p] ? 4 : 5, 1, 2, 0); wgt.push(wa, wh, 255 - wa - wh, 0); return i; };
   for (const [a, b, d, ua, ub, ud] of C) idx.push(saca(a, ua), saca(b, ub), saca(d, ud));
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(nor), 3, true)); G.setAttribute('tinte', new THREE.BufferAttribute(new Uint8Array(tin), 4, true)); G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2)); G.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(jnt), 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(wgt), 4, true)); G.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); G.computeBoundingSphere(); return G;
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(nor), 3, true)); G.setAttribute('tinte', new THREE.BufferAttribute(new Uint8Array(tin), 4, true)); G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2)); if (!Q.suelta) { G.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(jnt), 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(wgt), 4, true)); } G.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); G.computeBoundingSphere(); return G;
 }

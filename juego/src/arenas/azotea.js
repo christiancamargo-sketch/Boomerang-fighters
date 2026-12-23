@@ -71,7 +71,7 @@ export default {
     // ── Tendedero con playeras de verdad ──
     const tz = ZF - .30, ty = 2.44; for (const x of [1.45, 7.25]) { t.cil(.055, .045, ty + .1, { pos: [x, 0, tz], color: '#f3ede0', seg: 10 }); t.tubo([[x, ty, tz - .34], [x, ty, tz + .34]], .032, { color: '#f3ede0', seg: 6, suave: false }); t.cil(.20, .16, .16, { pos: [x, 0, tz], color: CEMENTO, mat: 'mate', seg: 14 }); }
     const cu = (x) => ty - Math.sin((x - 1.45) / 5.8 * Math.PI) * .13; t.tubo([1.45, 2.6, 3.8, 5, 6.2, 7.25].map((x) => [x, cu(x), tz + .06]), .014, { color: '#f7f2e6', seg: 5, sinSombra: true }); t.tubo([[1.45, ty, tz - .30], [4.35, ty - .13, tz - .30], [7.25, ty, tz - .30]], .012, { color: '#f7f2e6', seg: 5, sinSombra: true });
-    const ropa = [['cabra', 0], ['cafeina', 0], ['spooky', 1], ['registro', 0], ['mandala', 1]].map(([id, lado], i) => ({ id, lado, pos: [2.06 + i * 1.145, cu(2.06 + i * 1.145) + .035, tz + .06], esc: 1.10 })); const tela = playerasJuntas(t, TIENDA, ropa, { q, viento: .15 });
+    const ropa = [['cabra', 0], ['cafeina', 0], ['spooky', 1], ['registro', 0], ['mandala', 1]].map(([id, lado], i) => ({ id, lado, pos: [2.06 + i * 1.145, cu(2.06 + i * 1.145) + .035, tz + .06], esc: 1.02 })); const tela = playerasJuntas(t, TIENDA, ropa, { q, viento: .15 });
     for (const [i, g] of ropa.entries()) for (const s of [-1, 1]) t.caja(.045, .15, .05, { pos: [g.pos[0] + s * .20, g.pos[1] - .07, tz + .06], color: [ROSA, AMAR, TURQ, NEON, TEJA][(i + (s > 0 ? 2 : 0)) % 5], r: .012, sinSombra: true });
     // ── Cuarto de servicio ──
     cuarto(t, 10.35, ZF - .15, r);

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PLAYERA, GORRA } from '../datos/ropa.js';
 import { MARCA, logoTinta } from './marca.js';
-import { LADO, ALTO, CUERPO_V, MANGA_V, MANGA_L } from './playera.js';
+import { molde, corteDe, TECHO, CUERPO_V, MANGA_V, MANGA_L } from './playera.js';
 
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const mezcla = (a, b, t) => { const A = new THREE.Color(a), B = new THREE.Color(b); return `#${A.lerp(B, t).getHexString()}`; };
@@ -36,12 +36,12 @@ export function manchon(ctx, x, y, r, color, sem = 1) {
 }
 
 // ── PLAYERAS ─────────────────────────────────────────────────
-/** Lo que ocupa el cuerpo (56 cm de ancho) dentro de media tira del lienzo, para quien lo quiera extendido: `cv` → {x, y, w, h}. */
-export const recorte = (cv, lado = 0, ancho = .56) => { const W = cv.width, w = W * .5 * ancho / (2 * LADO); return { x: W * (.25 + .5 * lado) - w / 2, y: 0, w, h: cv.height * CUERPO_V }; };
+/** Lo que ocupa el cuerpo dentro de media tira del lienzo, para quien lo quiera extendido: `cv` → {x, y, w, h}. */
+export const recorte = (cv, lado = 0, id, uso = 'catalogo') => { const M = molde(corteDe(PLAYERA[id], uso)), W = cv.width, w = W * .5 * M.w / M.lado; return { x: W * (.25 + .5 * lado) - w / 2, y: 0, w, h: cv.height * CUERPO_V }; };
 /** Dibuja en metros: origen en el centro del pecho, y hacia abajo. lado 0 frente, 1 espalda. */
-function enPlayera(ctx, W, H, lado, fn) {
-  const px = W * .5 / (2 * LADO), py = H * CUERPO_V / ALTO;       // px por metro
-  ctx.save(); ctx.beginPath(); ctx.rect(W * .5 * lado, 0, W / 2, H * CUERPO_V); ctx.clip(); ctx.translate(W * (.25 + .5 * lado), (.83 - .60) * py); ctx.scale(px, py); fn(ctx); ctx.restore();
+function enPlayera(ctx, W, H, lado, M, fn) {
+  const px = W * .5 / (2 * M.lado), py = H * CUERPO_V / M.alto;       // px por metro
+  ctx.save(); ctx.beginPath(); ctx.rect(W * .5 * lado, 0, W / 2, H * CUERPO_V); ctx.clip(); ctx.translate(W * (.25 + .5 * lado), (TECHO - .60) * py); ctx.scale(px, py); fn(ctx); ctx.restore();
 }
 const logoEn = (c, color, w, x, y, giro = 0) => { const l = logoTinta(color, 900); c.save(); c.translate(x, y); c.rotate(giro); if (l) { const h = w * l.height / l.width; c.drawImage(l, -w / 2, -h / 2, w, h); } else { c.fillStyle = color; c.font = `900 .1px ${TITULO}`; c.textAlign = 'center'; c.scale(w / .3, w / .3); c.fillText('INKCAP', 0, .035); } c.restore(); };
 const texto = (c, t, x, y, h, color, peso = 900, it = 'italic ') => { c.save(); c.translate(x, y); c.scale(h / 100, h / 100); c.font = `${it}${peso} 100px ${TITULO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(t, 0, 4); c.restore(); };
@@ -49,7 +49,6 @@ const texto = (c, t, x, y, h, color, peso = 900, it = 'italic ') => { c.save(); 
 /** La manga desenrollada, en metros: origen arriba del hombro, x alrededor del brazo (±.37), y hacia el puño (0 a .27). */
 function enManga(ctx, W, H, fn) { const y0 = H * MANGA_V[0], h = H * (MANGA_V[1] - MANGA_V[0]); ctx.save(); ctx.beginPath(); ctx.rect(0, y0 - H * .008, W, h + H * .016); ctx.clip(); ctx.translate(W / 2, y0); ctx.scale(W / .74, h / MANGA_L); fn(ctx); ctx.restore(); }
 const MANGA = {
-  basic(c, p) { logoEn(c, p.tinta, .085, 0, .125); },
   neon(c, p) { c.fillStyle = p.tinta; c.fillRect(-.4, .165, .8, .009); c.fillRect(-.4, .182, .8, .004); },
   crew(c, p) { c.fillStyle = '#ccff00'; c.fillRect(-.4, .150, .8, .009); c.fillRect(-.4, .170, .8, .009); texto(c, '01', 0, .095, .075, p.tinta); },
   rayas(c, p) { c.fillStyle = p.tinta; for (let i = 0; i < 5; i++) c.fillRect(-.4, .018 + i * .056, .8, .027); },
@@ -60,13 +59,13 @@ const MANGA = {
   huesitos(c) { c.fillStyle = '#f1ead9'; c.fillRect(-.012, .045, .024, .10); for (const [x, y] of [[-.014, .045], [.014, .045], [-.014, .147], [.014, .147]]) { c.beginPath(); c.arc(x, y, .017, 0, 7); c.fill(); } },
 };
 
-function etiqueta(c, gen) { // etiqueta tejida del dobladillo (frente, abajo)
-  c.save(); c.translate(.150, .196); c.scale(.001, .001); c.fillStyle = '#0c0c0e'; c.fillRect(-46, -20, 92, 40); if (gen) { c.fillStyle = '#c9c7bf'; c.fillRect(-42, -16, 84, 32); c.fillStyle = '#4a4a4c'; c.font = `800 20px ${TITULO}`; c.textAlign = 'center'; c.fillText('GENERIK', 0, 7); } else { c.fillStyle = '#b3121f'; c.fillRect(-42, -16, 52, 20); c.fillStyle = '#d9d9dc'; c.fillRect(12, -16, 30, 9); c.fillRect(-42, 6, 84, 10); const l = logoTinta('#eee', 300); if (l) c.drawImage(l, -38, -13, 44, 44 * l.height / l.width); } c.restore();
+function etiqueta(c, gen, x, b) { // etiqueta tejida del dobladillo (frente, abajo); b: dónde queda la orilla
+  c.save(); c.translate(x, b - .052); c.scale(.001, .001); c.fillStyle = '#0c0c0e'; c.fillRect(-46, -20, 92, 40); if (gen) { c.fillStyle = '#c9c7bf'; c.fillRect(-42, -16, 84, 32); c.fillStyle = '#4a4a4c'; c.font = `800 20px ${TITULO}`; c.textAlign = 'center'; c.fillText('GENERIK', 0, 7); } else { c.fillStyle = '#b3121f'; c.fillRect(-42, -16, 52, 20); c.fillStyle = '#d9d9dc'; c.fillRect(12, -16, 30, 9); c.fillRect(-42, 6, 84, 10); const l = logoTinta('#eee', 300); if (l) c.drawImage(l, -38, -13, 44, 44 * l.height / l.width); } c.restore();
 }
 
 const ARTE = {
   nada() {},
-  basic(c, p, lado) { if (lado) logoEn(c, p.tinta, .40, 0, -.045); else logoEn(c, p.tinta, .125, .115, -.05); },
+  basic(c, p, lado, b, e) { if (lado) logoEn(c, p.tinta, .20 * e, 0, -.07); else logoEn(c, p.tinta, .12 * e, .115, -.05); }, // medidas de la ficha: 12 cm al pecho y 20 cm atrás
   neon(c, p, lado) { c.shadowColor = p.tinta; c.shadowBlur = 26; logoEn(c, p.tinta, lado ? .42 : .37, 0, lado ? -.02 : .005); c.shadowBlur = 0; if (lado) texto(c, 'DISEÑADO POR ARTISTAS', 0, .085, .036, p.tinta, 800); },
   cabra(c, p, lado) { const a = MARCA.arte.cabra; if (a) imagen(c, a, 0, .015, lado ? .40 : .35, lado ? .40 : .345); else logoEn(c, '#ff9a1f', .34, 0, 0); },
   cafeina(c, p, lado) { const a = MARCA.arte.cafeina; if (lado) { logoEn(c, '#f0541e', .28, 0, -.06); } else if (a) imagen(c, a, -.004, .022, .32, .355); else logoEn(c, '#f0541e', .34, 0, 0); },
@@ -74,11 +73,11 @@ const ARTE = {
   spooky(c, p, lado) { const a = MARCA.arte.spooky, t = MARCA.arte['spooky-tag']; if (lado) { if (a) imagen(c, a, 0, .02, .36, .39); } else if (t) imagen(c, t, 0, .0, .40, .22); if (!a) logoEn(c, '#ff2f87', .34, 0, 0); },
   registro(c, p, lado) { c.globalCompositeOperation = 'multiply'; [['#00c2ff', -.012, .008], ['#ff2f87', .010, -.006], ['#ffd400', .003, .014]].forEach(([k, x, y]) => logoEn(c, k, .36, x, y - .02 * lado)); c.globalCompositeOperation = 'source-over'; for (const [x, y] of [[-.19, -.10], [.19, -.10], [-.19, .11], [.19, .11]]) { c.strokeStyle = '#141416'; c.lineWidth = .003; c.beginPath(); c.arc(x, y, .012, 0, 7); c.moveTo(x - .02, y); c.lineTo(x + .02, y); c.moveTo(x, y - .02); c.lineTo(x, y + .02); c.stroke(); } },
   huesitos(c, p, lado) { c.strokeStyle = '#f1ead9'; c.fillStyle = '#f1ead9'; c.lineCap = 'round'; c.lineWidth = .026; c.beginPath(); c.moveTo(0, -.11); c.lineTo(0, .15); c.stroke(); for (let i = 0; i < 4; i++) { const y = -.075 + i * .052, w = .15 - i * .014; c.lineWidth = .021; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * .018, y); c.quadraticCurveTo(s * w, y - .022, s * w, y + .032); c.stroke(); } } if (!lado) { c.fillStyle = '#ff2f87'; c.beginPath(); c.moveTo(.055, -.052); c.bezierCurveTo(.02, -.10, -.0, -.045, .055, -.005); c.bezierCurveTo(.11, -.045, .09, -.10, .055, -.052); c.fill(); } else logoEn(c, '#ff2f87', .13, 0, -.145); c.lineWidth = .024; c.beginPath(); c.moveTo(-.09, .165); c.quadraticCurveTo(0, .10, .09, .165); c.stroke(); },
-  sarape(c, p, lado) { franjasSarape(c, -.7, -.26, 1.4, .54, false, azar(21)); c.fillStyle = '#17171a'; c.beginPath(); c.moveTo(0, -.12); c.lineTo(.17, .0); c.lineTo(0, .12); c.lineTo(-.17, 0); c.fill(); c.strokeStyle = '#ffe066'; c.lineWidth = .007; c.stroke(); logoEn(c, '#fff3d6', .19, 0, 0); },
+  sarape(c, p, lado) { franjasSarape(c, -.7, -.26, 1.4, .54, false, azar(21)); franjasSarape(c, -.7, .28, 1.4, .54, false, azar(58)); c.fillStyle = '#17171a'; c.beginPath(); c.moveTo(0, -.12); c.lineTo(.17, .0); c.lineTo(0, .12); c.lineTo(-.17, 0); c.fill(); c.strokeStyle = '#ffe066'; c.lineWidth = .007; c.stroke(); logoEn(c, '#fff3d6', .19, 0, 0); },
   tintazo(c, p, lado) { manchon(c, -.03, -.01, .135, '#ff4fa3', 3); manchon(c, .09, .05, .075, '#1746d1', 8); manchon(c, -.12, .10, .05, '#ccff00', 5); logoEn(c, '#fff', .17, -.03, -.005, -.1); },
-  crew(c, p, lado) { c.fillStyle = '#ccff00'; for (const y of [.155, .175]) c.fillRect(-.7, y, 1.4, .009); if (lado) { texto(c, 'LA CREW', 0, -.085, .07, p.tinta); texto(c, '01', 0, .045, .17, '#ccff00'); } else { logoEn(c, p.tinta, .29, 0, -.045); texto(c, '01', -.0, .065, .11, '#ccff00'); } },
-  rayas(c, p, lado) { c.fillStyle = p.tinta; for (let i = 0; i < 9; i++) c.fillRect(-.7, -.21 + i * .056, 1.4, .027); c.fillStyle = '#f3f1ea'; c.fillRect(-.10, -.048, .2, .075); c.strokeStyle = '#141416'; c.lineWidth = .005; c.strokeRect(-.10, -.048, .2, .075); logoEn(c, '#141416', .165, 0, -.009); },
-  puntadas(c, p, lado) { c.fillStyle = '#e0a33f'; c.fillRect(-.16, -.09, .15, .13); c.fillStyle = '#c4122c'; c.fillRect(.03, .02, .13, .12); c.strokeStyle = '#fff3d6'; c.lineWidth = .006; c.setLineDash([.016, .011]); c.strokeRect(-.153, -.083, .136, .116); c.strokeRect(.037, .027, .116, .106); c.beginPath(); c.moveTo(-.7, .165); c.lineTo(.7, .165); c.stroke(); c.setLineDash([]); texto(c, '✕', -.085, -.022, .09, '#fff3d6', 900, ''); texto(c, '♥', .095, .085, .08, '#fff3d6', 900, ''); },
+  crew(c, p, lado, b) { c.fillStyle = '#ccff00'; for (const y of [b - .093, b - .073]) c.fillRect(-.7, y, 1.4, .009); if (lado) { texto(c, 'LA CREW', 0, -.085, .07, p.tinta); texto(c, '01', 0, .045, .17, '#ccff00'); } else { logoEn(c, p.tinta, .29, 0, -.045); texto(c, '01', -.0, .065, .11, '#ccff00'); } },
+  rayas(c, p, lado) { c.fillStyle = p.tinta; for (let i = 0; i < 15; i++) c.fillRect(-.7, -.21 + i * .056, 1.4, .027); c.fillStyle = '#f3f1ea'; c.fillRect(-.10, -.048, .2, .075); c.strokeStyle = '#141416'; c.lineWidth = .005; c.strokeRect(-.10, -.048, .2, .075); logoEn(c, '#141416', .165, 0, -.009); },
+  puntadas(c, p, lado, b) { c.fillStyle = '#e0a33f'; c.fillRect(-.16, -.09, .15, .13); c.fillStyle = '#c4122c'; c.fillRect(.03, .02, .13, .12); c.strokeStyle = '#fff3d6'; c.lineWidth = .006; c.setLineDash([.016, .011]); c.strokeRect(-.153, -.083, .136, .116); c.strokeRect(.037, .027, .116, .106); c.beginPath(); c.moveTo(-.7, b - .083); c.lineTo(.7, b - .083); c.stroke(); c.setLineDash([]); texto(c, '✕', -.085, -.022, .09, '#fff3d6', 900, ''); texto(c, '♥', .095, .085, .08, '#fff3d6', 900, ''); },
   generik(c, p, lado) { c.fillStyle = '#4a4a4c'; texto(c, 'GENERIK', 0, -.02, lado ? .10 : .085, '#4a4a4c', 700, ''); texto(c, 'DISEÑADO POR NADIE', 0, .045, .030, '#6b6a66', 600, ''); let x = -.06; const r = azar(4); while (x < .06) { const w = .002 + r() * .006; c.fillRect(x, .075, w, .045); x += w + .003; } },
 };
 
@@ -86,17 +85,18 @@ const memo = new Map();
 const guarda = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
 const comoTextura = (cv, srgb = true) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };
 
-export function dibujaPlayera(id, W = 1024) {
-  const p = PLAYERA[id] || PLAYERA['basic-negra'], H = W / 2, [cv, c] = lienzo(W, H), HC = H * CUERPO_V;
+/** uso: 'puesta' (la del muñeco) o 'catalogo' (tienda y ganchos); cada uno con su largo y el estampado a su medida. */
+export function dibujaPlayera(id, W = 1024, uso = 'puesta') {
+  const p = PLAYERA[id] || PLAYERA['basic-negra'], H = W / 2, [cv, c] = lienzo(W, H), HC = H * CUERPO_V, M = molde(corteDe(p, uso)), k = (M.suelta ? 1.02 : 1) * (p.corte === 'oversize' ? 1.08 : 1), e = M.w / .258 / k, Y0 = -.12, b = .60 - M.bajo;
   c.fillStyle = p.tela; c.fillRect(0, 0, W, H);
-  for (const lado of [0, 1]) enPlayera(c, W, H, lado, (x) => { (ARTE[p.arte] || ARTE.nada)(x, p, lado); if (!lado && p.arte !== 'nada') etiqueta(x, p.id === 'generik'); });
+  for (const lado of [0, 1]) enPlayera(c, W, H, lado, M, (x) => { x.save(); x.translate(0, Y0); x.scale(k, k); x.translate(0, -Y0); (ARTE[p.arte] || ARTE.nada)(x, p, lado, (b - Y0) / k + Y0, e); x.restore(); if (!lado && p.arte !== 'nada') etiqueta(x, p.id === 'generik', M.w * .5, b); });
   if (MANGA[p.arte]) enManga(c, W, H, (x) => MANGA[p.arte](x, p));
   c.fillStyle = p.cuello || p.tela; c.fillRect(0, H * .974, W, H * .03);
   // doble costura del dobladillo y del puño
-  c.strokeStyle = mezcla(p.tela, '#000000', .35); c.globalAlpha = .7; c.lineWidth = Math.max(1, HC * .0036); c.setLineDash([HC * .013, HC * .008]); const enM = (d) => H * lerp(MANGA_V[0], MANGA_V[1], d / MANGA_L); for (const y of [HC * .928, HC * .943, enM(.213), enM(.221)]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.globalAlpha = 1; c.setLineDash([]);
+  c.strokeStyle = mezcla(p.tela, '#000000', .35); c.globalAlpha = .7; c.lineWidth = Math.max(1, HC * .0036); c.setLineDash([HC * .013, HC * .008]); const enM = (d) => H * lerp(MANGA_V[0], MANGA_V[1], d / MANGA_L); for (const y of [HC * (TECHO - M.bajo - .028) / M.alto, HC * (TECHO - M.bajo - .021) / M.alto, enM(.213), enM(.221)]) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.globalAlpha = 1; c.setLineDash([]);
   trama(c, W, H); return cv;
 }
-export const texturaPlayera = (id, W = 1024) => guarda(`p:${id}:${W}`, () => comoTextura(dibujaPlayera(id, W)));
+export const texturaPlayera = (id, W = 1024, uso = 'puesta') => guarda(`p:${id}:${uso}:${W}`, () => comoTextura(dibujaPlayera(id, W, uso)));
 
 // ── GORRAS ───────────────────────────────────────────────────
 const DIBUJO = {

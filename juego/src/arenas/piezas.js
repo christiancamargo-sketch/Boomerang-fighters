@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { vestir } from '../render/materiales.js';
 import { dibujaGorra, dibujaPlayera, recorte } from '../render/telas.js';
+import { molde, corteDe } from '../render/playera.js';
 import { PLAYERA, GORRA } from '../datos/ropa.js';
 import { logo, texto, azar, PACK_GORRA, TIT, NEON, NEGRO, PAPEL } from './comun.js';
 
@@ -62,18 +63,21 @@ export function papelPicado(t, cuerdas, { cols = ['#ff3f7f', '#ffc21f', '#12b8b0
 }
 
 // ── Playeras colgadas ────────────────────────────────────────
-/** Dibuja la playera extendida (molde de la malla «playera» de arena_popup: 1.0 × 0.92 m, origen en el cuello). lado: 0 frente, 1 espalda. */
+// La malla «playera» de arena_popup viene de 1.0 × 0.92 m con origen en el cuello: de la axila para abajo se alarga para que tenga largo de playera real.
+const AXILA = -.38, ALARGA = 1.45, VX = 1.04, VY = .96 + .54 * (ALARGA - 1);
+const alarga = (r, over) => { const pos = Float32Array.from(r.pos); for (let i = 0; i < pos.length; i += 3) { if (over) pos[i] *= 1.08; if (pos[i + 1] < AXILA) pos[i + 1] = AXILA + (pos[i + 1] - AXILA) * ALARGA; } return { ...r, pos }; };
+/** Dibuja la playera extendida, con el mismo molde y las mismas medidas que la de la tienda. lado: 0 frente, 1 espalda. */
 function telaExtendida(c, x, y, w, h, id, lado) {
-  const p = PLAYERA[id] || PLAYERA['basic-negra'], W = 1400, cv = dibujaPlayera(id, W), R = recorte(cv, lado), H = R.h; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = p.tela; c.fillRect(0, 0, w, h);
-  const cw = w * .66, sw = R.w, sx = R.x, ch = h * .86; // el cuerpo ocupa el 66 % del ancho de la playera extendida
-  if (['rayas', 'sarape', 'puntadas'].includes(id)) c.drawImage(cv, W * .5 * lado, 0, W * .5, H, 0, h * .10, w, ch * 1.02);
-  c.drawImage(cv, sx, H * .035, sw, H * .965, (w - cw) / 2, h * .12, cw, ch); c.restore();
+  const p = PLAYERA[id] || PLAYERA['basic-negra'], W = 1400, cv = dibujaPlayera(id, W, 'catalogo'), R = recorte(cv, lado, id), H = R.h; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = p.tela; c.fillRect(0, 0, w, h);
+  const cw = w * .66, sw = R.w, sx = R.x, M = molde(corteDe(p, 'catalogo')), y0 = h * .075, ch = h * M.alto * (.66 * VX / (2 * M.w)) / VY; // el cuerpo ocupa el 66 % del ancho; el alto va a la misma escala para que el estampado no se aplaste
+  if (['rayas', 'sarape', 'puntadas'].includes(id)) c.drawImage(cv, W * .5 * lado, 0, W * .5, H, 0, y0, w, ch);
+  c.drawImage(cv, sx, 0, sw, H, (w - cw) / 2, y0, cw, ch); c.restore();
 }
 /** Playeras reales colgadas en UNA malla. lista: [{ id, lado, pos, rot, esc, malla }]. viento: metros de vaivén (0 = quietas). */
 export function playerasJuntas(t, pack, lista, { q, viento = 0, sombra = true, malla = 'playera' } = {}) {
   const claves = [...new Set(lista.map((g) => `${g.id}:${g.lado ?? 0}`))], s = q?.id === 'baja' ? 256 : 512, nx = Math.min(4, claves.length), ny = Math.ceil(claves.length / nx), cv = lienzo(s * nx, s * ny), x = cv.getContext('2d'), J = new Junta();
   claves.forEach((k, i) => { const [id, l] = k.split(':'); telaExtendida(x, (i % nx) * s, (i / nx | 0) * s, s, s, id, +l); });
-  lista.forEach((g, n) => { const i = claves.indexOf(`${g.id}:${g.lado ?? 0}`), a = i % nx, b = i / nx | 0, f = g.fase ?? n * 1.7, r = pack.raw(g.malla || malla); J.mete(r, g, (k) => [(a + .5 + r.pos[k * 3] / 1.04) / nx, (b + Math.min(.995, Math.max(.005, -r.pos[k * 3 + 1] / .96 + .03))) / ny], null, (X, Y) => [Math.max(0, -Y), f + X * 2.2]); });
+  lista.forEach((g, n) => { const i = claves.indexOf(`${g.id}:${g.lado ?? 0}`), a = i % nx, b = i / nx | 0, f = g.fase ?? n * 1.7, over = PLAYERA[g.id]?.corte === 'oversize', e = over ? 1.08 : 1, r = alarga(pack.raw(g.malla || malla), over); J.mete(r, g, (k) => [(a + .5 + r.pos[k * 3] / e / VX) / nx, (b + Math.min(.995, Math.max(.005, -r.pos[k * 3 + 1] / VY + .03))) / ny], null, (X, Y) => [Math.max(0, -Y), f + X * 2.2]); });
   const map = texturaDe(cv), u = { t: { value: 0 }, v: { value: viento } }, mat = vestir(new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0, envMapIntensity: .6, side: THREE.DoubleSide }), { rim: .25 });
   if (viento) conViento(mat, u);
   const m = new THREE.Mesh(J.geo(), mat); m.name = 'playeras'; m.castShadow = sombra; m.receiveShadow = true; t.raiz.add(m); t.jefe.desecha.push(map, mat); return { malla: m, tiempo: u.t };

@@ -58,7 +58,7 @@ export default {
     paredGorras(t, q, -7.85); mostrador(t);
     // playeras de artista al frente del muro derecho
     const colg = []; { const xs = [4.42, 5.72, 7.02, 8.32], ids = [['cabra', 0], ['cafeina', 0], ['mandala', 1], ['spooky', 1]]; t.caja(5.5, 2.36, .06, { pos: [6.37, .34, Z + .07], color: CONCRETO, mat: 'mate', r: .02 }); t.pinta(5.4, 2.28, (c, w, h) => { c.fillStyle = '#b4b4ba'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { const X = 27 + 48 + i * 130, g = c.createRadialGradient(X, 40, 8, X, 90, 130); g.addColorStop(0, '#fffaf0'); g.addColorStop(.5, 'rgba(236,232,226,.65)'); g.addColorStop(1, 'rgba(180,180,186,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); } }, { pos: [6.37, 1.52, Z + .104], px: 50, rough: .9 }); t.tubo([[3.78, 2.44, Z + .34], [8.96, 2.44, Z + .34]], .026, { color: '#17171b', suave: false, seg: 8 }); for (const x of [3.86, 6.37, 8.88]) t.tubo([[x, 2.44, Z + .34], [x, 2.44, Z + .08]], .022, { color: CROMO, mat: 'metal', suave: false, seg: 6 });
-      ids.forEach(([id, lado], i) => { const x = xs[i], p = PLAYERA[id]; colg.push({ id, lado, pos: [x, 2.22, Z + .36], rot: [-.06, 0, 0], esc: 1.20 }); gancho(t, x, 2.22, Z + .34, 1.2); etiqueta(t, x, .60, Z + .12, id === 'cafeina' ? 'La Cafeína' : p.nombre, p.real?.artista || 'INKCAP', precio(p)); }); }
+      ids.forEach(([id, lado], i) => { const x = xs[i], p = PLAYERA[id]; colg.push({ id, lado, pos: [x, 2.22, Z + .36], rot: [-.06, 0, 0], esc: 1.0 }); gancho(t, x, 2.22, Z + .34, 1.0); etiqueta(t, x, .60, Z + .12, id === 'cafeina' ? 'La Cafeína' : p.nombre, p.real?.artista || 'INKCAP', precio(p)); }); }
     probador(t, 10.75);
     // ── Rieles de luz ──
     for (const s of [-1, 1]) t.caja(an - .2, .06, .08, { pos: [s * cx, ALTO - .16, Z + .86], color: '#0e0e11', r: .015 }); const hz = estampaHaz(t);
@@ -77,7 +77,7 @@ export default {
       rack: (o, i) => {
         t.caja(o.w, .10, o.d, { pos: [o.x, 0, o.z], color: CARBON, r: .03 }); t.caja(o.w - .30, .16, o.d - .16, { pos: [o.x, .10, o.z], color: '#24242a', r: .03 }); t.pinta(1.9, .13, (c, w, h) => { texto(c, 'TIENDA INKCAP', w * .02, h * .55, 11, NEON, { al: 'left' }); texto(c, 'DISEÑADO POR ARTISTAS', w * .98, h * .55, 9, PAPEL, { al: 'right', peso: 700, it: false }); }, { pos: [o.x, .185, o.z + o.d / 2 - .078], px: 190 }); t.caja(o.w, .022, .022, { pos: [o.x, .095, o.z + o.d / 2 - .005], color: NEON, mat: 'luz', fuerza: 1.5, r: .006 });
         for (const s of [-1, 1]) { t.tubo([[o.x + s * (o.w / 2 - .07), .08, o.z], [o.x + s * (o.w / 2 - .07), o.h, o.z]], .032, { color: CROMO, mat: 'metal', suave: false, seg: 10 }); t.tubo([[o.x + s * (o.w / 2 - .07), .12, o.z - .22], [o.x + s * (o.w / 2 - .07), .12, o.z + .22]], .026, { color: CROMO, mat: 'metal', suave: false, seg: 8 }); } t.tubo([[o.x - o.w / 2 + .07, o.h, o.z], [o.x + o.w / 2 - .07, o.h, o.z]], .032, { color: CROMO, mat: 'metal', suave: false, seg: 10 });
-        MEZCLA[i % 4].forEach(([id, lado], k) => { const x = o.x - .86 + k * .43, g = k === 4 ? -.16 : -.62, p = [x, o.h - .175, o.z + (k === 4 ? .08 : 0)]; colg.push({ id, lado, pos: p, rot: [0, g, 0], esc: .98, malla: 'playera_lod' }); gancho(t, ...p, .98, g); });
+        MEZCLA[i % 4].forEach(([id, lado], k) => { const x = o.x - .86 + k * .43, g = k === 4 ? -.16 : -.62, p = [x, o.h - .175, o.z + (k === 4 ? .08 : 0)]; colg.push({ id, lado, pos: p, rot: [0, g, 0], esc: .80, malla: 'playera_lod' }); gancho(t, ...p, .80, g); });
       },
       table: (o) => mesa(t, o),
     });

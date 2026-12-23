@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // CATÁLOGO DE ROPA. Solo datos: el dibujo vive en render/telas.js.
 // «real»: existe en www.inkcap.com.mx (precio en MXN, revisado el 23-dic-2026).
+// corte: 'oversize' = hombro caído, manga al codo y largo a la cadera (250 g); sin corte = regular (180 g). En «spooky» la ficha no lo dice: por confirmar.
 // rareza: comun | rara | epica | legendaria. gotas: precio en el juego.
 // ─────────────────────────────────────────────────────────────
 export const TIENDA = 'https://www.inkcap.com.mx/tienda';
@@ -8,12 +9,12 @@ export const TIENDA = 'https://www.inkcap.com.mx/tienda';
 export const paginaDe = (p) => (p?.real?.liga ? `https://www.inkcap.com.mx/producto/${p.real.liga}` : TIENDA);
 
 export const PLAYERAS = [
-  { id: 'basic-negra', nombre: 'Negra Logo INKCAP', tela: '#17171a', real: { precio: 299, liga: 'negra-logo-inkcap' }, rareza: 'comun', gotas: 0, arte: 'basic', tinta: '#f4f2ec', desc: 'La de todos los días. Logo grande en la espalda.' },
+  { id: 'basic-negra', nombre: 'Negra Logo INKCAP', tela: '#17171a', real: { precio: 299, liga: 'negra-logo-inkcap' }, rareza: 'comun', gotas: 0, arte: 'basic', tinta: '#f4f2ec', desc: 'La de todos los días. Logo al pecho y otro más grande atrás.' },
   { id: 'basic-blanca', nombre: 'Blanca Logo INKCAP', tela: '#f3f1ea', rareza: 'comun', gotas: 150, arte: 'basic', tinta: '#141416', desc: 'Logo al pecho y logo grande atrás.' },
   { id: 'cabra', nombre: 'Bapho-heart', tela: '#17171a', real: { precio: 349, liga: 'bapho-heart', artista: 'Chava Chavs' }, rareza: 'epica', gotas: 600, arte: 'cabra', desc: 'Cadena, corazón y cuatro cuernos.' },
-  { id: 'cafeina', nombre: 'La Cafeína me Domina', tela: '#f6f4ee', real: { precio: 449, liga: 'la-cafeina-me-domina', artista: 'Jotch' }, rareza: 'epica', gotas: 600, arte: 'cafeina', desc: 'Un café más y ya. Bueno, dos.' },
-  { id: 'mandala', nombre: 'Geometría Sagrada', tela: '#5a555b', real: { precio: 449, liga: 'geometria-sagrada', artista: 'Alien Inkspiral' }, rareza: 'epica', gotas: 600, arte: 'mandala', desc: 'Diez pétalos, trazo de tatuaje.' },
-  { id: 'spooky', nombre: 'Bubble Gum Pink', tela: '#c07ec4', real: { precio: 449, liga: 'bubble-gum-pink', artista: 'Joann Spooky' }, rareza: 'epica', gotas: 600, arte: 'spooky', desc: 'Rosa, cuernitos y letras que escurren.' },
+  { id: 'cafeina', nombre: 'La Cafeína me Domina', tela: '#f6f4ee', real: { precio: 449, liga: 'la-cafeina-me-domina', artista: 'Jotch' }, corte: 'oversize', rareza: 'epica', gotas: 600, arte: 'cafeina', desc: 'Un café más y ya. Bueno, dos.' },
+  { id: 'mandala', nombre: 'Geometría Sagrada', tela: '#5a555b', real: { precio: 449, liga: 'geometria-sagrada', artista: 'Alien Inkspiral' }, corte: 'oversize', rareza: 'epica', gotas: 600, arte: 'mandala', desc: 'Diez pétalos, trazo de tatuaje.' },
+  { id: 'spooky', nombre: 'Bubble Gum Pink', tela: '#c07ec4', real: { precio: 449, liga: 'bubble-gum-pink', artista: 'Joann Spooky' }, corte: 'oversize', rareza: 'epica', gotas: 600, arte: 'spooky', desc: 'Rosa, cuernitos y letras que escurren.' },
   { id: 'lienzo', nombre: 'En Blanco', tela: '#f7f4ec', rareza: 'comun', gotas: 0, arte: 'nada', desc: 'Todavía no la dibuja nadie.' },
   { id: 'neon', nombre: 'Neón', tela: '#131316', rareza: 'rara', gotas: 300, arte: 'neon', tinta: '#ccff00', desc: 'Se ve hasta con la luz apagada.' },
   { id: 'registro', nombre: 'Fuera de Registro', tela: '#f3f1ea', rareza: 'rara', gotas: 300, arte: 'registro', desc: 'Tres tintas que nunca cayeron en su lugar.' },

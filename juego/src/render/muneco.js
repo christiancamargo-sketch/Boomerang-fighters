@@ -10,11 +10,11 @@ import { openPack } from './modelos.js';
 import { vinil, tela, vestir } from './materiales.js';
 import { texturaCara, celda, EXPR } from './caras.js';
 import { texturaPlayera, texturaGorra } from './telas.js';
-import { creaPlayera } from './playera.js';
+import { creaPlayera, corteDe } from './playera.js';
 import { creaGorra } from './gorra.js';
 import { gesto, duraGesto } from './gestos.js';
 import { PERSONAJE } from '../datos/crew.js';
-import { GORRA } from '../datos/ropa.js';
+import { GORRA, PLAYERA } from '../datos/ropa.js';
 import cabeza from '../../recursos/modelos/personajes.json';
 import cuerpo from '../../recursos/modelos/personajes.bin';
 import cabezaL from '../../recursos/modelos/personajes_lod.json';
@@ -38,9 +38,15 @@ const geo = (k, f) => { if (!geos.has(k)) geos.set(k, f()); return geos.get(k); 
 const lin = (h) => new THREE.Color(h);
 const geoVinil = (id, lod) => geo(`v:${id}:${lod}`, () => {
   const c = H.crew[id];
-  return (lod ? PACK_LOD : PACK).geometry([{ name: 'cuerpo/brazos', color: lin(c.skin), rough: null }, { name: 'cuerpo/pantalon', color: lin(c.pants) }, { name: 'cuerpo/tenis', color: lin(c.shoe) }, { name: 'cuerpo/suela', color: lin(c.sole) }, { name: 'cuerpo/puntera', color: lin(c.toe) }, { name: `${id}/cabeza` }], { skin: true });
+  const P = lod ? PACK_LOD : PACK, g = P.geometry([{ name: 'cuerpo/brazos', color: lin(c.skin), rough: null }, { name: 'cuerpo/pantalon', color: lin(c.pants) }, { name: 'cuerpo/tenis', color: lin(c.shoe) }, { name: 'cuerpo/suela', color: lin(c.sole) }, { name: 'cuerpo/puntera', color: lin(c.toe) }, { name: `${id}/cabeza` }], { skin: true });
+  // El muslo va tapado por la playera: ahí el pantalón se queda con la cadera y solo se mueve lo que se asoma, para que no atraviese la tela al correr.
+  const p = g.attributes.position, j = g.attributes.skinIndex, w = g.attributes.skinWeight, a = P.raw('cuerpo/brazos').n, cad = I.hips, k = (y) => { const t = clamp((y - .235) / .125, 0, 1); return t * t * (3 - 2 * t); };
+  for (let i = a, b = a + P.raw('cuerpo/pantalon').n; i < b; i++) { const y = p.getY(i), q = k(y); if (q <= 0) continue; let pi = -1, m = 0; for (let c = 0; c < 4; c++) if ((j.getComponent(i, c) === I.legL || j.getComponent(i, c) === I.legR) && w.getComponent(i, c) > m) { m = w.getComponent(i, c); pi = j.getComponent(i, c); } if (pi < 0) continue; const s = Math.round(m * (1 - q) * 255); j.setXYZW(i, pi, cad, 0, 0); w.array.set([s, 255 - s, 0, 0], i * 4); const e = 1 - .10 * q; p.setX(i, p.getX(i) * e); p.setZ(i, p.getZ(i) * e); }
+  // Igual el hombro: dentro de la manga el brazo adelgaza hacia su eje, para que no asome por la axila.
+  for (let i = 0; i < a; i++) { const s = Math.sign(p.getX(i)) || 1, X = Math.abs(p.getX(i)) - .265, Y = p.getY(i) - .695, t = X * .879 - Y * .478, u = clamp((t - .06) / .13, 0, 1), q = .5 * (1 - u * u * (3 - 2 * u)); if (q <= 0) continue; const d = (X * .478 + Y * .879) * (1 - q); p.setXYZ(i, s * (.265 + t * .879 + d * .478), .695 - t * .478 + d * .879, p.getZ(i) * (1 - q)); }
+  return g;
 });
-const geoPlayera = (lod) => geo(`playera:${lod ? 1 : 0}`, () => creaPlayera(lod ? 1 : 0));
+const geoPlayera = (lod, id, uso = 'puesta') => { const c = corteDe(PLAYERA[id], uso), l = lod ? 1 : 0; return geo(`playera:${c}:${l}`, () => creaPlayera(l, c)); };
 export const geoGorra = (lod = 0) => geo(`g:${lod}`, () => PACK_GORRA.geometry(lod ? 'gorra_lod' : 'gorra'));
 export const geoLogo = (lod = 0) => geo(`l:${lod}`, () => PACK_GORRA.geometry(lod ? 'logo_lod' : 'logo'));
 
@@ -51,6 +57,10 @@ export function hacerGorra(id, { lod = 0, W = 1024 } = {}) {
   const copa = new THREE.Mesh(geoGorra(lod), m); copa.castShadow = true; copa.receiveShadow = true; grp.add(copa);
   if (g.puff) { const l = new THREE.Mesh(geoLogo(lod), vestir(new THREE.MeshStandardMaterial({ color: g.puff, roughness: .95, metalness: 0, envMapIntensity: .8 }), { rim: .3 })); if (g.metal) { l.material.metalness = .5; } if (g.id === 'neon') l.material.emissive = new THREE.Color(g.puff).multiplyScalar(.45); l.castShadow = false; grp.add(l); }
   grp.userData.id = g.id; return grp;
+}
+/** Playera de catálogo: la prenda sola, con proporción de playera real (tienda, vestidor y fotos). Mira hacia +Z, con el cuello en y = .83. */
+export function hacerPlayera(id, { lod = 0, W = 1024 } = {}) {
+  const m = new THREE.Mesh(geoPlayera(lod, id, 'catalogo'), tela({ map: texturaPlayera(id, W, 'catalogo'), side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; m.userData.id = id; return m;
 }
 
 export class Muneco {
@@ -68,7 +78,7 @@ export class Muneco {
     this.skeleton = new THREE.Skeleton(this.bones, rest.map((v) => new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z)));
     const sk = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bind(this.skeleton, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = sombra; s.receiveShadow = true; this.eje.add(s); return s; };
     this.vinil = sk(geoVinil(this.char, lod), vinil());
-    this.tela = sk(geoPlayera(lod), tela({ side: THREE.DoubleSide }));
+    this.tela = sk(geoPlayera(lod, playera || this.def.playera), tela({ side: THREE.DoubleSide }));
     const cg = geo(`c:${this.char}:${lod}`, () => { const g = (lod ? PACK_LOD : PACK).geometry(`${this.char}/cara`); g.translate(-rest[I.head].x, -rest[I.head].y, -rest[I.head].z); return g; });
     const tx = texturaCara(this.meta.face, res >= 2 ? 512 : 256).clone(); tx.needsUpdate = true; this.caraTx = tx;
     this.cara = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: .28, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: .8 }));
@@ -94,7 +104,7 @@ export class Muneco {
   vestir({ playera, gorra } = {}) {
     this.playera = playera || this.playera || this.def.playera; this.gorraId = gorra || this.gorraId || this.def.gorra;
     const W = this.res >= 2 ? 2048 : 1024;
-    this.tela.material.map = texturaPlayera(this.playera, W); this.tela.material.needsUpdate = true;
+    this.tela.geometry = geoPlayera(this.lod, this.playera); this.tela.material.map = texturaPlayera(this.playera, W); this.tela.material.needsUpdate = true;
     if (this.gorra) { this.gorra.removeFromParent(); }
     this.gorra = hacerGorra(this.gorraId, { lod: this.lod, W }); this.socket.add(this.gorra); this.gorra.rotation.y = this.giro;
     return this;
