@@ -658,7 +658,7 @@ const REGLAS = {
       }),
       aturdida: abierto(),
       frena: abierto(),
-      salto: salto(2.3, 0.95, 2.2, (b) => b.acto('frena', b.resto(1.0))),
+      salto: salto(2.05, 1.05, 2.2, (b) => b.acto('frena', b.resto(1.0))),
       coz: {
         ini: (b) => { const s = b.s; s.actDur = b.wind(0.7); b.aviso({ kind: 'cone', x: s.x, z: s.z, ang: angNorm(s.face + PI), len: 3.6, w: 1.6, dur: s.actDur }); },
         tick: (b) => b.quieto(20),
@@ -852,7 +852,8 @@ const REGLAS = {
   },
 };
 
-for (const [k, A] of Object.entries(momentos(salto))) REGLAS[k].actos.momento = A;
+// los brincos seguidos de la cabra dan tiempo de salirse caminando también en la tercera fase, aunque ya hayas gastado el dash
+for (const [k, A] of Object.entries(momentos((r, dur, alto, luego) => salto(r - 0.15, dur + 0.15, alto, luego)))) REGLAS[k].actos.momento = A;
 
 function valvulas(b) {
   const s = b.s;

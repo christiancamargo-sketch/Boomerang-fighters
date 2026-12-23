@@ -63,8 +63,8 @@ export const NIVEL = {
   c1n3: { nombre: 'La cubeta del maestro', meta: 'Cuida la cubeta hasta la última oleada', pista: 'Las cajas van directo a la cubeta. Túmbalas primero.',
     antes: [[G, 'normal', 'Es la última cubeta con color de toda la cuadra.'], [M, 'normal', 'Entonces van a venir por ella. ¿Oyen eso?'], [L, 'susto', 'Suena a… ¿cajas con patas?']],
     despues: [[G, 'feliz', '¡La cubeta está sana y salva!'], [O, 'susto', 'Guarden silencio. Se oye un rodillo.']] },
-  c1j: { nombre: 'El Borrabardas', meta: 'Vence al Borrabardas', pista: 'De frente no le entra nada. Rodéalo, o deja que la gorra le pegue al volver.',
-    antes: [['borrabardas', 'enojo', 'Orden de trabajo 4,502: barda con dibujo. Se corrige.'], [O, 'enojo', 'Esa barda la pintó mi abuelo.'], ['borrabardas', 'enojo', 'Y quedó muy bonita. Gris va a quedar igual que las demás.'], [L, 'enojo', 'No es un error. Es un dibujo.'], [M, 'normal', 'De frente trae el rodillo. La espalda la trae al aire.']],
+  c1j: { nombre: 'El Borrabardas', meta: 'Vence al Borrabardas', pista: 'Quítate de lado cuando ruede: si choca se atora, y la flecha verde te dice dónde pegarle.',
+    antes: [['borrabardas', 'enojo', 'Orden de trabajo 4,502: barda con dibujo. Se corrige.'], [O, 'enojo', 'Esa barda la pintó mi abuelo.'], ['borrabardas', 'enojo', 'Y quedó muy bonita. Gris va a quedar igual que las demás.'], [L, 'enojo', 'No es un error. Es un dibujo.'], [M, 'normal', 'De frente no le entra nada. Que choque: ahí enseña la espalda.']],
     despues: [['borrabardas', 'triste', 'Tantos años borrando… y nunca vi ninguna completa.'], [L, 'normal', 'Esta la puedes ver. Ya no la borres.'], [O, 'feliz', '¡La Tinta Grafiti! Miren la calle: ya regresó el rojo.']] },
 
   c2n1: { nombre: 'Gotas en espiral', meta: 'Junta las gotas de tinta', pista: 'El mandala da vueltas contigo encima. Camina a favor, no en contra.',

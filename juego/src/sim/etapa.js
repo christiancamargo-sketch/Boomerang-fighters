@@ -227,13 +227,13 @@ export class Etapa {
   // ── Contadores para el objetivo propio ───────────────────
   _cuentaCausa(causa, by) {
     const K = this.cuenta;
-    if (causa === 'deBanda') K.bandas++; else if (causa === 'deRegreso') K.regresos++; else if (causa === 'teLaRegreso') K.desvios++;
+    if (causa === 'deBanda') K.bandas++; else if (causa === 'deRegreso') K.regresos++;
     else if (causa === 'zaz') K.zaz++; else if (causa === 'embestida' || causa === 'prensa' || causa === 'zap') K.vacios++; // ponerle la trampa enfrente también cuenta
     else if ((causa === 'vacio' || causa === 'trituradora') && by >= 0) K.vacios++;
   }
 
   anota(que, i, extra) {
-    if (que === 'lata') { this.cuenta.latas++; if (this.type === 'tutorial') this.tutLata = true; } else if (que === 'combo') { this.cuenta.combo++; this.m.emit('combo', { i }); } else if (que === 'desvio' && this.type === 'tutorial') this.tutDesvio = true;
+    if (que === 'lata') { this.cuenta.latas++; if (this.type === 'tutorial') this.tutLata = true; } else if (que === 'combo') { this.cuenta.combo++; this.m.emit('combo', { i }); } else if (que === 'desvio') { this.cuenta.desvios++; if (this.type === 'tutorial') this.tutDesvio = true; } // cuenta en cuanto le pegas a la gorra: es lo que se ve y lo que enseña la práctica
   }
 
   cayoEnemigo(F, by, causa) {

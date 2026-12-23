@@ -120,7 +120,7 @@ Actos de todos: `entra` 1.6 (inmune) · `fase` 1.3 (inmune; avienta a los cercan
 | zumbona | las patas rebotan; al clavar la aguja se atora | `acecha` · `salta` 0.95 (`y` hasta 2.4, círculo 1.9; encadena 1/2/3 con `rebote` 0.32) → `clavada` 2.3★ · `trazo` 0.85 (1/3/5 líneas) → `recarga` 1.3★ · `aguijones` 0.8 (5–7 círculos) |
 | calaca | siempre le entra mientras `flota`★; al golpearla se aplana y se muda (`pega` 1.0, intocable) | `avisaMordida` 0.9 → `mordida` 14.5 m/s → `mareada` 1.9★ · `calcas` 0.9 (4–6 círculos) · al subir de fase `separa` (hasta 16 s): parts `mini` y la grande no recibe daño; al romper todas `despegada` 3.4★ |
 | espresso | no se mueve; hay que abrir válvulas (parts `valvula`: 2 en las fases 1 y 2, 3 en la 3; con 3+ jugadores siempre 3) | `espera` · `chorro` 0.95 (1/2/3 conos) → `sopla` 0.6 · `tazas` 0.9 (3–5 círculos que dejan café) · `estrella` 1.0 (5–7 líneas) · `pres` 0→1 en 24/21/18 s: a 1 hace `presion` 1.9 (círculo 6.2) → `enfria` 2.0★ · `desfogue` 3.6★ |
-| cabra | los cuernos rebotan; ponte delante de un barril o paca y quítate | `trota` · `rasca` 1.0 → `embiste` 15 m/s (encadena 1/2/3) → contra obstáculo `aturdida` 3.0★ (evento `gore{st:'crash'}`), contra pared `frena` 1.1★ · `salto` 0.95 (círculo 2.3) → `frena`★ · `coz` 0.7 (cono hacia atrás) → `frena`★ |
+| cabra | los cuernos rebotan; ponte delante de un barril o paca y quítate | `trota` · `rasca` 1.0 → `embiste` 15 m/s (encadena 1/2/3) → contra obstáculo `aturdida` 3.0★ (evento `gore{st:'crash'}`), contra pared `frena` 1.1★ · `salto` 1.05 (círculo 2.05) → `frena`★ · `coz` 0.7 (cono hacia atrás) → `frena`★ |
 | copiadora | tapa cerrada = coraza; se abre al imprimir | `espera` · `imprime` 2.4★ (a los 1.1 s salen clones; si le pegas antes → `atascada` 2.6★ y no salen) · `hojas` 0.95 (3/5/7 líneas) → `traga` 1.4★ · `escaneo` 1.05 + 1.7 (línea que barre; se puede cruzar con dash) → `traga`★ |
 | generico | de frente bloquea; roba gorras y hay que empujarlo o pegarle para que las suelte | `pasea` · `avisaGorras` 0.9 → 3 o 5 gorras grises → `cansado` 1.3★ · `robo` 1.2 (círculo 4.6) → `cargado` 4.5★ (parts `gorra` con `of` = dueño, giran alrededor) · `salto` 0.95 → `atorado` 1.9★ · fase 2+: `avisaRueda` 0.95 → `rueda` → `cansado` 1.9★ · llama clones |
 
@@ -157,12 +157,12 @@ Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dif
 | defensa | pasan todas las oleadas y la `tinta` sigue viva | oleadas / total |
 | carrera | juntando `need` gotas antes de `time` | gotas |
 | jefe | tumbando a `boss` (y luego a `boss2`) | daño / vida |
-| cascarita | ganarle al equipo GENERIK (`need` goles o `time`). La partida corre en modo `cascarita` (`state.stage` es `null`); al cerrar salen `stars` y el evento `stage`. Si se pierde: `reason: 'goles'` | — |
+| cascarita | ganarle al equipo GENERIK (`need` goles o `time`). La partida corre en modo `cascarita` (`state.stage` es `null`); al cerrar salen `stars` y el evento `stage`. `planteles(st, n, dif)` dice quién completa: en fácil la crew lleva a alguien de más (hasta 4) en vez de quitarle gente al otro equipo. Si se pierde: `reason: 'goles'` | — |
 | tutorial | los 9 pasos de `TUTORIAL` | del paso; además `step, idx, total` |
 | libre | nunca; muñecos que se levantan a los 2 s | — |
 
 `objective = {type, have, need, t, extra: null | {type, value, have, done}}`; `wave = {n, total}` (total 0 en aguante).
-`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (enemigos tirados a un hueco, o que cayeron por prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer). Solo en `cascarita`: `goleada` (ganar por `value` goles o más).
+`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (enemigos tirados a un hueco, o que cayeron por prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer). `desvios` cuenta en cuanto le pegas a la gorra de alguien más (como en la práctica), la tumbe o no de regreso. Solo en `cascarita`: `goleada` (ganar por `value` goles o más).
 Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sinPuntadas` · `objeto` · `tiempo` · `goles`.
 
 `props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote; el «así no» sale una vez por tiro y no la protege, y una gorra que ya rebotó se va tantito hacia ella: `IMAN` en etapa.js) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.

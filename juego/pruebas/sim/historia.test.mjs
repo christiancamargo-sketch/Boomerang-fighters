@@ -1,7 +1,7 @@
 // Historia: los 25 niveles se pueden ganar (bots competentes), con 1 y con 4, y el motor cuenta bien.
 import test from 'node:test';
 import { createMatch, bots, corre, de, revisa, assert, NIVELES, ARENAS, humanos, inp, pon, TUNING } from './ayuda.mjs';
-import { FOES, BOSSES, STAGE_TYPES, EXTRAS, STORY_DIFFICULTY } from '../../src/sim/index.js';
+import { FOES, BOSSES, STAGE_TYPES, EXTRAS, STORY_DIFFICULTY, planteles } from '../../src/sim/index.js';
 
 function juega(stage, seed, n, bot = 'experto', difficulty = 'normal', tope = 300) {
   const m = createMatch({ mode: 'historia', stage, seed, difficulty, intro: 0, slots: bots(n, bot) });
@@ -165,6 +165,20 @@ test('Cascarita en la historia: en fácil les falta uno y en normal se gana casi
   const N = NIVELES.find((n) => n.type === 'cascarita'), f = createMatch({ mode: 'historia', stage: N.id, seed: 1, difficulty: 'facil', slots: humanos(2) });
   assert.equal(f.state.players.filter((p) => p.team === 1).length, f.state.players.filter((p) => p.team === 0).length - 1);
   let g = 0; for (let s = 0; s < 10; s++) g += juega(N.id, 500 + s * 13, 1, 'normal').r.stars[0]; assert.ok(g >= 7, `ganó ${g} de 10`);
+});
+
+test('Cascarita en fácil: la crew lleva a alguien de más, sin quitarle gente al otro equipo', () => {
+  const N = NIVELES.find((n) => n.type === 'cascarita');
+  for (const n of [1, 2, 3, 4]) {
+    const de = (dif) => { const L = planteles(N, n, dif); return [n + L.filter((b) => !b.team).length, L.filter((b) => b.team).length]; };
+    const [c, r] = de('facil'), [cn, rn] = de('normal'); assert.equal(r, rn, `${n}: rivales`); assert.equal(c, Math.min(4, cn + 1), `${n}: crew`);
+  }
+});
+
+test('sello de regresar gorras: cuenta el golpe a la gorra, y una sola vez aunque luego tumbe a alguien', () => {
+  const m = createMatch({ mode: 'historia', stage: 'c6j', seed: 2, intro: 0, slots: humanos(1) }); m.step(null);
+  m.etapa.anota('desvio', 0); assert.equal(m.etapa.cuenta.desvios, 1);
+  m.etapa._cuentaCausa('teLaRegreso', 0); assert.equal(m.etapa.cuenta.desvios, 1);
 });
 
 test('el momento de cada jefe: sale en las fases 2 y 3, avisa a tiempo y siempre se puede llegar a un lugar seguro', () => {
