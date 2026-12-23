@@ -2,6 +2,7 @@
 export const MODOS = {
   gorrazo: { n: 'Gorrazo', d: 'Un gorrazo y vas para fuera. Gana quien quede en pie; el primero en juntar los puntos se lleva la partida.', corto: 'El clásico. Un golpe y vas para fuera.', color: '#ccff00', gente: '2 a 8', puntos: [3, 5, 7, 10], unidad: 'puntos', icono: 'gorra' },
   equipos: { n: 'Crew contra crew', d: 'Dos equipos. Gana la ronda el equipo que conserve a alguien en pie. Entre compañeros no se pegan.', corto: 'Dos equipos, una barda.', color: '#4cc3ff', gente: '2 a 8', puntos: [3, 5, 7], unidad: 'puntos', icono: 'equipos' },
+  cascarita: { n: 'Cascarita', d: 'Futbol de la calle: dos equipos y un balón gigante que se mueve a gorrazos. Al que tumbas se levanta. Primero a los goles o quien lleve más en 2 minutos.', corto: 'Futbol a gorrazos. Mete el balonzote.', color: '#ff8a1f', gente: '2 a 8', puntos: [2, 3, 5], unidad: 'goles', icono: 'balon' },
   pinta: { n: 'Pinta la barda', d: 'Tu gorra va pintando el piso. Cada gorrazo revienta un manchón. Gana quien tenga más barda al acabar el tiempo.', corto: 'Tu gorra pinta. Tapa más piso que nadie.', color: '#ff6fb5', gente: '2 a 8', puntos: [60, 90, 120], unidad: 'segundos', icono: 'brocha' },
   dorada: { n: 'La gorra dorada', d: 'Quien trae la dorada junta tiempo, pero todos van sobre esa persona. Llega primero a la meta.', corto: 'Póntela y aguanta a todos encima.', color: '#ffc531', gente: '2 a 8', puntos: [20, 30, 45], unidad: 'segundos', icono: 'corona' },
   lata: { n: 'Lata caliente', d: 'Alguien trae una lata a punto de tronar. Pásala de un gorrazo antes de que reviente.', corto: 'Va a tronar. Que no te toque.', color: '#ff4b3e', gente: '3 a 8', puntos: [3, 5, 7], unidad: 'puntos', icono: 'bomba' },
@@ -12,7 +13,7 @@ export const MODOS = {
   practica: { n: 'Práctica', d: 'Muñecos que se levantan solos. Sin reloj, sin presión.', corto: 'Afina la muñeca.', color: '#c9c5ba', gente: '1 a 4', puntos: null, icono: 'diana' },
   historia: { n: 'Historia', d: 'La Tinta Madre', corto: '', color: '#ccff00', gente: '1 a 4', puntos: null, icono: 'libro' },
 };
-export const ORDEN_MODOS = ['gorrazo', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'copa', 'aguante'];
+export const ORDEN_MODOS = ['gorrazo', 'cascarita', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'copa', 'aguante'];
 export const COPA = [['gorrazo', 3], ['pinta', 60], ['dorada', 20], ['lata', 3], ['gorrazo', 5]];
 
 export const ESCENARIO = {

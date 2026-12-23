@@ -23,7 +23,7 @@ export default {
     const hora = ambiente?.id, noche = hora === 'noche';
     const W = def.w / 2, D = def.d / 2, r = azar(29);
     // ── Dos azoteas impermeabilizadas ──
-    const aux = { raiz: t.raiz, desecha: t.desecha, _mete() { } }, largo = def.voids.map((v) => ({ ...v, z: Math.sign(v.z) * 4.92, d: 6.84 })); // el hueco sigue hasta la orilla
+    const aux = { raiz: t.raiz, desecha: t.desecha, _mete() { } }, largo = def.voids.map((v) => { const a = Math.abs(v.z) - v.d / 2; return { ...v, z: Math.sign(v.z) * (a + 8.34) / 2, d: 8.34 - a }; }); // el hueco sigue hasta la orilla
     pisoArena(aux, { ...def, voids: largo }, q, {
       margen: .35, base: '#a8786a', reflejo: .55, sombras: .55, rough: .8, muros: false,
       color(c) {
