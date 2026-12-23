@@ -55,7 +55,7 @@ export class Hud {
       case 'combo': this.grita('¡Doble!', '', '#ccff00', .8); break;
       case 'propNo': if (this.t - (this.noT || -9) > 2) { this.noT = this.t; this.grita(e.solo === 'banda' ? 'Esa va de rebote' : e.solo === 'zaz' ? 'Esa va de cerca' : 'Aviéntalo al hueco', '', '#f6f4ee', 1.2); } break;
       case 'steal': this.grita('¡Te robó la gorra!', 'Esquiva hasta recuperarla', '#ff4b3e', 1.4); break;
-      case 'bossPhase': this.grita(e.phase >= 3 ? '¡Ya casi!' : '¡Se enojó!', '', '#ff4b3e', 1.1); break;
+      case 'bossPhase': this.grita(e.phase >= 3 ? '¡Ya casi!' : '¡Se enojó!', '', '#ff4b3e', .95); break;
       case 'bossHit': if (this.jefe) { this.jefe.classList.remove('dano'); void this.jefe.offsetWidth; if (!e.block) this.jefe.classList.add('dano'); } break;
       case 'bossKo': this.grita('¡Listo!', JEFES[e.type]?.nombre || '', '#ccff00', 1); break;
       case 'objective': if (e.type === 'tutorial') this._tutorial(e, S); else if (e.type === 'infinito') this.grita(`Oleada ${e.have} limpia`, '', '#ccff00', 1.2); break;

@@ -26,3 +26,5 @@
 #tactil:has(~ #ui .p-dialogo),#tactil:has(~ #ui .p-jefe),#tactil:has(~ #ui .p-vineta){visibility:hidden}
 /* Puntadas en celular parado: varias personas en columna bajo la pausa, y de cuatro en adelante en dos renglones */
 .vidas .v{line-height:1}@media (orientation:portrait){.vidas{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*.45)}.vidas .v:has(.ico:nth-child(4)){display:grid;grid-template-columns:repeat(3,auto);font-size:calc(var(--u)*1.2)}.vidas .v:has(.ico:nth-child(7)){grid-template-columns:repeat(4,auto)}.vidas:has(.jg:nth-child(3)) .f{width:calc(var(--u)*2.9);height:calc(var(--u)*2.9)}}
+/* Vida del jefe y ficha de Osote en celular acostado: entre la palanca y los botones, no debajo de ellos */
+@media (max-height:480px) and (orientation:landscape){#hud:has(~ #tactil.ve) .bjefe,#hud:has(~ #tactil.ve) .tuto{left:calc(148px + var(--si));right:calc(216px + var(--sd));width:auto;translate:none;max-width:none}#hud:has(~ #tactil.ve) .tuto>div:nth-child(2){flex:1}}
