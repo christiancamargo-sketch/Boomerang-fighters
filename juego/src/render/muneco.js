@@ -11,6 +11,7 @@ import { vinil, tela, vestir } from './materiales.js';
 import { texturaCara, celda, EXPR } from './caras.js';
 import { texturaPlayera, texturaGorra } from './telas.js';
 import { creaPlayera } from './playera.js';
+import { creaGorra } from './gorra.js';
 import { PERSONAJE } from '../datos/crew.js';
 import { GORRA } from '../datos/ropa.js';
 import cabeza from '../../recursos/modelos/personajes.json';
@@ -21,6 +22,7 @@ import gCab from '../../recursos/modelos/gorra.json';
 import gBin from '../../recursos/modelos/gorra.bin';
 
 export const PACK = openPack(cabeza, cuerpo), PACK_LOD = openPack(cabezaL, cuerpoL), PACK_GORRA = openPack(gCab, gBin);
+PACK_GORRA.cache.set('gorra', creaGorra(0)); PACK_GORRA.cache.set('gorra_lod', creaGorra(1)); // la gorra se arma por código; del archivo solo se usan los logos
 const H = PACK.head, BONES = H.bones, REST = H.rest.map((r) => new THREE.Vector3(...r)), I = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
