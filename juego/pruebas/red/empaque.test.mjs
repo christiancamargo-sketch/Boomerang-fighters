@@ -1,18 +1,18 @@
-// Prueba los programas ya empaquetados (juego/dist-lan). Si no existen, se salta.
+// Prueba los programas ya empaquetados (juego/dist-lan, o la carpeta que diga LAN). Si no existen, se salta.
 //   GORRAZO_WINE="ruta/a/wine64" prueba también el .exe de Windows (opcional).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { espera, hasta } from './ayuda.mjs';
 import { createMatch, codec } from './partida.mjs';
 import { SalaHost, SalaCliente } from '../../src/net/sala.js';
 import { entradaVacia } from '../../src/net/protocolo.js';
 
-const D = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist-lan');
+const D = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', process.env.LAN || 'dist-lan');
 const f = (n) => join(D, n), falta = (n) => (existsSync(f(n)) ? false : `falta dist-lan/${n}`);
 
 async function juega(t, cmd, args) {

@@ -4,7 +4,7 @@ GORRAZO by INKCAP
 CÓMO SE JUEGA CON AMIGOS (en el mismo Wi-Fi)
 
   1. Abre GORRAZO con doble clic en una computadora. El juego sale en el navegador.
-  2. Elige jugar por Wi-Fi. Aparece un código QR grande.
+  2. En el menú entra a «Sala Wi-Fi» y toca «Crear sala». Sale un código QR grande.
   3. Tus amigos lo escanean con la cámara de su celular (iPhone o Android).
      No instalan nada. Cada quien elige:
         En la tele        su celular es el control y todos miran la pantalla grande
@@ -53,7 +53,11 @@ SI UN CELULAR NO PUEDE ENTRAR
   * En la ventana negra vienen otras direcciones para probar.
   * Si la pantalla del iPhone se apaga sola: Ajustes, Pantalla y brillo,
     Bloqueo automático, 5 minutos.
-  * Si a alguien se le va el Wi-Fi, un bot toma su lugar hasta que vuelva (1 minuto).
+  * Si a alguien se le va el Wi-Fi o se le bloquea el celular, un bot juega por él
+    y su lugar se guarda 1 minuto. Al volver entra solo, sin escanear otra vez.
+  * Si recargaste el juego por error en la computadora, la sala se recupera sola.
+    Tienes 30 segundos.
+  * Si dice «Traen versiones distintas», toca «Recargar» en ese aparato.
 
 
 Incluye Node.js (licencia MIT, nodejs.org).

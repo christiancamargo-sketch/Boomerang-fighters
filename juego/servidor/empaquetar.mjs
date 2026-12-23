@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────
 // ARMA LOS PROGRAMAS DE DOBLE CLIC en juego/dist-lan/
-//   node servidor/empaquetar.mjs [--solo windows,mac,linux] [--sin-zip]
+//   node servidor/empaquetar.mjs [--solo windows,mac,linux] [--sin-zip] [--de dist] [--a dist-lan]
 //
 //   GORRAZO-Windows.exe   un solo archivo: Node oficial + servidor + juego adentro (Node SEA)
 //   GORRAZO-Mac/          carpeta con GORRAZO.command y el Node oficial SIN tocar: así conserva la
@@ -17,13 +17,15 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crc32, deflateRawSync, gunzipSync, gzipSync } from 'node:zlib';
 import { armaControl } from './construir-control.mjs';
 
-const AQUI = dirname(fileURLToPath(import.meta.url)), JUEGO = join(AQUI, '..'), DIST = join(JUEGO, 'dist'), SALIDA = join(JUEGO, 'dist-lan');
+const AQUI = dirname(fileURLToPath(import.meta.url)), JUEGO = join(AQUI, '..'), ARG = process.argv.slice(2);
+const dato = (k, si) => { const i = ARG.indexOf(k); return i >= 0 && ARG[i + 1] ? ARG[i + 1] : si; };
+const DIST = resolve(JUEGO, dato('--de', 'dist')), SALIDA = resolve(JUEGO, dato('--a', 'dist-lan'));
 const CACHE = process.env.GORRAZO_CACHE || join(tmpdir(), 'gorrazo-empaque');
 const NODE = 'v22.23.5', FUSIBLE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 // De https://nodejs.org/dist/v22.23.5/SHASUMS256.txt
@@ -96,7 +98,7 @@ async function losDelJuego() {
   const c = l.findIndex((x) => x.r === 'control.html'); if (c >= 0) l.splice(c, 1);
   l.push({ r: 'control.html', datos: Buffer.from(await armaControl()) });
   if (!l.some((x) => x.r === 'index.html')) {
-    di('⚠ Falta dist/index.html: corre antes «node build.mjs». Sigo con una página provisional.');
+    di(`⚠ Falta ${relative(JUEGO, DIST)}/index.html: corre antes «node build.mjs». Sigo con una página provisional.`);
     l.push({ r: 'index.html', datos: Buffer.from('<!doctype html><html lang="es"><meta charset="utf-8"><title>GORRAZO</title><body style="background:#0b0b0d;color:#ccff00;font:900 italic 9vw Impact,sans-serif;display:grid;place-items:center;height:95vh">GORRAZO') });
   }
   return l;
@@ -218,7 +220,7 @@ function zip(salida, entradas) {
 // ─────────────────────────────────────────────────────────────
 
 async function principal() {
-  const arg = process.argv.slice(2), k = arg.indexOf('--solo'), solo = k >= 0 ? arg[k + 1].split(',') : ['windows', 'mac', 'linux'], conZip = !arg.includes('--sin-zip');
+  const solo = dato('--solo', 'windows,mac,linux').split(','), conZip = !ARG.includes('--sin-zip');
   const { version } = JSON.parse(readFileSync(join(JUEGO, 'package.json'), 'utf8')), tmp = join(CACHE, `armado-${process.pid}`);
   mkdirSync(SALIDA, { recursive: true }); mkdirSync(tmp, { recursive: true });
   try {
