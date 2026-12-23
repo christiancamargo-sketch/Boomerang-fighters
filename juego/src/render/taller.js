@@ -31,6 +31,7 @@ function geoCaja(w, h, d, r) {
   }
   const q = (a, b, c, e) => { F.push([a, b, c], [a, c, e]); }, I = (x, y, z, a) => id[`${x}${y}${z}${a}`];
   for (const s of [-1, 1]) { q(I(s, -1, -1, 0), I(s, 1, -1, 0), I(s, 1, 1, 0), I(s, -1, 1, 0)); q(I(-1, s, -1, 1), I(-1, s, 1, 1), I(1, s, 1, 1), I(1, s, -1, 1)); q(I(-1, -1, s, 2), I(1, -1, s, 2), I(1, 1, s, 2), I(-1, 1, s, 2)); }
+  if (r <= 0) return orienta(P, N, F); // sin bisel: 12 triángulos en vez de 44
   for (const a of [-1, 1]) for (const b of [-1, 1]) { q(I(-1, a, b, 1), I(1, a, b, 1), I(1, a, b, 2), I(-1, a, b, 2)); q(I(a, -1, b, 0), I(a, 1, b, 0), I(a, 1, b, 2), I(a, -1, b, 2)); q(I(a, b, -1, 0), I(a, b, 1, 0), I(a, b, 1, 1), I(a, b, -1, 1)); }
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) F.push([I(x, y, z, 0), I(x, y, z, 1), I(x, y, z, 2)]);
   return orienta(P, N, F);
@@ -103,8 +104,8 @@ export class Taller {
   tubo(pts, r, o = {}) { return this._mete(geoTubo(pts, r, o.seg ?? 7, o.suave ?? true), o); }
   bola(r, o = {}) { const s = new THREE.SphereGeometry(r, o.seg ?? 20, Math.max(6, Math.round((o.seg ?? 20) * .6))); this._mete({ P: [...s.attributes.position.array], N: [...s.attributes.normal.array], I: [...s.index.array] }, o); s.dispose(); return this; }
   geo(g, o = {}) { const n = g.attributes.normal || (g.computeVertexNormals(), g.attributes.normal); return this._mete({ P: [...g.attributes.position.array], N: [...n.array], I: g.index ? [...g.index.array] : [...Array(g.attributes.position.count).keys()] }, o); }
-  /** Pieza de un Pack esculpido (respeta su color, AO y rugosidad; `color` lo multiplica). */
-  modelo(pack, nombre, o = {}) { const r = pack.raw(nombre), P = [...r.pos], N = [], K = []; for (let i = 0; i < r.n; i++) N.push(r.nor[i * 4] / 127, r.nor[i * 4 + 1] / 127, r.nor[i * 4 + 2] / 127); const B = this._bolsa(o.sinSombra ? `${o.mat || 'vinil'}|s` : (o.mat || 'vinil')), b = B.C.length; this._mete({ P, N, I: r.idx }, { ao: 0, ...o }); const c = color(o.color ?? '#ffffff'), q = [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b)]; for (let i = 0; i < r.n; i++) { for (let a = 0; a < 3; a++) B.C[b + i * 4 + a] = r.tin[i * 4 + a] / 255 * q[a]; B.C[b + i * 4 + 3] = o.rough ?? r.tin[i * 4 + 3] / 255; } return this; }
+  /** Pieza de un Pack esculpido (respeta su color, AO y rugosidad; `color` lo multiplica). canto: cuánto se apagan las caras que no miran al frente (letreros de neón legibles). */
+  modelo(pack, nombre, o = {}) { const r = pack.raw(nombre), P = [...r.pos], N = [], K = []; for (let i = 0; i < r.n; i++) N.push(r.nor[i * 4] / 127, r.nor[i * 4 + 1] / 127, r.nor[i * 4 + 2] / 127); const B = this._bolsa(o.sinSombra ? `${o.mat || 'vinil'}|s` : (o.mat || 'vinil')), b = B.C.length; this._mete({ P, N, I: r.idx }, { ao: 0, ...o }); const c = color(o.color ?? '#ffffff'), q = [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b)]; for (let i = 0; i < r.n; i++) { let k = 1; if (o.canto != null) { const z = Math.min(1, Math.max(0, (N[i * 3 + 2] - .62) / .33)); k = Math.sqrt(o.canto + (1 - o.canto) * z * z); } for (let a = 0; a < 3; a++) B.C[b + i * 4 + a] = r.tin[i * 4 + a] / 255 * q[a] * k; B.C[b + i * 4 + 3] = o.rough ?? r.tin[i * 4 + 3] / 255; } return this; }
 
   // ── Atlas de dibujos ──
   _reserva(w, h) { const J = this.jefe, A = J.o.atlas, E = J.est; if (!J.cv) { J.cv = document.createElement('canvas'); J.cv.width = J.cv.height = A; J.ctx = J.cv.getContext('2d'); } w = Math.min(Math.ceil(w), A - 8); h = Math.min(Math.ceil(h), A - 8); if (E.x + w + 6 > A) { E.x = 0; E.y += E.h + 6; E.h = 0; } if (E.y + h > A) { console.warn('atlas lleno', w, h); return null; } const r = { x: E.x + 3, y: E.y + 3, w: w - 2, h: h - 2 }; E.x += w + 6; E.h = Math.max(E.h, h); return r; }

@@ -170,12 +170,14 @@ export class Muneco {
     // lanzar: latigazo
     if (this.lanza < .34) { const u = this.lanza / .34, a = u < .28 ? facil(u / .28) : 1 - facil((u - .28) / .72); chest.rotation.y += lerp(0, .95, a); hips.rotation.y += .35 * a; aR.rotation.set(-1.45 * a, .3 * a, -1.0 * a + aR.rotation.z * (1 - a)); aL.rotation.x += .9 * a; head.rotation.y -= .5 * a; }
     // atrapar: brazo arriba y brinquito
-    if (this.atrapa < .26) { const a = Math.sin(this.atrapa / .26 * Math.PI); aR.rotation.z = lerp(aR.rotation.z, -2.35, a); aR.rotation.x = lerp(aR.rotation.x, -.4, a); head.rotation.z -= .12 * a; }
+    if (this.atrapa < .26) { const a = Math.sin(this.atrapa / .26 * Math.PI); aR.rotation.z = lerp(aR.rotation.z, -1.95, a); aR.rotation.x = lerp(aR.rotation.x, -.5, a); this.alargaR = a; head.rotation.z -= .12 * a; }
     // golpe: remolino con las dos manos · empujón: dos palmas al frente
     if (this.golpe < .28) { const a = Math.sin(clamp(this.golpe / .28, 0, 1) * Math.PI); chest.rotation.y += lerp(-.9, 1.1, facil(this.golpe / .28)) * a; aR.rotation.set(-1.5 * a, 0, -.6 * a); aL.rotation.set(-1.1 * a, 0, .6 * a); }
     if (this.empuja < .30) { const a = Math.sin(clamp(this.empuja / .30, 0, 1) * Math.PI); aL.rotation.set(-1.62 * a, 0, .1); aR.rotation.set(-1.62 * a, 0, -.1); chest.rotation.x += .35 * a; hips.position.z += .10 * a; }
     if (s.aturdido) { head.rotation.z += Math.sin(t * 9) * .22; head.rotation.x += Math.cos(t * 9) * .12; aL.rotation.x = Math.sin(t * 7) * .3; aR.rotation.x = -Math.sin(t * 7) * .3; }
     if (e) this._emote(dt, e, B);
+    // brazos arriba: se estiran para que las manos se vean a los lados de la cabeza y no queden atrás de ella
+    this.alL = damp(this.alL || 0, this.alarga || 0, 16, dt); this.alR = damp(this.alR || 0, Math.max(this.alarga || 0, this.alargaR || 0), 22, dt); this.alarga = this.alargaR = 0; B('handL').position.copy(this.pos0[I.handL]).multiplyScalar(1 + this.alL * .46); B('handR').position.copy(this.pos0[I.handR]).multiplyScalar(1 + this.alR * .46);
 
     aL.rotation.z -= BRAZO; aR.rotation.z += BRAZO;
 
@@ -200,14 +202,14 @@ export class Muneco {
   _emote(dt, e, B) {
     this.emoteT += dt; const t = this.emoteT, aL = B('armL'), aR = B('armR'), h = B('head'), c = B('chest'), k = B('hips'), lL = B('legL'), lR = B('legR'); if (this.emoteDur && t > this.emoteDur) { this.emote = null; this.exprEmote = null; return; }
     const bt = t * TAU * 1.6; this.exprEmote = null;
-    if (e === 'victoria') { const j = Math.max(0, Math.sin(bt * .8)); k.position.y += j * .22; aL.rotation.set(0, 0, 2.5 + Math.sin(bt) * .2); aR.rotation.set(0, 0, -2.5 - Math.sin(bt) * .2); lL.rotation.x = -j * .5; lR.rotation.x = j * .5; h.rotation.x = -.18; this.exprEmote = EXPR.feliz; }
+    if (e === 'victoria') { const j = Math.max(0, Math.sin(bt * .8)); k.position.y += j * .22; aL.rotation.set(-.25, 0, 1.80 + Math.sin(bt) * .22); aR.rotation.set(-.25, 0, -1.80 - Math.sin(bt) * .22); this.alarga = 1; lL.rotation.x = -j * .5; lR.rotation.x = j * .5; h.rotation.x = -.18; this.exprEmote = EXPR.feliz; }
     else if (e === 'baile') { k.rotation.y = Math.sin(bt * .5) * .55; k.position.x = Math.sin(bt * .5) * .08; k.position.y += Math.abs(Math.sin(bt)) * .05; c.rotation.z = Math.sin(bt * .5) * .18; aL.rotation.set(-1.1 + Math.sin(bt) * .7, 0, .5); aR.rotation.set(-1.1 - Math.sin(bt) * .7, 0, -.5); h.rotation.z = -Math.sin(bt * .5) * .16; h.rotation.x = Math.sin(bt) * .08; lL.rotation.x = Math.sin(bt * .5) * .3; lR.rotation.x = -Math.sin(bt * .5) * .3; this.exprEmote = EXPR.feliz; }
-    else if (e === 'saludo') { aR.rotation.set(0, 0, -2.45 + Math.sin(t * 11) * .32); c.rotation.z = -.07; h.rotation.z = .12; this.exprEmote = EXPR.feliz; }
+    else if (e === 'saludo') { aR.rotation.set(-.3, 0, -1.85 + Math.sin(t * 11) * .30); this.alargaR = 1; c.rotation.z = -.07; h.rotation.z = .12; this.exprEmote = EXPR.feliz; }
     else if (e === 'risa') { const q = Math.abs(Math.sin(t * 13)); c.rotation.x = .12 + q * .08; h.rotation.x = -.25 + q * .12; aL.rotation.set(-.9, 0, -.25); aR.rotation.set(-.9, 0, .25); k.position.y += q * .02; this.exprEmote = EXPR.feliz; }
     else if (e === 'enojo') { const q = Math.sin(t * 22) * .05; aL.rotation.set(.2, 0, .75 + q); aR.rotation.set(.2, 0, -.75 - q); h.rotation.y = q * 1.5; lR.rotation.x = -Math.max(0, Math.sin(t * 9)) * .5; this.exprEmote = EXPR.fuerza; }
     else if (e === 'triste') { c.rotation.x = .30; h.rotation.x = .30; h.rotation.y = Math.sin(t * 2.2) * .12; aL.rotation.set(-.25, 0, -.1); aR.rotation.set(-.25, 0, .1); this.exprEmote = EXPR.triste; }
     else if (e === 'pose') { c.rotation.y = -.18; k.position.y += Math.sin(t * 2.2) * .006; aL.rotation.set(.1, 0, .55); aR.rotation.set(-1.0 + Math.sin(t * 2.2) * .03, -.4, -.55); h.rotation.y = .16; h.rotation.z = -.07; this.exprEmote = Math.floor(t / 2.6) % 3 === 1 ? EXPR.pillo : null; }
-    else if (e === 'taza') { aR.rotation.set(0, 0, -2.7); aL.rotation.set(0, 0, 2.7); k.position.y += Math.max(0, Math.sin(t * 5)) * .10; h.rotation.x = -.28; this.exprEmote = EXPR.feliz; }
+    else if (e === 'taza') { aR.rotation.set(-.2, 0, -1.86 - Math.sin(t * 5) * .10); aL.rotation.set(-.2, 0, 1.86 + Math.sin(t * 5) * .10); this.alarga = 1; k.position.y += Math.max(0, Math.sin(t * 5)) * .10; h.rotation.x = -.28; this.exprEmote = EXPR.feliz; }
     else if (e === 'habla') { h.rotation.x += Math.sin(t * 9) * .035; h.rotation.z += Math.sin(t * 3.1) * .05; aR.rotation.x += -.35 + Math.sin(t * 5) * .25; aR.rotation.z -= .25; }
   }
 
