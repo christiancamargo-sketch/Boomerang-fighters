@@ -60,6 +60,8 @@ Capítulos (cada uno: 3 niveles + jefe). El mundo empieza **desteñido** y **rec
 
 Vidas: cada jugador tiene 3 **puntadas** por nivel. Reaparece a los 2.5 s. Si todos se quedan sin puntadas, se repite el nivel. Cada nivel da hasta 3 **sellos**: (1) terminarlo, (2) objetivo propio del nivel, (3) sin perder puntadas. Los sellos desbloquean ropa, gorras y personajes.
 
+**Segunda etapa.** Tres niveles usan lo nuevo: c4n1 lleva la carta de hielo, c5n3 la de gorra gigante y c5n2 es una Cascarita contra los GENERIK. Cada jefe tiene un ataque propio en las fases 2 y 3, con aviso de 0.6 s o más y un lugar seguro al que se llega caminando. Perder tiene su escena («Salió chueca») y desde el segundo intento se ofrece «En tranqui», sin perder sellos. En los diálogos los jefes cambian de gesto.
+
 El texto (diálogos, nombres, descripciones) vive en `juego/src/historia/`; la sim solo recibe números y ids.
 
 ## 3. Arenas (9)
