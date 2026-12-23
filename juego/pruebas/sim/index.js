@@ -1,10 +1,3 @@
-// `node --test pruebas/sim/` llega aquí: corre toda la suite en un solo proceso (~20 s).
-// Por partes: `node --test pruebas/sim/reglas.test.mjs`, etc.
-import './contrato.test.mjs';
-import './reglas.test.mjs';
-import './arenas.test.mjs';
-import './modos.test.mjs';
-import './determinismo.test.mjs';
-import './jefes.test.mjs';
-import './historia.test.mjs';
-import './foto.test.mjs';
+// `node --test pruebas/sim/` llega aquí: corre todos los .test.mjs de la carpeta, también los que se agreguen después.
+import { readdirSync } from 'node:fs';
+for (const f of readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.test.mjs')).sort()) await import(new URL(f, import.meta.url));

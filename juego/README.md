@@ -34,8 +34,8 @@ Convenciones: ángulos en la simulación `a → (x, z) = (cos a, sin a)`; en thr
 ## Revisarlo
 
 ```bash
-node --test pruebas/sim/                       # reglas (111 pruebas)
-for f in pruebas/red/*.test.mjs; do node --test $f; done
+npm test                                      # todo: reglas, red, guardado y sonido (259 pruebas)
+node --test pruebas/sim/                       # solo reglas · pruebas/red/ solo red
 node pruebas/maraton.mjs modos                 # todos los modos con bots en la app real
 node pruebas/maraton.mjs historia              # los 25 niveles
 node pruebas/fuga.mjs gorrazo:callejon aguante:cafe   # memoria entre partidas

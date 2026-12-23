@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test pruebas/sim/",
+    "test": "node --test pruebas/*.test.mjs pruebas/sim/*.test.mjs pruebas/red/*.test.mjs",
     "servidor": "node servidor/servidor.mjs",
     "revisa": "npx -y oxlint@1.99.0 -c pruebas/oxlintrc.json src servidor"
   },
