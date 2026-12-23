@@ -19,3 +19,18 @@ test('los goles de la Cascarita se suman, cuentan para la misión y dan el logro
   P.premiaPartida(r); assert.equal(G.d.stats.goles, 3); assert.equal(G.d.misiones.lista[0].va, 3); P.premiaPartida({ ...r, modo: 'gorrazo' }); assert.equal(G.d.stats.goles, 3, 'los puntos de otro modo no son goles');
   assert.equal(P.premiaPartida(r).misiones.length, 1); assert.ok(G.d.misiones.lista[0].ok); assert.ok(!G.d.logros.goles); G.d.stats.goles = 24; assert.ok(P.premiaPartida(r).logros.some((l) => l.id === 'goles')); G.ya();
 });
+test('ningún premio prometido sale vacío: cada jefe y cada meta de sellos da algo que se ve, y lo que ya compraste te regresa sus gotas', async () => {
+  const P = await import('../src/app/progreso.js'), { guardado: G } = await import('../src/app/guardado.js'), { NIVELES } = await import('../src/sim/index.js'), { PLAYERA } = await import('../src/datos/ropa.js');
+  for (const [porNivel, compra] of [[2, []], [3, []], [2, ['cabra', 'sarape']]]) {
+    Object.assign(G.d.perfil, { nivel: 1, xp: 0, gotas: 1000 }); G.d.tiene = { crew: [], playeras: [...compra], gorras: [] }; G.d.historia.niveles = {}; let tot = 0;
+    for (const N of NIVELES) {
+      P.sumaXp(105); const antes = G.d.perfil.gotas, g = P.guardaNivel(N.id, [true, true, porNivel > 2]), va = P.totalSellos(), metas = P.PREMIOS_SELLOS.filter(([q]) => q > tot && q <= va).length; tot = va;
+      if (N.type === 'jefe') assert.ok(g.premios.length + g.ya.length > metas, `${N.id}: el jefe no dio nada`);
+      assert.ok(g.premios.length + g.ya.length >= metas, `${N.id}: meta de sellos vacía`);
+      assert.equal(G.d.perfil.gotas - antes, g.gotas, `${N.id}: las gotas que dice no son las que dio`);
+      if (N.id === 'c5j') assert.equal(g.ya.find((q) => q.id === 'cabra')?.gotas, compra.length ? PLAYERA.cabra.gotas : undefined);
+      assert.equal(P.guardaNivel(N.id, [true, true, porNivel > 2]).gotas, 0, `${N.id}: repetirlo no vuelve a pagar`);
+    }
+  }
+  G.ya();
+});

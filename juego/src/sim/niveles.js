@@ -76,8 +76,8 @@ export const NIVELES = [
   { id: 'c4j', cap: 4, arena: 'cafe', type: 'jefe', boss: 'espresso', lives: 4, vida: [[1.1, 1.8, 2, 2.2]], extra: { type: 'tiempo', value: 75 } },
 
   // ── 5 · Bordado: el rodeo ──
-  { id: 'c5n1', cap: 5, arena: 'rodeo', type: 'oleadas', lives: 4, nuevo: 'embestida', mods: { ritmo: 1 },
-    waves: [{ foes: [f('copia', 3, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('copia', 1, 'n')] }, { foes: [f('escudo', 1, 'n'), f('dron', 1, 's'), f('copia', 2, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('rociador', 1, 'n'), f('copia', 2)] }],
+  { id: 'c5n1', cap: 5, arena: 'rodeo', type: 'oleadas', lives: 5, nuevo: 'embestida', mods: { ritmo: 1 },
+    waves: [{ foes: [f('copia', 3, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('copia', 1, 'n')] }, { foes: [f('escudo', 1, 'n'), f('dron', 1, 's'), f('copia', 2, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('rociador', 2), f('copia', 2)] }],
     extra: { type: 'vacios', value: 1 } },
   // tres contra los GENERIK: la crew (y Cabrito) contra copias, con las reglas de Cascarita tal cual
   { id: 'c5n2', cap: 5, arena: 'rodeo', type: 'cascarita', need: 3, time: 75, aliado: 'cabrito', nuevo: 'cascarita',

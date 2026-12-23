@@ -5,23 +5,31 @@
 import { guardado as G } from './guardado.js';
 import { CREW } from '../datos/crew.js';
 import { NIVELES } from '../sim/index.js';
+import { GORRA, PLAYERA } from '../datos/ropa.js';
 
 export const hoy = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const semillaDe = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 export const xpNivel = (n) => 100 + (n - 1) * 45;       // lo que cuesta pasar del nivel n al n+1
 export const NIVEL_MAX = 40;
 
-/** Lo que dan en gotas subir de nivel y cada sello nuevo. Medido con principiantes: la historia deja unas 2,000 gotas por hora; al vencer al primer jefe alcanza para una prenda épica (600) y luego para una de 200 a 350 por capítulo. */
-export const POR_NIVEL = 30, POR_SELLO = 10;
+/** Lo que dan en gotas subir de nivel y cada sello nuevo. Medido con principiantes: la historia deja unas 2,000 gotas por hora; al vencer al primer jefe ya alcanza, por poquito, para una prenda épica (600) y luego para una de 200 a 350 por capítulo. */
+export const POR_NIVEL = 30, POR_SELLO = 12;
 /** Premios por subir de nivel (además de las gotas): personajes y ropa. */
 export const PREMIOS_NIVEL = { 2: ['crew', 'seri'], 3: ['gorras', 'cuadros'], 4: ['crew', 'zurci'], 5: ['playeras', 'rayas'], 6: ['gorras', 'camuflaje'], 7: ['crew', 'axo'], 8: ['playeras', 'crew'], 10: ['gorras', 'neon'], 12: ['playeras', 'neon'], 14: ['gorras', 'cafe'], 16: ['playeras', 'huesitos'], 20: ['gorras', 'estrellas'], 25: ['playeras', 'sarape'] };
 /** Premios al vencer a cada jefe: el personaje de su mundo y la gorra (la tinta) recuperada. */
-export const PREMIOS_JEFE = { c1j: [['gorras', 'inkcap-roja']], c2j: [['crew', 'espiral'], ['gorras', 'inkcap-negra'], ['playeras', 'mandala']], c3j: [['crew', 'calaca'], ['gorras', 'inkcap-jaspe'], ['playeras', 'spooky']], c4j: [['crew', 'pegote'], ['gorras', 'inkcap-azul-marino'], ['playeras', 'cafeina']], c5j: [['crew', 'cabrito'], ['gorras', 'inkcap-gris'], ['playeras', 'cabra']], c6j: [['crew', 'generico'], ['gorras', 'inkcap-azul-rey'], ['gorras', 'generik'], ['playeras', 'generik']] };
-export const PREMIOS_SELLOS = [[9, 'gorras', 'flamas'], [18, 'playeras', 'tintazo'], [30, 'gorras', 'sarape'], [45, 'playeras', 'registro'], [60, 'gorras', 'cuernitos']];
+export const PREMIOS_JEFE = { c1j: [['gorras', 'inkcap-roja'], ['playeras', 'tintazo']], c2j: [['crew', 'espiral'], ['gorras', 'inkcap-negra'], ['playeras', 'mandala']], c3j: [['crew', 'calaca'], ['gorras', 'inkcap-jaspe'], ['playeras', 'spooky']], c4j: [['crew', 'pegote'], ['gorras', 'inkcap-azul-marino'], ['playeras', 'cafeina']], c5j: [['crew', 'cabrito'], ['gorras', 'inkcap-gris'], ['playeras', 'cabra']], c6j: [['crew', 'generico'], ['gorras', 'inkcap-azul-rey'], ['gorras', 'generik'], ['playeras', 'generik']] };
+// Ninguna es de alguien que ya venga en la crew para entonces: esa ropa se abre con el personaje, y el mapa prometía un premio que no salía.
+export const PREMIOS_SELLOS = [[9, 'gorras', 'flamas'], [18, 'gorras', 'chorreada'], [30, 'playeras', 'sarape'], [45, 'gorras', 'cafe'], [60, 'playeras', 'neon']];
+
+/** Da una prenda de premio. Si ya la habías conseguido por tu lado, te regresa sus gotas: ni el premio sale vacío ni te arrepientes de haberla comprado. */
+function premia(tipo, id, premios, ya) {
+  const gotas = tipo !== 'crew' && G.d.tiene[tipo].includes(id) ? (tipo === 'gorras' ? GORRA : PLAYERA)[id].gotas : 0;
+  if (gotas) { G.d.perfil.gotas += gotas; ya.push({ tipo, id, gotas }); } else if (G.da(tipo, id)) premios.push({ tipo, id });
+}
 
 export function sumaXp(n) {
-  const p = G.d.perfil, out = { xp: n, de: { nivel: p.nivel, xp: p.xp }, subio: [], premios: [] }; p.xp += Math.round(n);
-  while (p.nivel < NIVEL_MAX && p.xp >= xpNivel(p.nivel)) { p.xp -= xpNivel(p.nivel); p.nivel++; p.gotas += POR_NIVEL; out.subio.push(p.nivel); const r = PREMIOS_NIVEL[p.nivel]; if (r) { const nuevo = r[0] === 'crew' ? (G.d.nuevos.push(`crew:${r[1]}`), true) : G.da(...r); if (nuevo) out.premios.push({ tipo: r[0], id: r[1] }); } }
+  const p = G.d.perfil, out = { xp: n, de: { nivel: p.nivel, xp: p.xp }, subio: [], premios: [], ya: [] }; p.xp += Math.round(n);
+  while (p.nivel < NIVEL_MAX && p.xp >= xpNivel(p.nivel)) { p.xp -= xpNivel(p.nivel); p.nivel++; p.gotas += POR_NIVEL; out.subio.push(p.nivel); const r = PREMIOS_NIVEL[p.nivel]; if (r?.[0] === 'crew') { G.d.nuevos.push(`crew:${r[1]}`); out.premios.push({ tipo: 'crew', id: r[1] }); } else if (r) premia(...r, out.premios, out.ya); }
   if (p.nivel >= NIVEL_MAX) p.xp = Math.min(p.xp, xpNivel(NIVEL_MAX)); out.a = { nivel: p.nivel, xp: p.xp }; G.guarda(); return out;
 }
 
@@ -30,7 +38,7 @@ const golesDe = (r) => (r.modo === 'cascarita' && r.puntos ? r.puntos[r.yo ?? 0]
 export function premiaPartida(r) {
   const s = G.d.stats; s.partidas++; if (r.gano) s.ganadas++; const facil = r.gano && G.aj.dificultad === 'facil' && !['historia', 'practica', 'diario'].includes(r.modo); if (facil) s.tranqui = (s.tranqui || 0) + 1; s.kos += r.kos || 0; s.caidas += r.caidas || 0; s.desvios += r.desvios || 0; s.regresos += r.regresos || 0; s.goles = (s.goles || 0) + golesDe(r); s.minutos += (r.segundos || 0) / 60; s.porModo[r.modo] = (s.porModo[r.modo] || 0) + 1; s.porChar[r.char] = (s.porChar[r.char] || 0) + 1;
   const lug = Math.max(0, (r.n || 2) - (r.lugar || r.n || 2)); const xp = Math.min(160, Math.round(20 + golesDe(r) * 8 + (r.kos || 0) * 5 + (r.desvios || 0) * 4 + (r.gano ? 35 : lug * 6) + Math.min(30, (r.segundos || 0) / 8))), gotas = Math.min(90, Math.round(8 + golesDe(r) * 3 + (r.kos || 0) * 2 + (r.gano ? 20 : lug * 3)));
-  G.d.perfil.gotas += gotas; const m = avanzaMisiones(r), x = sumaXp(xp + m.reduce((a, q) => a + q.xp, 0)); G.d.perfil.gotas += m.reduce((a, q) => a + q.gotas, 0); const l = revisaLogros(); G.guarda(); return { ...x, base: xp, gotas: gotas + x.subio.length * POR_NIVEL, /* lo que se enseña es lo que de verdad entró */ misiones: m, logros: l, sube: facil && s.tranqui === 3 };
+  G.d.perfil.gotas += gotas; const m = avanzaMisiones(r), x = sumaXp(xp + m.reduce((a, q) => a + q.xp, 0)); G.d.perfil.gotas += m.reduce((a, q) => a + q.gotas, 0); const l = revisaLogros(); G.guarda(); return { ...x, base: xp, gotas: gotas + x.subio.length * POR_NIVEL + x.ya.reduce((a, q) => a + q.gotas, 0), /* lo que se enseña es lo que de verdad entró */ misiones: m, logros: l, sube: facil && s.tranqui === 3 };
 }
 
 // ── Misiones del día (3, iguales todo el día) ──
@@ -53,7 +61,7 @@ export const totalSellos = () => Object.values(G.d.historia.niveles).reduce((a, 
 export const pasado = (id) => !!G.d.historia.niveles[id]?.sellos[0];
 export function abierto(id) { const i = NIVELES.findIndex((n) => n.id === id); return i <= 0 || pasado(NIVELES[i - 1].id) || pasado(id) || (i === 1 && G.d.historia.visto.saltoTutorial); }
 export const siguiente = () => NIVELES.find((n) => !pasado(n.id) && abierto(n.id) && !(n.id === 'c0' && G.d.historia.visto.saltoTutorial)) || null;
-export function guardaNivel(id, sellos) { const H = G.d.historia.niveles, a = H[id]?.sellos || [false, false, false], n = a.map((v, i) => v || !!sellos[i]), nuevos = n.filter((v, i) => v && !a[i]).length, primera = !a[0] && n[0]; H[id] = { sellos: n }; const premios = []; if (primera) for (const [t, x] of PREMIOS_JEFE[id] || []) if (G.da(t, x)) premios.push({ tipo: t, id: x }); const tot = totalSellos(); for (const [q, t, x] of PREMIOS_SELLOS) if (tot >= q && G.da(t, x)) premios.push({ tipo: t, id: x }); G.d.perfil.gotas += nuevos * POR_SELLO; if (id === 'c6j' && n[0]) G.d.historia.fin = true; G.guarda(); return { nuevos, primera, premios, gotas: nuevos * POR_SELLO }; }
+export function guardaNivel(id, sellos) { const H = G.d.historia.niveles, a = H[id]?.sellos || [false, false, false], n = a.map((v, i) => v || !!sellos[i]), nuevos = n.filter((v, i) => v && !a[i]).length, primera = !a[0] && n[0]; H[id] = { sellos: n }; const premios = [], ya = []; if (primera) for (const [t, x] of PREMIOS_JEFE[id] || []) premia(t, x, premios, ya); const tot = totalSellos(); for (const [q, t, x] of PREMIOS_SELLOS) if (tot >= q) { if (tot - nuevos < q) premia(t, x, premios, ya); else if (G.da(t, x)) premios.push({ tipo: t, id: x }); /* partidas guardadas de antes */ } G.d.perfil.gotas += nuevos * POR_SELLO; if (id === 'c6j' && n[0]) G.d.historia.fin = true; G.guarda(); return { nuevos, primera, premios, ya, gotas: nuevos * POR_SELLO + ya.reduce((a, q) => a + q.gotas, 0) }; }
 
 // ── Logros ──
 // v: [lo que llevas, lo que hace falta]. Se cumple cuando lo primero alcanza a lo segundo.
