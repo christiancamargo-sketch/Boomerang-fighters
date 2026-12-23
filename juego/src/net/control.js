@@ -437,7 +437,7 @@ function pantallaMando() {
       const antes = h; h = l;
       dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Vidas' : 'Puntos';
       dato('.kos', l.kos);
-      if (l.orilla !== antes?.orilla || l.carta !== antes?.carta) { $('.guia', el).textContent = l.carta ? 'Palanca: cambiar · Toca: esta' : l.orilla ? 'Avienta globos' : 'Arrastra y suelta'; el.classList.toggle('orilla', !!l.orilla); }
+      if (l.orilla !== antes?.orilla || l.carta !== antes?.carta || l.gorra !== antes?.gorra) { $('.guia', el).textContent = l.carta ? 'Mueve y toca' : l.orilla ? 'Avienta globos' : l.gorra !== 'puesta' ? 'Toca para que regrese' : 'Arrastra y suelta'; el.classList.toggle('orilla', !!l.orilla); el.classList.toggle('escoge', !!l.carta); }
       if (l.gorra !== antes?.gorra) {
         lanza.dataset.gorra = l.gorra;
         $('.hueco text', el).textContent = l.gorra === 'regresa' ? 'VIENE' : 'LLAMAR';
@@ -445,7 +445,6 @@ function pantallaMando() {
         else if (l.gorra === 'puesta' && antes) { lanza.classList.remove('vuela'); lanza.classList.add('cae'); if (inp.fire) { t0 = performance.now(); lanza.classList.add('llena'); } }
         const sinG = l.gorra !== 'puesta';
         $('.icoG', el).innerHTML = sinG ? ICONO.empujon : ICONO.golpe; $('.bgolpe span', el).textContent = sinG ? 'Empujar' : 'Golpe';
-        $('.guia', el).textContent = sinG ? 'Toca para que regrese' : 'Arrastra y suelta';
       }
       if (l.dash !== antes?.dash) {
         bd.classList.toggle('lleno', !l.dash);
