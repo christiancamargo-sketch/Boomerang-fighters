@@ -41,7 +41,7 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | `playT` · `matchT` | s de juego de esta ronda · de toda la partida |
 | `freeze` | ticks de congelado que faltan (*hitstop*); mientras es >0 nada se mueve |
 | `round` | 1, 2, 3… |
-| `timeLeft` | s o `null` (pinta y niveles con tiempo) |
+| `timeLeft` | s o `null` (pinta, cascarita y niveles con tiempo) |
 | `mode, arena, points, stage` | `stage` = id del nivel o `null` |
 | `walls {x0,x1,z0,z1}` | muros vivos; en muerte súbita `x0/x1` se cierran |
 | `sudden` | 0 no · 1 aviso (1 s) · 2 cerrando |
@@ -54,6 +54,7 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | `hazards` | §3 |
 | `gold` | `null` o `{x,z,holder,t}`; con `holder ≥ 0` va en la cabeza de ese jugador; `t` = s tirada (a los 9 s cambia de lugar) |
 | `hot` | `null` o `{holder,t,max}` |
+| `ball` | `null` o `{x,z,y,r,vx,vz,by,st,t,gol,oro}` el balón de Cascarita §14 |
 | `paint` | `null` o `{w,h,cell,rev,cells,dirty}` §2 |
 | `share[]` | % de piso (1 decimal) por dueño: jugador, o equipo si hay equipos |
 | `teamScore` | `null` o puntos por equipo |
@@ -189,6 +190,10 @@ En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita s
 | `cartas` · `cartaSel` · `cartaElige` | `quien,ops` (empieza la fase `carta`) · `quien,sel` · `quien,id,sel,azar` (`azar:true` = no contestó) |
 | `truena` | `by,x,z,r` (carta «Gorra tronadora») |
 | `banqueta` · `globo` · `globoCae` | `i,x,z` (ya está en la orilla) · `i,id,x,z,tx,tz,dur` · `i,id,x,z,r,a:[a quiénes manchó]` |
+| `kick` · `ballBounce` · `ballLand` | `i(−1 = la cabra, la prensa, la caja…),tipo,x,z,ang,v,fuerte` · `x,z,nx,nz,v,what('muro'\|'mueble'\|'poste'\|'red'\|'tag')` · `x,z,v` |
+| `ballPull` · `ballHit` · `save` | `i,x,z,ang` (la gorra lo viene jalando) · `v,by,x,z,ang,s` ¡balonazo! · `i,by,x,z` (la sacó de la raya) |
+| `ballFall` · `ballStuck` · `ballDrop` | `x,z,kind,i` · `x,z` · `x,z,t,why('hueco'\|'atorado')` viene cayendo del cielo |
+| `goal` · `golden` | `team,i,own,asist,con,x,z,v,score:[a,b],oro,fin` (`own`: autogol de `i`) · `st` empieza el gol de oro |
 | `laser` · `mandala` · `jet` · `press` · `portal` | `st,z,t` · `st('warn'\|'turn'),w,t` · `x,z,r,t` · `k,st,x,z,t` · `who('player'\|'cap'),i,a,b,x,z,x2,z2` |
 | `gore` | `st('warn'\|'run'\|'end'\|'crash'),lane,dir,x,z,ang` |
 | `tele` · `teleHit` | lo mismo que `state.tele` al nacer · al caer |
@@ -198,7 +203,7 @@ En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita s
 | `wave` · `objective` · `combo` · `stage` | `n,total` · `type,step?,idx?,ok?,have?` · `i` · `ok,stars,reason` |
 | `propSpawn` · `propHit` · `propKo` · `propNo` · `propTake` | `id,type,x,z` · `+hp,by` · `+by,cause` · `+solo` (así no vale) · `i,id,type,x,z,have,need` |
 
-`roundEnd.reason`: `ganador` · `dobleKo` · `tiempo` · `puntos` · los de nivel. `winner −1` = empate.
+`roundEnd.reason`: `ganador` · `dobleKo` · `tiempo` · `puntos` · en Cascarita también `oro` y `lado` · los de nivel. `winner −1` = empate.
 
 ## 8. Foto de red (`foto.js`)
 
@@ -263,3 +268,15 @@ Con `rules.banqueta` en gorrazo, equipos y lata de 3 personas en adelante: a los
 - El globo tarda 0.72 s + 0.05 s/m; en `t = dur` salpica 1.3 m: empujoncito de unos 0.7 m, 0.75 s lento, y 1.8 s sin que otro le haga nada. En dash no mancha. Jamás empuja hacia un hueco, no da crédito de KO ni cuenta para ganar; `players[i].alive` sigue en `false`.
 - **Medido** (`medir-cartas.mjs banqueta 90 4` y `60 8`): con o sin banqueta el nivel más alto gana 57 y 55 % (con 8: 57 y 58 %) y la ronda dura lo mismo (±0.5 s), aun con toda la orilla aventando perfecto y sin descanso.
 
+## 14. Cascarita (`cascarita.js`, `cascarita_bots.js`)
+
+Futbol callejero entre dos equipos en las nueve arenas. Primero a `points` (3) o el que lleve más en `time` s (120, solo corre en `play`); empate = gol de oro (`ball.oro`), y si en 45 s nadie anota pierde quien tenga el balón en su mitad (`reason 'lado'`).
+
+- **Cancha:** `defDe(modo, arena, slots)` da la arena con porterías; úsala siempre en lugar de `ARENAS[arena]`. Trae `xg` (línea de gol en `x = ±xg`), `bocas [izq, der]` (ancho de cada portería), `cancha {xr, R}` (esquinas redondas de llantas) y `saque`. Las piezas nuevas de `obstacles` llevan `gol: true` (`poste`, `red`, `llantas`). El equipo 0 cuida la izquierda y el 1 la derecha, siempre.
+- **Quien va solito** cuida una portería más chica, y el equipo con menos gente se levanta más rápido (`respawnT`).
+- **`ball.st`:** `saque` quieto en el centro · `juego` · `cae` por un hueco · `entra` viene del cielo (`y` baja de 8 a 0) · `gol` en la red. `by` = último que lo tocó; `gol` = equipo que acaba de anotar (−1).
+- **Qué lo mueve:** caminar lo lleva; golpe 13 m/s, dash 13.5, empujón 9.5, gorra 4 a 19 según con cuánto llegue (con Sticker ×1.2, tope 21). Desde 14.5 es cañonazo (`kick.fuerte`). La gorra de regreso lo jala. Hay un imán leve hacia la portería contraria. A más de 12.5 m/s le da un balonazo a quien se atraviese (lo avienta, no lo tumba).
+- **Nunca se queda atorado:** la orilla y el bordo de los huecos lo escupen tantito; a los 5 s en el mismo lugar brinca solo y a los 9.5 vuelve al centro.
+- **Goles:** `players[i].score` = goles de cada quien, `teamScore` los del equipo. Si a quien defiende solo le rebotó en el cuerpo y un rival lo había tocado en los últimos 3 s, el gol es del rival; si no, autogol.
+- Cada gol: 9 ticks de congelado, `roundEnd` 3.2 s (se puede celebrar corriendo) y otra ronda con su 3-2-1. El evento `roundEnd` solo sale al acabar el partido.
+- **Bots:** papeles cada 0.3 s por equipo (`ataca`, `cuida`, `apoya`, `solo`). `node pruebas/cascarita.mjs 40 4 normal` mide goles por minuto, duración, autogoles, lados y atorones.

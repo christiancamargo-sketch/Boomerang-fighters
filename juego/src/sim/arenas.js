@@ -183,9 +183,9 @@ function sdObst(o, x, z) {
 
 /** Distancia a la pared del cuarto (positiva adentro). Respeta esquinas redondas. */
 function sdMuro(def, x, z) {
-  const hw = def.w / 2, hd = def.d / 2, R = def.corner;
+  const hw = def.w / 2, hd = def.d / 2, K = def.cancha, R = K ? K.R : def.corner, hx = K ? K.xr : hw; // Cascarita: esquinas de llantas a ras de la portería
   const ax = Math.abs(x), az = Math.abs(z);
-  if (R > 0 && ax > hw - R && az > hd - R) return R - Math.sqrt((ax - hw + R) ** 2 + (az - hd + R) ** 2);
+  if (R > 0 && ax > hx - R && az > hd - R) return R - Math.sqrt((ax - hx + R) ** 2 + (az - hd + R) ** 2);
   return Math.min(hw - ax, hd - az);
 }
 
@@ -218,7 +218,8 @@ export class Escenario {
     this.hw = def.w / 2;      // media anchura jugable (la muerte súbita la encoge)
     this.hw0 = def.w / 2;
     this.hd = def.d / 2;
-    this.R = def.corner;
+    this.R = def.cancha ? def.cancha.R : def.corner;
+    this.xr = def.cancha ? def.cancha.xr : def.w / 2; // hasta dónde llegan las esquinas redondas
     this.tags = [];           // muros de tag vivos: {s, ux, uz, hl, ht}
     this.campos = camposDe(def);
     this.obs = def.obstacles.map((o) => ({
@@ -243,7 +244,7 @@ export class Escenario {
     if (o.z < -hz) { o.z = -hz; hit = true; } else if (o.z > hz) { o.z = hz; hit = true; }
     const R = this.R;
     if (R > 0) {
-      const cx = this.hw0 - R, cz = this.hd - R;
+      const cx = this.xr - R, cz = this.hd - R;
       const ax = Math.abs(o.x) - cx, az = Math.abs(o.z) - cz;
       if (ax > 0 && az > 0) {
         const d = Math.sqrt(ax * ax + az * az), lim = R - r;
@@ -348,7 +349,7 @@ export class Escenario {
     if (z > hz) return this._pared(0, -1, x, hz);
     const R = this.R;
     if (R > 0) {
-      const cx = this.hw0 - R, cz = this.hd - R;
+      const cx = this.xr - R, cz = this.hd - R;
       const ax = Math.abs(x) - cx, az = Math.abs(z) - cz;
       if (ax > 0 && az > 0) {
         const d = Math.sqrt(ax * ax + az * az), lim = R - r;

@@ -46,10 +46,10 @@ export function planFut(c) {
   c.tiroB = 0;
   if (!(c.t < c.futT)) { // cada ratito cambia de idea (y de error)
     c.futT = c.t + c.rng.range(0.8, 1.9);
-    c.futErr = c.rng.bell() * D.aimError * 1.1; c.futZ = c.rng.range(-1.1, 1.1);
+    c.futErr = c.rng.bell() * D.aimError * 1.1; c.futZ = c.rng.range(-1, 1) * Math.max(0.3, F.media(q) - 1.4);
     c.descuido = c.rng.chance(D.torpe * 0.2);          // le pega como caiga: de aquí salen los autogoles
     c.terco = c.rng.chance(0.25 + c.valor * 0.35);     // prefiere llevarla pegada al pie
-    c.bravo = c.rng.chance(rol === 'apoya' ? 0.55 : 0.12 + c.valor * 0.2); // anda buscando a quién tumbar
+    c.bravo = c.rng.chance(rol === 'apoya' ? 0.4 : 0.05 + c.valor * 0.15); // anda buscando a quién tumbar
   }
   if (b.st === 'cae' || b.st === 'entra') { // esperar a que caiga, sin ponerse abajo
     c.meta = rol === 'cuida' ? [-q * (F.xg - 2.2), 0] : F.libre(b.st === 'entra' ? b.x - q * 2.2 : -q * 2.2, rol === 'apoya' ? 3 * c.lado : 0.8 * c.lado);
@@ -68,11 +68,11 @@ function ataja(c, q) {
   if (b.vx * q > -3.2) return false;
   const t = (gx - b.x) / b.vx; if (t < 0 || t > 1.5) return false;
   let z = b.z + b.vz * t; if (Math.abs(z) > F.esc.hd - 0.8) z = Math.sign(z) * 2 * (F.esc.hd - 0.8) - z; // una banda
-  if (Math.abs(z) > 3.1) return false;
+  const mb = F.media(-q); if (Math.abs(z) > mb + 0.6) return false;
   const v = hyp(b.vx, b.vz); if (v > 11 && c.t < (c.susto || 0)) return false;
   if (!(c.visT > c.t - 0.6)) { c.visT = c.t; c.reaT = c.t + D.reaction * c.rng.range(0.6, 1.3); c.adivina = c.rng.bell() * D.aimError * 3.2; } else c.visT = c.t;
   if (c.t < c.reaT) return false;
-  z = clamp(z + c.adivina, -2, 2);
+  z = clamp(z + c.adivina, 0.4 - mb, mb - 0.4);
   // meterse en la línea del balón lo más adelante que alcance
   const ux = b.vx / v, uz = b.vz / v, ad = clamp((s.x - b.x) * ux + (s.z - b.z) * uz, 0.5, v * t), px = b.x + ux * ad, pz = b.z + uz * ad;
   const cerca = dist(px, pz, s.x, s.z), ta = ad / v, llega = cerca / PT.speed < ta;
@@ -94,7 +94,7 @@ function cuida(c, q) {
   if (d < 5.2 + c.valor * 1.6 && (mia < otro + 1.2 || d < 3.4)) { ataca(c, q, true); return; }
   if (d < 4 && (s.x - b.x) * q > 0.2) { ataca(c, q, true); return; } // se le coló: a sacarla de la raya
   const k = clamp((d - 3) / 12, 0, 1), sale = 1.15 + k * (1.6 + c.valor * 1.8), l = d || 1;
-  c.meta = [gx + (b.x - gx) / l * sale + q * 0.2, clamp((b.z) / l * sale * 1.15, -1.9, 1.9)];
+  c.meta = [gx + (b.x - gx) / l * sale + q * 0.2, clamp((b.z) / l * sale * 1.15, 0.5 - F.media(-q), F.media(-q) - 0.5)];
   // desde la portería también se juega a gorrazos
   const o = c.obj, od = o ? dist(o.x, o.z, s.x, s.z) : 99;
   if (od < 2.8 && c.bravo) c.pega = o;
@@ -221,7 +221,7 @@ export function tiraBalon(c, o) {
 export function paraMiPorteria(c) {
   const F = c.m.fut, b = F.b, s = c.s, q = F.dir(s.team), dx = b.x - s.x, dz = b.z - s.z;
   if (c.descuido || dx * q > -0.2) return false;
-  return Math.abs(b.z + dz / Math.abs(dx) * Math.abs(-q * F.xg - b.x)) < FUT.boca / 2 + 0.6;
+  return Math.abs(b.z + dz / Math.abs(dx) * Math.abs(-q * F.xg - b.x)) < F.media(-q) + 0.6;
 }
 
 /** Dash para atajar o para patear cuando no trae gorra. */

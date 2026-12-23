@@ -21,14 +21,14 @@ export const FUT = {
   vmax: 21, fuerte: 14.5,                                // desde «fuerte» es cañonazo
   roce: 0.55, freno: 1.1, grav: 22, bote: 0.5,
   rebote: { muro: 0.8, mueble: 0.72, poste: 0.86, red: 0.12, tag: 0.75 },
-  cuerpo: 0.1, dash: 13.5, zaz: 13, empujon: 9.5,       // patadas sin gorra
-  gorra0: 4, gorra1: 15, gorraExp: 1.3, sticker: 1.2,    // velocidad = gorra0 + gorra1·(v/22)^exp
+  cuerpo: 0, dash: 13.5, zaz: 13, empujon: 9.5,       // patadas sin gorra
+  gorra0: 2, gorra1: 17.5, gorraExp: 1.7, sticker: 1.2,   // velocidad = gorra0 + gorra1·(v/22)^exp
   jala: 0.17, jalaVel: 0.62,                             // la gorra de regreso arrastra el balón
   iman: 0.45, imanK: 0.5,                                // ayudita hacia la portería contraria
   balonazo: 12.5, balonazoD: 1.7, balonazoStun: 0.35,
-  salta: 6, hoyo: 0.2,                                // más rápido que esto brinca los huecos
+  salta: 4.5, hoyo: 0.34,                               // más rápido que esto brinca los huecos
   cae: 0.9, entra: 0.85, alto: 8,
-  pendiente: 5, holgura: 1.5, bordo: 0.9,                // la orilla (y el bordo de los huecos) «escupe» tantito el balón lento
+  pendiente: 5, holgura: 1.5, bordo: 1.3,                // la orilla (y el bordo de los huecos) «escupe» tantito el balón lento
   brinco: 5, atorado: 9.5, zona: 1.4,
 };
 
@@ -42,7 +42,7 @@ const CANCHAS = {
   callejon: { quita: ['crate'], mueve: { 'crate-stack': [12.35, 6.8] }, saque: [[0, 0]] },
   museo: { quita: ['bench'], huecos: [[0, 6.1], [0, -6.1]], saque: [[0, 0]] },
   azotea: { mueve: { tinaco: [6.5, 3.1], gas: [12.2, 7] }, huecos: [[0, 5.9, 1.8, 4.2], [0, -5.9, 1.8, 4.2]], saque: [[0, 0]] },
-  popup: { quita: ['table'], huecos: [[-7.7, 5.7], [7.7, -5.7]], saque: [[0, 0]] },
+  popup: { boca: 4.5, quita: ['table'], huecos: [[-7.7, 5.7], [7.7, -5.7]], saque: [[0, 0]] },
   estudio: { mueve: { camilla: [12.3, 6.5] }, saque: [[0, 2.6], [0, -2.6]] },
   panteon: { portales: 4.15, mueve: { arbol: [12.1, 7] }, saque: [[0, 0]] },
   cafe: { mueve: { azucarera: [12.2, 7.1] }, huecos: [[7.2, -6.2], [-7.2, 6.2]], saque: [[0, 0]] },
@@ -51,10 +51,21 @@ const CANCHAS = {
 };
 const hechas = new Map();
 
-/** La arena con porterías. Mismo formato que ARENAS[id], más `goles` y `saque`. */
-export function canchaDe(id) {
-  if (hechas.has(id)) return hechas.get(id);
-  const A = ARENAS[id], K = CANCHAS[id] || {}, hw = A.w / 2, hd = A.d / 2, xg = hw - FUT.fondo, zp = FUT.boca / 2 + FUT.poste;
+/** Cuántos son en cada equipo (misma regla que la partida: sin equipo elegido se reparten uno y uno). */
+export function bandos(slots) {
+  const t = slots.map((s, i) => (Number.isInteger(s.team) && s.team >= 0 ? s.team : i % 2)), ids = [...new Set(t)].sort((a, b) => a - b);
+  const n = [0, 0]; t.forEach((x, i) => { n[ids.length < 2 ? i % 2 : Math.min(1, ids.indexOf(x))]++; });
+  return n;
+}
+
+/** Media portería según cuántos la cuidan: solito, portería chica; y si son menos que los otros, tantito más. */
+const bocaDe = (base, cuidan, atacan) => Math.round(base * (cuidan < 2 ? 0.66 : 1) * clamp(Math.sqrt(cuidan / atacan), 0.8, 1) * 20) / 20;
+
+/** La arena con porterías. Mismo formato que ARENAS[id], más `xg`, `bocas`, `cancha` y `saque`. n = [cuántos a la izquierda, a la derecha]. */
+export function canchaDe(id, n = [2, 2]) {
+  const base = (CANCHAS[id] || {}).boca || FUT.boca, bocas = [bocaDe(base, n[0], n[1]), bocaDe(base, n[1], n[0])], clave = `${id} ${bocas}`;
+  if (hechas.has(clave)) return hechas.get(clave);
+  const A = ARENAS[id], K = CANCHAS[id] || {}, hw = A.w / 2, hd = A.d / 2, xg = hw - FUT.fondo;
   const quita = new Set(K.quita || []);
   const obstacles = [];
   for (const o of A.obstacles) {
@@ -67,6 +78,7 @@ export function canchaDe(id) {
     obstacles.push(n);
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const zp = bocas[sx < 0 ? 0 : 1] / 2 + FUT.poste;
     obstacles.push({ x: sx * xg, z: sz * zp, w: FUT.poste * 2, d: FUT.poste * 2, r: FUT.poste, h: 1.3, kind: 'poste', gol: true });
     obstacles.push({ ...C(sx * (hw - FUT.fondo / 2), sz * zp, FUT.fondo, 0.3, 1.2, 'red'), gol: true });
     // junto a cada portería, llantas hasta donde empieza la esquina redonda: así el balón no se encierra detrás de los postes
@@ -77,13 +89,13 @@ export function canchaDe(id) {
   const hazards = { ...A.hazards };
   if (K.portales) hazards.portals = A.hazards.portals.map((p) => (Math.abs(p.nx) ? { ...p, x: -p.nx * (hw - 1.5), z: K.portales * p.nx } : p));
   if (K.sinCarril !== undefined) hazards.goat = { ...A.hazards.goat, lanes: A.hazards.goat.lanes.filter((l) => l.at !== K.sinCarril) };
-  const def = { ...A, obstacles, voids, hazards, cancha: { R: FUT.esquina, xr: xg + 0.1 }, xg, saque: K.saque || [[0, 0]] };
-  hechas.set(id, def);
+  const def = { ...A, obstacles, voids, hazards, cancha: { R: FUT.esquina, xr: xg + 0.1 }, xg, bocas, saque: K.saque || [[0, 0]] };
+  hechas.set(clave, def);
   return def;
 }
 
 /** Definición de la arena según el modo (la usan la simulación, la vista y la predicción por Wi-Fi). */
-export const defDe = (modo, arena) => (modo === 'cascarita' && ARENAS[arena] ? canchaDe(arena) : ARENAS[arena]);
+export const defDe = (modo, arena, slots) => (modo === 'cascarita' && ARENAS[arena] ? canchaDe(arena, slots ? bandos(slots) : undefined) : ARENAS[arena]);
 
 // ── Mapas del balón: hacia dónde rueda si se queda en un rincón y por dónde se llega al gol ──
 const mapas = new WeakMap(), PASOS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
@@ -93,8 +105,8 @@ function mapaDe(def) {
   if (M) return M;
   const c = camposDe(def), n = c.nx * c.nz, R = FUT.r, cabe = new Uint8Array(n);
   const X = (k) => (k % c.nx + 0.5) * c.cell - def.w / 2, Z = (k) => (((k / c.nx) | 0) + 0.5) * c.cell - def.d / 2;
-  const boca = (k) => Math.abs(Z(k)) < FUT.boca / 2 - 0.4 && Math.abs(X(k)) > def.xg - 2;
-  for (let k = 0; k < n; k++) cabe[k] = c.libre[k] >= R - 0.2 || (boca(k) && Math.abs(Z(k)) < FUT.boca / 2 - R + 0.1) ? 1 : 0;
+  const med = (k) => def.bocas[X(k) < 0 ? 0 : 1] / 2, boca = (k) => Math.abs(Z(k)) < med(k) - 0.4 && Math.abs(X(k)) > def.xg - 2;
+  for (let k = 0; k < n; k++) cabe[k] = c.libre[k] >= R - 0.2 || (boca(k) && Math.abs(Z(k)) < med(k) - R + 0.1) ? 1 : 0;
   /** Dijkstra desde varias celdas. costo(k) = extra por pisar esa celda. */
   const corre = (fuentes, costo) => {
     const d = new Float32Array(n).fill(1e9), padre = new Int32Array(n).fill(-1), listo = new Uint8Array(n);
@@ -126,7 +138,7 @@ function mapaDe(def) {
     fx[k] = dx / l * f; fz[k] = dz / l * f;
   }
   const estorba = (k) => (c.hueco[k] < 0.5 ? 6 : c.hueco[k] < 1.1 ? 1.5 : 0) + (c.libre[k] < R + 0.25 ? 1.2 : 0);
-  const gol = [-1, 1].map((s) => { const f = []; for (let k = 0; k < n; k++) if (cabe[k] && Math.abs(X(k) - s * def.xg) < 0.51 && Math.abs(Z(k)) < 1.3) f.push(k); return corre(f, estorba); });
+  const gol = [-1, 1].map((s) => { const f = []; for (let k = 0; k < n; k++) if (cabe[k] && Math.abs(X(k) - s * def.xg) < 0.51 && Math.abs(Z(k)) < med(k) - 1) f.push(k); return corre(f, estorba); });
   M = { c, X, Z, cabe, fx, fz, gol, cel: (x, z) => clamp(Math.floor((z + def.d / 2) / c.cell), 0, c.nz - 1) * c.nx + clamp(Math.floor((x + def.w / 2) / c.cell), 0, c.nx - 1) };
   mapas.set(def, M);
   return M;
@@ -141,6 +153,9 @@ export class Cascarita {
     this.vuelta = [0, 1].map((t) => [[8.8, -4.6], [8.8, 4.6], [6.2, -6], [6.2, 6], [5.6, 0]].map(([x, z]) => this.libre(t ? x : -x, t ? z : -z)));
     this.reinicia();
   }
+
+  /** Media boca de la portería de ese lado (signo de x). */
+  media(x) { return this.def.bocas[x < 0 ? 0 : 1] / 2; }
 
   /** +1 si ese equipo ataca hacia la derecha. */
   dir(team) { return team === 0 ? 1 : -1; }
@@ -262,7 +277,7 @@ export class Cascarita {
   _toca(x, z) {
     const e = this.m.esc, r = FUT.r, h = this.h ||= { nx: 0, nz: 0, x: 0, z: 0, que: '' }, hx = e.hw - r, hz = e.hd - r;
     const pon = (nx, nz, px, pz, que) => { h.nx = nx; h.nz = nz; h.x = px; h.z = pz; h.que = que; return true; };
-    if (Math.abs(x) > hx) return pon(-Math.sign(x), 0, Math.sign(x) * hx, z, Math.abs(z) < FUT.boca / 2 ? 'red' : 'muro');
+    if (Math.abs(x) > hx) return pon(-Math.sign(x), 0, Math.sign(x) * hx, z, Math.abs(z) < this.media(x) ? 'red' : 'muro');
     if (Math.abs(z) > hz) return pon(0, -Math.sign(z), x, Math.sign(z) * hz, 'muro');
     if (e.R > 0) {
       const cx = e.xr - e.R, cz = e.hd - e.R, ax = Math.abs(x) - cx, az = Math.abs(z) - cz;
@@ -394,11 +409,11 @@ export class Cascarita {
     if (i >= 0) this._toque(i, tipo); else this.tipo = tipo;
     // ¿va que vuela para adentro?
     const s = Math.sign(b.vx), t = s ? (s * this.xg - b.x) / b.vx : 9, z = b.z + b.vz * t;
-    this.tiro = t > 0 && t < 1.7 && Math.abs(z) < FUT.boca / 2 - 0.3 ? { i, lado: s > 0 ? 1 : 0, t: t + 0.5 } : null;
+    this.tiro = t > 0 && t < 1.7 && Math.abs(z) < this.media(s) - 0.3 ? { i, lado: s > 0 ? 1 : 0, t: t + 0.5 } : null;
   }
 
   _iman(i, ang) {
-    const b = this.b, s = this.dir(this.m.state.players[i].team), x = s * (this.xg + 0.6), z = clamp(b.z + Math.tan(ang) * (x - b.x), -1.3, 1.3);
+    const b = this.b, s = this.dir(this.m.state.players[i].team), x = s * (this.xg + 0.6), z = clamp(b.z + Math.tan(ang) * (x - b.x), -this.media(s) + 1.1, this.media(s) - 1.1);
     const e = angDelta(ang, Math.atan2(z - b.z, x - b.x)), a = Math.abs(e);
     return a > FUT.iman ? ang : ang + e * FUT.imanK * (1 - a / FUT.iman);
   }
@@ -419,12 +434,12 @@ export class Cascarita {
   // ── Gol ──────────────────────────────────────────────────
   _gol() {
     const b = this.b, m = this.m, S = m.state;
-    if (Math.abs(b.x) < this.xg + 0.3 || Math.abs(b.z) > FUT.boca / 2) return false;
+    if (Math.abs(b.x) < this.xg + 0.3 || Math.abs(b.z) > this.media(b.x)) return false;
     const de = b.x < 0 ? 0 : 1, team = 1 - de; // el equipo que cuida esta portería y el que anota
-    let i = b.by, own = i >= 0 && S.players[i].team === de;
+    let con = this.tipo, i = b.by, own = i >= 0 && S.players[i].team === de;
     if (own) { // si un rival lo traía encima (o ya lo había tirado) y solo le rebotó en el cuerpo, no es autogol
       const n = this.ult.length, u = this.ult[n - 1];
-      if (u && u.tipo === 'cuerpo') for (let k = n - 2; k >= 0; k--) { const w = this.ult[k]; if (S.players[w.i].team !== team) continue; if (w.t < 3) { i = w.i; own = false; } break; }
+      if (u && u.tipo === 'cuerpo') for (let k = n - 2; k >= 0; k--) { const w = this.ult[k]; if (S.players[w.i].team !== team) continue; if (w.t < 3) { i = w.i; con = w.tipo; own = false; } break; }
     }
     let asist = -1;
     if (!own && i >= 0) for (let k = this.ult.length - 1; k >= 0; k--) { const u = this.ult[k]; if (u.i === i) continue; if (S.players[u.i].team === team && u.t < 5) asist = u.i; break; }
@@ -432,7 +447,7 @@ export class Cascarita {
     if (i >= 0 && !own) S.players[i].score++;
     b.st = 'gol'; b.t = 0; b.gol = team; this.tiro = null; this.vy = Math.max(this.vy, 2);
     const v = hyp(b.vx, b.vz), fin = b.oro || S.teamScore[team] >= S.points;
-    m.emit('goal', { team, i, own, asist, con: this.tipo, x: b.x, z: b.z, v, score: [...S.teamScore], oro: b.oro, fin });
+    m.emit('goal', { team, i, own, asist, con, x: b.x, z: b.z, v, score: [...S.teamScore], oro: b.oro, fin });
     if (v > 9) { b.vx *= 9 / v; b.vz *= 9 / v; }
     S.freeze = FUT.congela;
     if (fin) { this.fin(team, b.oro ? 'oro' : 'puntos'); return true; }

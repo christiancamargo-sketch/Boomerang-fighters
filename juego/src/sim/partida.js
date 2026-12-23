@@ -38,7 +38,7 @@ export class Partida {
       }
     }
     const arenaId = (stage && stage.arena) || cfg.arena || (modo.id === 'practica' ? 'popup' : 'callejon');
-    const arenaDef = defDe(modo.id, arenaId); // en Cascarita, la misma arena con porterías
+    const arenaDef = defDe(modo.id, arenaId, slots); // en Cascarita, la misma arena con porterías
     if (!arenaDef) throw new Error(`Arena desconocida: ${arenaId}`);
 
     this.cfg = cfg;

@@ -6,6 +6,7 @@ import { Rng } from '../../src/sim/rng.js';
 const CASOS = [
   ...ARENA_IDS.map((arena, k) => ({ mode: ['gorrazo', 'pinta', 'dorada', 'lata', 'reta'][k % 5], arena, seed: 500 + k, slots: bots(4, ['normal', 'experto']) })),
   { mode: 'historia', stage: 'c3j', seed: 3, slots: bots(2) }, { mode: 'historia', stage: 'c6j', seed: 4, slots: bots(3) }, { mode: 'aguante', arena: 'cafe', seed: 5, slots: bots(2) },
+  { mode: 'cascarita', arena: 'panteon', seed: 6, slots: bots(4, ['normal', 'experto']) }, { mode: 'cascarita', arena: 'rodeo', seed: 7, slots: bots(5) },
 ];
 
 /** Entradas «humanas» pseudoaleatorias iguales en las dos corridas. */

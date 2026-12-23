@@ -31,6 +31,7 @@ const TEXTOS = [...new Set([
   'trota', 'rasca', 'embiste', 'aturdida', 'frena', 'salto', 'coz', 'imprime', 'atascada', 'hojas', 'escaneo', 'traga', 'pasea', 'avisaGorras', 'robo', 'cargado', 'avisaRueda', 'cansado',
   'mini', 'valvula', 'gorra', 'sigue', 'cerrada', 'abierta', 'robada',
   'blanco', 'muneco', 'lanzador', 'marca', 'gota', 'carrito', 'tinta', 'banda', 'zaz', 'vacio',
+  'saque', 'juego', 'cae', 'gol', 'oro', 'lado',
   'puntos', 'tiempo', 'ganador', 'dobleKo', 'completo', 'sinPuntadas', 'objeto', '',
   'carta', ...CARTA_IDS,
 ])];
@@ -131,6 +132,7 @@ const E = {
   drop: esquema({ x: 'pos', z: 'pos', t: 'ms' }),
   oro: esquema({ x: 'pos', z: 'pos', holder: 's16', t: 'ms' }),
   hot: esquema({ holder: 's16', t: 'ms', max: 'ms' }),
+  balon: esquema({ x: 'pos', z: 'pos', y: 'pos', r: 'cm', vx: 'vel', vz: 'vel', by: 's16', st: 'txt', t: 'cs', gol: 's16', oro: 'si' }),
   foe: esquema({ id: 'n16', type: 'txt', x: 'pos', z: 'pos', y: 'cm', vx: 'vel', vz: 'vel', face: 'ang', alive: 'si', hp: 'n8', maxHp: 'n8', act: 'txt', actT: 'cs', actDur: 'ms', hasCap: 'si', stun: 'tic', invuln: 'tic', of: 's16' }),
   jefe: esquema({ type: 'txt', x: 'pos', z: 'pos', y: 'mm', vx: 'vel', vz: 'vel', r: 'cm', face: 'ang', hp: 'n8', maxHp: 'n8', phase: 'n8', act: 'txt', actT: 'cs', actDur: 'ms', stun: 'ms', invuln: 'tic', vuln: 'si', pres: 'uno' }),
   parte: esquema({ id: 'n16', kind: 'txt', x: 'pos', z: 'pos', r: 'cm', face: 'ang', hp: 'n8', alive: 'si', act: 'txt', actT: 'cs' }),
@@ -176,6 +178,7 @@ function completa(S) {
   w.u8(S.reta ? 1 : 0); if (S.reta) { numeros(w, S.reta.fight, T.n8); numeros(w, S.reta.queue, T.n8); w.u8(S.reta.streak); }
   w.u8(S.gold ? 1 : 0); if (S.gold) E.oro.pon(w, S.gold);
   w.u8(S.hot ? 1 : 0); if (S.hot) E.hot.pon(w, S.hot);
+  w.u8(S.ball ? 1 : 0); if (S.ball) E.balon.pon(w, S.ball);
   w.u8(S.drop ? 1 : 0); if (S.drop) E.drop.pon(w, S.drop);
   // peligros de la arena
   const H = S.hazards;
@@ -234,7 +237,7 @@ function lee(b, prev) {
   const S = {
     tick: c.tick, phase: c.phase, phaseT: c.phaseT, playT: c.playT, matchT: c.matchT, round: c.round, timeLeft: hayT ? tl : null, freeze: c.freeze,
     mode: c.mode, arena: c.arena, points: c.points, stage, walls: { x0: -x1, x1, z0: -z1, z1 }, sudden: c.sudden,
-    players: null, caps: null, cans: null, puddles: null, tags: null, drop: null, hazards: {}, gold: null, hot: null, paint: null, share: null,
+    players: null, caps: null, cans: null, puddles: null, tags: null, drop: null, hazards: {}, gold: null, hot: null, ball: null, paint: null, share: null,
     teamScore: null, reta: null, foes: null, boss: null, tele: null, props: null, objective: null, wave: null, result: null,
     carta: null, banqueta: null, globos: null,
   };
@@ -245,6 +248,7 @@ function lee(b, prev) {
   if (r.u8()) S.reta = { fight: sacaNumeros(r, T.n8), queue: sacaNumeros(r, T.n8), streak: r.u8() };
   if (r.u8()) S.gold = E.oro.saca(r);
   if (r.u8()) S.hot = E.hot.saca(r);
+  if (r.u8()) S.ball = E.balon.saca(r);
   if (r.u8()) S.drop = E.drop.saca(r);
   const m = r.u8();
   PELIGROS.forEach(([k, t], i) => { if (m & (1 << i)) S.hazards[k] = t === 0 ? ESQ_PEL[k].saca(r) : t === 1 ? sacaLista(r, ESQ_PEL[k]) : sacaNumeros(r, T.ms); });

@@ -35,7 +35,7 @@ function corre(cfg, cada, seg) {
 
 test('ida y vuelta en todos los modos y arenas', () => {
   let k = 0;
-  for (const mode of ['gorrazo', 'equipos', 'pinta', 'dorada', 'lata', 'reta']) for (let q = 0; q < 3; q++) {
+  for (const mode of ['gorrazo', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'cascarita']) for (let q = 0; q < 3; q++) {
     const arena = ARENA_IDS[k++ % ARENA_IDS.length];
     const r = corre({ mode, arena, slots: bots(4, 'normal', mode === 'equipos' ? (i) => i % 2 : null) }, 7, 40);
     if (mode !== 'pinta') assert.ok(r.max < 1500, `${mode}: foto completa de ${r.max} bytes`);
