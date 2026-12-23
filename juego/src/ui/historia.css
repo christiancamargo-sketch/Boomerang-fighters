@@ -21,4 +21,8 @@
 [data-paso=lanzar] .tb.lanza,[data-paso=dash] .tb.dash,[data-paso=golpe] .tb.golpe,[data-paso=mover] .tz.izq .base{outline:3px solid var(--papel);outline-offset:3px;border-radius:50%;animation:aqui .8s infinite alternate ease-in-out}@keyframes aqui{to{outline-offset:9px;outline-color:var(--neon)}}.quieto .tb,.quieto .base{animation:none!important}
 /* Niveles con carta fija: la ficha va debajo del objetivo, no encima */
 #hud:has(.obj) ~ #cartas .cl-ficha{top:calc(var(--u)*12.4 + var(--sa));left:calc(var(--u)*2.4 + var(--si))}
-.obj .num{white-space:nowrap;flex:none}@media (orientation:portrait){.obj{max-width:56vw}.obj .x{flex-wrap:wrap}.obj .x .num{width:100%}.obj .x span{flex:1}}
+.obj .num{white-space:nowrap;flex:none}@media (orientation:portrait){.obj{max-width:56vw}.obj .x{flex-wrap:wrap}.obj .x .num{width:100%}.obj .x span{flex:1}#hud:has(.obj) ~ #cartas .cl-ficha{top:calc(var(--u)*15 + var(--sa))}}
+.obj .barra{background:rgba(246,244,238,.2);max-width:100%}
+#tactil:has(~ #ui .p-dialogo),#tactil:has(~ #ui .p-jefe),#tactil:has(~ #ui .p-vineta){visibility:hidden}
+/* Puntadas en celular parado: varias personas en columna bajo la pausa, y de cuatro en adelante en dos renglones */
+.vidas .v{line-height:1}@media (orientation:portrait){.vidas{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*.45)}.vidas .v:has(.ico:nth-child(4)){display:grid;grid-template-columns:repeat(3,auto);font-size:calc(var(--u)*1.2)}.vidas .v:has(.ico:nth-child(7)){grid-template-columns:repeat(4,auto)}.vidas:has(.jg:nth-child(3)) .f{width:calc(var(--u)*2.9);height:calc(var(--u)*2.9)}}
