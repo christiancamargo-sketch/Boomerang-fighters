@@ -96,7 +96,7 @@ function letrero(txt, c, borde) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); /* los más viejos se tiran; el que siga en pantalla se vuelve a subir solo */ if (letras.size > 40) { const [v, q] = letras.entries().next().value; q.t.dispose(); letras.delete(v); } return o;
 }
 class Letreros {
-  constructor(grupo) { this.g = grupo; this.v = []; this.topeT = 0; this.placaT = 0; }
+  constructor(grupo) { this.g = grupo; this.v = []; this.ya = []; this.topeT = 0; this.placaT = 0; }
   pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), ya = this.v.find((q) => q.txt === txt + color && q.vida - q.t > .1 && Math.hypot(q.x - x, q.z - z) < Math.max(2.2, tam * L.w * .8)); if (ya) { if (ya.t > .2) ya.t = .06; return; } /* el mismo grito en el mismo lugar rebota: no se apila */ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z, txt: txt + color }; s.position.set(x, y, z); this.g.add(s); this.v.push(o); }
   /** A qué altura se ve (−1 abajo … 1 arriba): ni debajo del marcador o del aviso de arriba, ni detrás de la placa de quien ganó. */
   _alto(x, y, l, h) { y = Math.min(y, (this.topeT > 0 ? this.tope : .78) - h); const k = this.placa; return this.placaT > 0 && Math.abs(x) < k.l + l && y - h < k.y1 && y + h > k.y0 ? k.y1 + h : y; }
@@ -104,6 +104,8 @@ class Letreros {
   bajo(y, s) { this.tope = Math.min(.78, y - .03); this.topeT = s; this.placaT = 0; }
   /** Salió la placa grande (quién ganó, ¡tiempo!…): lo que flote detrás brinca arriba de ella. y0, y1: de dónde a dónde; l: medio ancho. */
   sobre(y0, y1, l, s) { this.placa = { y0: y0 - .02, y1: y1 + .02, l }; this.placaT = s; this.topeT = 0; }
+  /** ¿Algún letrero cae sobre esta caja de la pantalla? Centro y medios lados, de −1 a 1. */
+  tapa(x, y, l, h) { return this.ya.some((b) => Math.abs(x - b.x) < (l + b.l) * .92 && Math.abs(y - b.y) < (h + b.h) * .72); }
   /** Se acabó la ronda: lo que siga flotando se despide pronto para no tapar a quien ganó. */
   despide(s = .4) { for (const o of this.v) o.vida = Math.min(o.vida, o.t + s); }
   /** Que el letrero quepa: si su lugar está en pantalla, se recorre (o se encoge) para no salir mocho cuando la cámara se acerca. Y dos casi juntos no se enciman: el más nuevo se pone arriba o abajo del que ya estaba (`ya`: los acomodados en este cuadro). */
@@ -111,11 +113,11 @@ class Letreros {
     const s = o.s, p = VL.copy(s.position).applyMatrix4(cam.matrixWorldInverse), m = -p.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect; let l = s.scale.x / 2; if (p.z > -.1 || Math.abs(p.x) > m + l * .5) return;
     if (l > m * .6) { s.scale.multiplyScalar(m * .6 / l); l = m * .6; } const t = m * .97 - l, d = Math.max(-t, Math.min(t, p.x)) - p.x, M = m / cam.aspect, x = (p.x + d) / m, y0 = p.y / M; if (Math.abs(p.y) - s.scale.y / 2 > M) return;
     const f = Math.min(1, m * 1.2 / (o.tam * o.w)), L = o.tam * o.w * f / 2 / m, h = o.tam * f / 2 / M, b0 = this._alto(x, y0, L, h); let y = b0;
-    for (let n = 0; n < 4; n++) { const b = ya.find((b) => (b.va || o.d) && Math.abs(x - b.x) < (L + b.l) * .95 && Math.abs(y - b.y) < (h + b.h) * .78); if (!b) break; const va = (k) => { const q = b.y + k * (h + b.h) * .84; return Math.abs(this._alto(x, q, L, h) - q) < .01; }; if (!o.hacia || !va(o.hacia)) { const k = o.hacia || (y0 > b.y && b.y < .4 ? 1 : -1); o.hacia = va(k) ? k : -k; } y = b.y + o.hacia * (h + b.h) * .84; }
-    ya.push({ x, y, l: L, h, va: o.vida - o.t > .2 }); /* el que ya se está borrando no empuja a los nuevos */ const q = y - b0; o.d = o.d == null ? q : o.d + (q - o.d) * (1 - Math.exp(-dt * (Math.abs(q) > Math.abs(o.d) ? 24 : 7))); const v = (b0 + o.d) * M - p.y;
+    for (let n = 0; n < 4; n++) { const b = ya.find((b) => Math.abs(x - b.x) < (L + b.l) * .95 && Math.abs(y - b.y) < (h + b.h) * .78); if (!b) break; const va = (k) => { const q = b.y + k * (h + b.h) * .84; return Math.abs(this._alto(x, q, L, h) - q) < .01; }; if (!o.hacia || !va(o.hacia)) { const k = o.hacia || (y0 > b.y && b.y < .4 ? 1 : -1); o.hacia = va(k) ? k : -k; } y = b.y + o.hacia * (h + b.h) * .84; }
+    ya.push({ x, y, l: L, h }); const q = y - b0; o.d = o.d == null ? q : o.d + (q - o.d) * (1 - Math.exp(-dt * (Math.abs(q) > Math.abs(o.d) ? 24 : 7))); const v = (b0 + o.d) * M - p.y;
     if (d) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 0), d); if (v) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 1), v);
   }
-  update(dt, cam) { this.topeT -= dt; this.placaT -= dt; for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } if (cam?.isPerspectiveCamera) { const ya = []; for (const o of this.v) this._cabe(o, cam, dt, ya); } }
+  update(dt, cam) { this.topeT -= dt; this.placaT -= dt; for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } if (cam?.isPerspectiveCamera) { const ya = this.ya = []; for (const o of this.v) this._cabe(o, cam, dt, ya); } }
 }
 
 export class Efectos {
