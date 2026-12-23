@@ -3,6 +3,7 @@ import { ico } from './iconos.js';
 import { esc } from './nucleo.js';
 import { cab, paso } from './inicio.js';
 import { bloquePremio, animaPremio, devTxt } from './partida.js';
+import { derrota, olvida } from './derrota.js';
 import { CAPITULOS, NIVEL, VOZ, JEFES, EXTRA, capituloDe, TITULO } from '../historia/historia.js';
 import { NIVELES } from '../sim/index.js';
 import { PERSONAJE, COLORES } from '../datos/crew.js';
@@ -64,12 +65,13 @@ const jefe = (app, { b }) => { const J = JEFES[b]; let t = 0, el; const fin = ()
 
 const finNivel = (app, { id, r, ok, g, premio }) => {
   const N = NIVEL[id], st = NIVELES.find((n) => n.id === id), i = NIVELES.indexOf(st), sig = NIVELES[i + 1], s = r.result.stars, R = RETOS(id), pr = premio && { ...premio, premios: [...(premio.premios || []), ...(g?.premios || [])] };
-  const uno = r.jugadores.filter((j) => j.kind !== 'bot').length < 2, gente = r.jugadores.filter((j) => !j.team).map((j) => ({ char: j.char, look: j.look, color: j.color, nombre: j.nombre, lugar: 1 })), zona = { zona: innerWidth > innerHeight ? [.5, .03, 1, ok ? .99 : .93] : [.04, .03, .96, ok ? .49 : .54] }; let bajon = ok;
+  const uno = r.jugadores.filter((j) => j.kind !== 'bot').length < 2, gente = r.jugadores.filter((j) => !j.team).map((j) => ({ char: j.char, look: j.look, color: j.color, nombre: j.nombre, lugar: 1 })), zona = { zona: innerWidth > innerHeight ? [.5, ok ? .03 : .1, 1, ok ? .99 : .93] : [.04, .03, .96, ok ? .49 : .54] };
+  if (ok) olvida(id); const D = ok ? null : derrota(app, { id, razon: r.result.reason, uno, pista: N.pista, gente: gente.length });
   return {
-    html: `<div class="lado"><div class="etq" style="opacity:1" data-e="0">${N.nombre}</div><h1 data-e="0">${ok ? (st.boss ? '¡Tinta recuperada!' : '¡Listo!') : 'Va de nuevo'}</h1>${ok ? `<div class="sello3" data-e="1">${s.map((v, k) => `<div class="${v ? 'si' : ''}" style="--n:${k}">${ico('sello')}${R[k]}</div>`).join('')}</div>` : `<div class="hoja" data-e="1"><p>${{ tiempo: 'Se acabó el tiempo.', objeto: uno ? 'Se perdió lo que tenías que cuidar.' : 'Se perdió lo que tenían que cuidar.', goles: 'Las copias metieron más goles. Copiados, pero contaron.', sinPuntadas: uno ? 'Te quedaste sin puntadas.' : 'Se quedaron sin puntadas.' }[r.result.reason] || 'Esta vez no salió.'} ${app.G.d.historia.dificultad === 'facil' ? 'A la siguiente cae.' : 'Si está muy pesado, puedes bajar la dificultad sin perder sellos.'}</p>${N.pista ? `<p class="pis"><b>Pista</b>${N.pista}</p>` : ''}</div>`}${bloquePremio(app, pr)}<div class="fila" data-e="8">${ok && sig ? `<button class="btn neon primero" data-f data-a="sig" data-inicio>Siguiente ${ico('der')}</button>` : ''}<button class="btn ${ok ? '' : 'neon primero'}" data-f data-a="otra" ${ok ? '' : 'data-inicio'}>${ico('otra')} Repetir</button><button class="btn" data-f data-a="mapa">Mapa</button></div></div>`, clase: 'p-resultado',
+    html: `<div class="lado"><div class="etq" style="opacity:1" data-e="0">${N.nombre}${ok ? '' : D.sello}</div><h1 data-e="0">${ok ? (st.boss ? '¡Tinta recuperada!' : '¡Listo!') : D.titulo}</h1>${ok ? `<div class="sello3" data-e="1">${s.map((v, k) => `<div class="${v ? 'si' : ''}" style="--n:${k}">${ico('sello')}${R[k]}</div>`).join('')}</div>` : D.html}${bloquePremio(app, pr)}<div class="fila" data-e="${ok ? 8 : 1}">${ok && sig ? `<button class="btn neon primero" data-f data-a="sig" data-inicio>Siguiente ${ico('der')}</button>` : ''}${ok ? `<button class="btn ${sig ? '' : 'neon primero'}" data-f data-a="otra" ${sig ? '' : 'data-inicio'}>${ico('otra')} Repetir</button>` : D.fila}<button class="btn" data-f data-a="mapa">Mapa</button></div></div>${ok ? '' : D.capa}`, clase: 'p-resultado',
     escena: ok ? { modo: 'resultado', lado: 'izq', ...zona, tema: 'menta', orden: gente } : { modo: 'crew', lado: 'izq', ...zona, tema: 'noche', jugadores: gente },
-    cuadro() { if (bajon || !app.vitrina.cj?.size) return; bajon = true; /* perder no lleva podio ni taza */ for (const { a } of app.vitrina.cj.values()) { a.emotes = ['triste', 'enojo']; a.base = 'triste'; a.m.hacer('triste'); } }, vivo(el) { app.audio.music('resultados', { fade: .4 }); app.mus = 'resultados'; if (ok) s.forEach((v, k) => v && setTimeout(() => el.isConnected && app.snd('stamp'), 500 + k * 320)); animaPremio(app, el, pr); }, atras: () => app.ui.ir('mapa', { cap: st.cap }), txtAtras: 'Mapa',
-    acc: { sig: () => app.nivel(sig.id), otra: () => app.repite(id), mapa: () => app.ui.ir('mapa', { cap: ok && sig ? sig.cap : st.cap }) },
+    cuadro() { D?.cuadro(); }, sale() { D?.sale(); }, vivo(el) { D?.vivo(el); app.audio.music('resultados', { fade: .4 }); app.mus = 'resultados'; if (ok) s.forEach((v, k) => v && setTimeout(() => el.isConnected && app.snd('stamp'), 500 + k * 320)); animaPremio(app, el, pr); }, atras: () => app.ui.ir('mapa', { cap: st.cap }), txtAtras: 'Mapa',
+    acc: { sig: () => app.nivel(sig.id), otra: () => app.repite(id), baja() { D.baja(); app.repite(id); }, mapa: () => app.ui.ir('mapa', { cap: ok && sig ? sig.cap : st.cap }) },
   };
 };
 export const historia = { mapa, nivel, sumaCoop, dialogo, vineta, jefe, finNivel };
