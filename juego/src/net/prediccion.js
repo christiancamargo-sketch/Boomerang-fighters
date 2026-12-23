@@ -9,9 +9,9 @@ import { TUNING } from '../sim/datos.js';
 import { ARENAS, Escenario } from '../sim/arenas.js';
 import { defDe } from '../sim/cascarita.js';
 import { NEUTRO, modsDe } from '../sim/cartas.js';
+import { baja } from '../sim/mate.js'; // la misma de la simulación: con otra cuenta el dash duraba un cuadro de más y al soltar se veía un jalón
 
 const P = TUNING.player, DT = 1 / 60;
-const baja = (t) => (t > DT ? t - DT : 0);
 const SUAVE = 0.09;   // s: constante de tiempo con la que se disuelve el error
 const SALTO = 2.2;    // m: más que esto no se disuelve, se coloca
 
@@ -52,7 +52,7 @@ export class Prediccion {
     if (I.dash && !s.pDash) s.buf = P.buffer;
     s.pDash = I.dash;
     if (s.juega && s.buf > 0 && s.dashCd <= 0) {
-      s.buf = 0; s.dash = P.dashTime * K.dashT; s.dashCd = P.dashCd * K.dashCd;
+      s.buf = 0; s.dash = P.dashTime * K.dashT; s.dashCd = P.dashCd * K.dashCd + P.dashTime * (K.dashT - 1);
       if (ml > 0.2) { s.dx = mx / ml; s.dz = mz / ml; } else { s.dx = Math.cos(s.face); s.dz = Math.sin(s.face); }
     }
     s.buf = baja(s.buf);
