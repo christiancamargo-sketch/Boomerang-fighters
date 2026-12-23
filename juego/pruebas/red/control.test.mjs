@@ -167,3 +167,11 @@ test('con la simulación de verdad: lanzar y recuperar la gorra desde el celular
   for (const [n, w, h] of [['24-sala-se-horizontal', 568, 320], ['25-sala-se-vertical', 320, 548], ['26-sala-tableta', 810, 1080]]) { await p.setViewportSize({ width: w, height: h }); await espera(160); await foto(p, n); }
   assert.deepEqual(p.fallas, []); await p.context().close();
 });
+
+test('el marcador del control dice lo mismo que el de la pantalla en Pinta, La reta y la Dorada', async () => {
+  const { resumenJugador } = await import('../../src/net/sala.js'), p = (i, o) => ({ i, alive: true, hasCap: true, score: 0, streak: 0, kos: 0, lives: 0, ...o });
+  const S = (mode, players, o = {}) => ({ mode, players, caps: [], phase: 'play', share: [], ...o });
+  const pinta = S('pinta', [p(0), p(1), p(2)], { share: [12.4, 33.6, 5] }), l = [0, 1, 2].map((i) => resumenJugador(pinta, i));
+  assert.deepEqual(l.map((x) => x.score), [12, 34, 5]); assert.deepEqual(l.map((x) => x.lugar), [2, 1, 3]);
+  assert.equal(resumenJugador(S('reta', [p(0, { streak: 2, score: 9 }), p(1)]), 0).score, 2); assert.equal(resumenJugador(S('dorada', [p(0, { score: 14.8 })]), 0).score, 14);
+});
