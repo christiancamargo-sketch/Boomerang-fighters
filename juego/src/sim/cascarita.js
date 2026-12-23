@@ -261,7 +261,7 @@ export class Cascarita {
     const v = hyp(b.vx, b.vz);
     if (b.y < 0.3) {
       const nv = Math.max(0, v * Math.exp(-FUT.roce * DT) - FUT.freno * DT), k = v > 1e-6 ? nv / v : 0;
-      b.vx *= k; b.vz *= k;
+      b.vx = b.vx * k + 0; b.vz = b.vz * k + 0; // + 0: parado es 0 y no −0, que al pasar por JSON cambia
       m.peligros.arrastra(b, false);
       if (b.st === 'juego' && nv < 6) {
         const q = this.mapa.cel(b.x, b.z), f = FUT.pendiente * DT * (1 - nv / 6 * 0.7);

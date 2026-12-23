@@ -60,7 +60,7 @@ export class Cerebro {
   }
 
   /** Probabilidad de no fijarse en el hueco (menos en Lata Caliente: sus rondas duran el triple). */
-  get torpe() { return this.D.torpe * (this.m.state.hot ? 0.3 : 1); }
+  get torpe() { const S = this.m.state; return S.playT < 4 ? 0 : this.D.torpe * (S.hot ? 0.3 : 1); } // recién salidos todos ven por dónde pisan
 
   // ── Entrada del tick ─────────────────────────────────────
   piensa() {

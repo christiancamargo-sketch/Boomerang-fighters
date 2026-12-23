@@ -46,3 +46,11 @@ test('equipos disparejos: por cada persona que falta, una del equipo chico sale 
   assert.deepEqual(con(3, (i) => (i === 2 ? 1 : 0)), [[2], [2], [2]], 'dos contra una'); assert.deepEqual(con(4, (i) => i % 2), [[], [], []], 'parejos: nadie');
   const v = con(5, (i) => i % 2); assert.ok(v.every((l) => l.length === 1 && l[0] % 2 === 1)); assert.equal(new Set(v.flat()).size, 2, 'se turnan');
 });
+
+test('en la muerte súbita ya no caen latas, y recién salidos los bots no se tiran solos al hueco', () => {
+  const m = createMatch({ mode: 'gorrazo', arena: 'cafe', seed: 4, intro: 0, rules: { carta: 'latas' }, slots: humanos(3) }); let antes = 0, tarde = 0;
+  for (let k = 0; k < 60 * 40; k++) { for (const p of m.state.players) p.invuln = 9; const s = m.state.sudden; m.step(null); const n = de(m.takeEvents(), 'canSpawn').length; if (s) tarde += n; else antes += n; }
+  assert.ok(m.state.sudden, 'llegó la muerte súbita'); assert.ok(antes > 5, `antes ${antes}`); assert.equal(tarde, 0);
+  let solos = 0; for (let seed = 1; seed <= 30; seed++) { const q = createMatch({ mode: 'gorrazo', arena: 'azotea', seed, intro: 0, slots: bots(4, 'facil') }); while (q.state.phase !== 'play') q.step(null); solos += de(corre(q, 60 * 3), 'ko').filter((e) => e.cause === 'vacio' && e.by < 0).length; }
+  assert.equal(solos, 0);
+});

@@ -1160,7 +1160,7 @@ export class Partida {
 
   _latas() {
     const S = this.state, K = TUNING.cans;
-    if (this.latasOn) {
+    if (this.latasOn && !S.sudden) { // en la muerte súbita ya no caen: con tanto parche la ronda acababa en empate
       this.lataTimer -= DT;
       const max = this.K.latasMax || K.max + (this.n > 5 ? 1 : 0);
       if (this.lataTimer <= 0 && S.cans.length < max) {
