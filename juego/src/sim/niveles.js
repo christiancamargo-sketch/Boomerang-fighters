@@ -21,11 +21,11 @@ export const NIVELES = [
   { id: 'c1n1', cap: 1, arena: 'callejon', type: 'oleadas', lives: 3, nuevo: 'copia', mods: { ritmo: 0.6 },
     waves: [{ foes: [f('copia', 1, 'e')] }, { foes: [f('copia', 2, 'lados')] }, { foes: [f('copia', 3)] }, { foes: [f('copia', 4, 'lados')] }],
     extra: { type: 'regresos', value: 2 } },
-  { id: 'c1n2', cap: 1, arena: 'azotea', type: 'blancos', lives: 3, time: 75, nuevo: 'banda',
+  { id: 'c1n2', cap: 1, arena: 'azotea', type: 'blancos', lives: 3, time: 90, nuevo: 'banda',
     props: [
       blanco(-3.2, 0), blanco(3.2, 0), blanco(9.6, -3.2), blanco(-9.6, 3.2),
       blanco(4.6, 6.3, { mov: { dx: 1.8, dz: 0, per: 4.5 } }), blanco(-4.6, -6.3, { mov: { dx: 1.8, dz: 0, per: 4.5 } }),
-      blanco(8.9, 0, { solo: 'banda' }), blanco(-8.9, 0, { solo: 'banda' }),
+      blanco(11, 1.5, { solo: 'banda' }), blanco(-11, -1.5, { solo: 'banda' }), // pegadas a la barda: el rebote se ve y se entiende
     ],
     extra: { type: 'combo', value: 1 } },
   { id: 'c1n3', cap: 1, arena: 'callejon', type: 'defensa', lives: 3, pos: [0, 0], hp: 8, nuevo: 'caja', mods: { ritmo: 0.65 }, spawns: [[-3.5, 0], [3.5, 0], [-3.4, -6.4], [3.4, 6.4]],
@@ -34,7 +34,7 @@ export const NIVELES = [
       { foes: [f('caja', 1, 'e', { meta: 'prop' }), f('copia', 2, 'o')] }, { foes: [f('caja', 2, 'lados', { meta: 'prop' }), f('copia', 2)] },
     ],
     extra: { type: 'intacto', value: 6 } },
-  { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 5, vida: [[1.3, 1.6, 1.8, 2]], extra: { type: 'regresos', value: 2 } },
+  { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 5, vida: [[1.15, 1.6, 1.8, 2]], extra: { type: 'regresos', value: 2 } },
 
   // ── 2 · Tatuaje: estudio Inkspiral ──
   { id: 'c2n1', cap: 2, arena: 'estudio', type: 'carrera', lives: 3, need: 22, time: 75, nuevo: 'mandala', mods: { ritmo: 0.85 },

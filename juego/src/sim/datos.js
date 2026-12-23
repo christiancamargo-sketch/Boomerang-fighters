@@ -141,9 +141,9 @@ export const dificultad = (id) => DIFFICULTY[id] || DIFFICULTY[ALIAS[id]] || DIF
 
 /** Dificultad de historia/aguante (cfg.difficulty): multiplica avisos, descansos, velocidad y vidas extra. */
 export const STORY_DIFFICULTY = {
-  facil:   { tele: 1.3, rest: 1.35, speed: 0.88, hp: 0.8, lives: 2 },
-  normal:  { tele: 1,   rest: 1,    speed: 1,    hp: 1,   lives: 0 },
-  dificil: { tele: 0.88, rest: 0.8, speed: 1.1,  hp: 1.15, lives: 0 },
+  facil:   { tele: 1.3, rest: 1.35, speed: 0.88, hp: 0.8, lives: 2, time: 1.3 },
+  normal:  { tele: 1,   rest: 1,    speed: 1,    hp: 1,   lives: 0, time: 1 },
+  dificil: { tele: 0.88, rest: 0.8, speed: 1.1,  hp: 1.15, lives: 0, time: 1 },
 };
 
 /** Los dueños de gorras y KOs que no son jugadores: enemigos 100, 101…; el jefe es 99. */

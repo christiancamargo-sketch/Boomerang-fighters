@@ -562,7 +562,7 @@ export class Partida {
     const s = C.s;
     s.x = x; s.z = z; s.vx = vx; s.vz = vz; s.st = 'out'; s.y = CT.y; s.power = power; s.by = -1; s.bounced = false;
     s.r = CT.radius * (power === 'sticker' ? WT.stickerScale : 1) * (s.owner < JEFE_ID ? this.K.gr : 1);
-    C.t = 0; C.v0 = hyp(vx, vz); C.out = out; C.ret = 0; C.defT = 0; C.fade = 0; C.trail = 0; C.portal = 0; C.kills = 0; C.toco = 0; C.llamada = false; C.trono = false; C.aviso = null;
+    C.t = 0; C.v0 = hyp(vx, vz); C.out = out; C.ret = 0; C.defT = 0; C.fade = 0; C.trail = 0; C.portal = 0; C.kills = 0; C.toco = 0; C.llamada = false; C.trono = false; C.aviso = null; C.no = 0;
     this._marca(C, -1);
     if (!C.viva) { C.viva = true; this.C.push(C); this.state.caps.push(s); }
   }
@@ -665,7 +665,8 @@ export class Partida {
         const tope = s.owner >= JEFE_ID ? Math.max(9, C.v0) : CT.returnSpeed * this.K.gret;
         C.ret = Math.min(tope, C.ret + CT.returnAccel * DT);
         const a = Math.atan2(s.vz, s.vx), giro = Math.min(CT.turnMax, CT.turnRate + CT.turnRamp * C.t) * DT;
-        const b = a + clamp(angDelta(a, Math.atan2(D.z - s.z, D.x - s.x)), -giro, giro);
+        const q = (this.etapa && s.bounced && this.etapa.iman(C)) || D; // ya rebotó: si trae una diana de rebote enfrente, primero va por ella
+        const b = a + clamp(angDelta(a, Math.atan2(q.z - s.z, q.x - s.x)), -giro, giro);
         s.vx = Math.cos(b) * C.ret; s.vz = Math.sin(b) * C.ret;
         if (!this._avanza(C)) return false;
         break;

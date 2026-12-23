@@ -93,6 +93,33 @@ test('segundo sello: cada contador sube cuando debe', () => {
   assert.equal(de(ev, 'propKo').length, 2); assert.equal(de(ev, 'combo').length, 1); assert.equal(m.state.objective.extra.done, true);
 });
 
+test('dianas de rebote: tirando contra la barda de atrás sí caen, y derecho no', () => {
+  for (const lado of [1, -1]) {
+    const m = createMatch({ mode: 'historia', stage: 'c1n2', seed: 1, intro: 0, slots: humanos(1) });
+    while (m.state.phase !== 'play') m.step(null);
+    const T = m.etapa.P.find((q) => q.s.solo === 'banda' && Math.sign(q.s.x) === lado); let caen = 0, n = 0;
+    for (const dx of [2.2, 3, 3.8]) for (const dz of [-1.5, 0, 1.5]) { // de cerca, apuntándole tal cual
+      const q = createMatch({ mode: 'historia', stage: 'c1n2', seed: 1, intro: 0, slots: humanos(1) });
+      while (q.state.phase !== 'play') q.step(null);
+      const x = T.s.x - lado * dx, z = T.s.z + dz, a = Math.atan2(T.s.z - z, T.s.x - x), en = inp({ ax: Math.cos(a), az: Math.sin(a) });
+      pon(q, 0, x, z, a); corre(q, 40, [{ ...en, fire: true }]); const ev = corre(q, 80, [en]); n++;
+      const ko = de(ev, 'propKo').filter((e) => e.id === T.s.id); if (ko.length) { caen++; assert.equal(ko[0].cause === 'zaz', false); assert.ok(de(ev, 'bounce').length > 0, 'cayó sin rebotar'); }
+      assert.ok(de(ev, 'propNo').filter((e) => e.id === T.s.id).length <= 1, 'el «así no» sale una vez por tiro');
+    }
+    assert.ok(caen >= n * 0.6, `cayeron ${caen} de ${n}`);
+  }
+});
+
+test('práctica «Regrésasela»: la gorra de la copia te llega estés donde estés', () => {
+  for (const [x, z] of [[-10, 0], [-9, -6], [0, 5.5], [3, -5.5], [9, 6], [-4.5, 0]]) {
+    const m = createMatch({ mode: 'historia', stage: 'c0', seed: 1, intro: 0, slots: humanos(1) });
+    while (m.state.phase !== 'play') m.step(null);
+    m.step(null); m.etapa._paso(6); let llega = false;
+    for (let k = 0; k < 60 * 10 && !llega; k++) { pon(m, 0, x, z); m.state.players[0].invuln = 9; m.step(null); llega = m.state.caps.some((c) => c.owner >= 100 && c.st !== 'ground' && Math.hypot(c.x - x, c.z - z) < 1.3); }
+    assert.ok(llega, `no llega a ${x},${z}`);
+  }
+});
+
 test('aguante: oleadas que crecen, jefe cada 5 y se acaba solo cuando caen todos', () => {
   const m = createMatch({ mode: 'aguante', arena: 'callejon', seed: 11, slots: bots(2, 'dificil') }), ev = [];
   for (let k = 0; k < 60 * 900 && m.state.phase !== 'matchEnd'; k++) { m.step(null); for (const e of m.takeEvents()) ev.push(e); if (k % 15 === 0) revisa(m, 'aguante'); }

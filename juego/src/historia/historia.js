@@ -57,7 +57,7 @@ export const NIVEL = {
   c1n1: { nombre: 'Copias en la banqueta', meta: 'Vence a todas las copias', pista: 'Las copias se alistan antes de tirar. Hazte a un lado y contesta.',
     antes: [[G, 'susto', '¡Mira! ¡Son igualitos a nosotros, pero en feo!'], [M, 'enojo', 'Traen etiqueta: «GENERIK. Diseñado por nadie».'], [L, 'normal', '¿Alguien diseñó nadie?'], [M, 'enojo', 'No le busques. Tírales la gorra.']],
     despues: [[G, 'feliz', '¡Se arrugan como cartón!'], [M, 'normal', 'Son cartón.']] },
-  c1n2: { nombre: 'Tiro de azotea', meta: 'Tira todas las dianas antes de que acabe el tiempo', pista: 'A las dianas de flecha doblada tírales por la pared.',
+  c1n2: { nombre: 'Tiro de azotea', meta: 'Tira todas las dianas antes de que acabe el tiempo', pista: 'Las de flecha doblada caen de rebote. Tírale a la barda que tienen atrás.',
     antes: [[O, 'normal', 'Las dianas del techo marcan por dónde se fueron.'], [O, 'normal', 'Las que traen flecha doblada solo caen si la gorra rebota antes.'], [L, 'normal', '¿Y si me caigo?'], [O, 'feliz', 'No te caigas.']],
     despues: [[L, 'feliz', '¡Le di de rebote!'], [O, 'feliz', 'Dilo como si lo hubieras planeado.']] },
   c1n3: { nombre: 'La cubeta del maestro', meta: 'Cuida la cubeta hasta la última oleada', pista: 'Las cajas van directo a la cubeta. Túmbalas primero.',

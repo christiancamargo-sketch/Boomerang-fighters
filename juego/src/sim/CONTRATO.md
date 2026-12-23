@@ -165,7 +165,7 @@ Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dif
 `extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (enemigos tirados a un hueco, o que cayeron por prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer). Solo en `cascarita`: `goleada` (ganar por `value` goles o más).
 Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sinPuntadas` · `objeto` · `tiempo` · `goles`.
 
-`props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.
+`props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote; el «así no» sale una vez por tiro y no la protege, y una gorra que ya rebotó se va tantito hacia ella: `IMAN` en etapa.js) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.
 
 En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita sus objetos (`objective{step, idx, ok:false}` al empezar, `ok:true` al lograrlo).
 

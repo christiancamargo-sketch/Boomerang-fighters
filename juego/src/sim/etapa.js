@@ -2,12 +2,13 @@
 // ETAPA: el motor de niveles (historia, aguante, práctica). Oleadas, objetivos, puntadas,
 // sellos, objetos del nivel (props) y jefes. Solo números e ids: los diálogos viven fuera.
 // ─────────────────────────────────────────────────────────────
-import { DT, TAU, clamp, hyp, dist, dist2, baja } from './mate.js';
-import { TUNING, FOES, FOE_SCALE, POWERUPS, TUTORIAL } from './datos.js';
+import { DT, TAU, clamp, hyp, dist, dist2, baja, angDelta } from './mate.js';
+import { TUNING, FOES, FOE_SCALE, POWERUPS, TUTORIAL, JEFE_ID } from './datos.js';
 import { crearEnemigo } from './enemigos.js';
 
 const PT = TUNING.player;
 const SOLIDOS = { carrito: 0.85, tinta: 0.8, muneco: 0.5, lanzador: 0.5 };
+const IMAN = { alcance: 4.2, angulo: 1.15, dura: 0.6 }; // ayuda a la gorra que ya rebotó a darle a su diana (m, rad, s)
 const JEFES_AGUANTE = ['borrabardas', 'calaca', 'cabra', 'zumbona', 'generico'];
 
 export class Etapa {
@@ -36,8 +37,9 @@ export class Etapa {
     const m = this.m, S = this.S, st = this.st;
     for (const p of S.players) p.lives = this.lives;
     if (m.mods.escudo) for (const p of S.players) p.shield = true;
-    if (st.time) S.timeLeft = st.time;
-    const o = S.objective = { type: st.type, have: 0, need: st.need || 0, t: st.time || 0, extra: null };
+    const seg = st.time ? Math.round(st.time * (m.dif.time || 1)) : 0; // «Tranqui» también da más tiempo
+    if (seg) S.timeLeft = seg;
+    const o = S.objective = { type: st.type, have: 0, need: st.need || 0, t: seg, extra: null };
     if (st.extra) o.extra = { type: st.extra.type, value: st.extra.value, have: 0, done: false };
     for (const p of st.props || []) this.pon(p.type, p.x, p.z, p);
     this.olas = (st.waves || []).map((w) => ({ ...w, foes: w.foes.map((f) => ({ ...f, n: Math.max(1, Math.round(f.n * this.escala)) })) }));
@@ -154,7 +156,8 @@ export class Etapa {
       if (dist2(c.x, c.z, s.x, s.z) >= m * m) continue;
       const causa = this.m._causa(C);
       if ((s.solo === 'banda' && !c.bounced) || (s.solo && s.solo !== 'banda' && s.solo !== causa)) {
-        P.inv = 0.3; this.m.emit('propNo', { id: s.id, type: s.type, x: s.x, z: s.z, solo: s.solo });
+        // El «así no» es una vez por tiro y sin inmunidad: si la gorra rebota atrás y vuelve a pasar, esa sí cuenta.
+        if (C.no !== s.id) { C.no = s.id; this.m.emit('propNo', { id: s.id, type: s.type, x: s.x, z: s.z, solo: s.solo }); }
         continue;
       }
       P.inv = 0.3; s.hp--;
@@ -163,6 +166,21 @@ export class Etapa {
       this._propKo(P, att, causa);
       this.m._cuentaCombo(C, att);
     }
+  }
+
+  /** Diana de rebote que una gorra ya rebotada tiene enfrente: la jala tantito antes de volver con su dueño. */
+  iman(C) {
+    const c = C.s;
+    if (!c.bounced || c.owner >= JEFE_ID || C.t > IMAN.dura || C.llamada) return null;
+    const v = Math.atan2(c.vz, c.vx);
+    let best = null, bd = IMAN.alcance * IMAN.alcance;
+    for (const P of this.P) {
+      const s = P.s;
+      if (s.solo !== 'banda' || s.hp <= 0) continue;
+      const d = dist2(c.x, c.z, s.x, s.z);
+      if (d < bd && Math.abs(angDelta(v, Math.atan2(s.z - c.z, s.x - c.x))) < IMAN.angulo) { bd = d; best = s; }
+    }
+    return best;
   }
 
   golpe(J) {
@@ -520,7 +538,7 @@ export class Etapa {
         break;
       case 'desviar':
         if (this.tutDesvio) { o.have = 1; break; }
-        if (!m.F.some((F) => F.s.alive) && this.pasoT > 0.3) { const F = m.nace('copia', 7.6, 0, { nace: 0.6 }); F.quieto = true; F.def = { ...F.def, speed: 0, range: 30, capSpeed: 9.5, wind: 1.0, rest: [1.2, 1.6] }; }
+        if (!m.F.some((F) => F.s.alive) && this.pasoT > 0.3) { const F = m.nace('copia', 7.6, 0, { nace: 0.6 }); F.quieto = true; F.def = { ...F.def, speed: 2.6, range: 7.4, capSpeed: 9.5, wind: 1.0, rest: [1.2, 1.6] }; }
         break;
       case 'lata':
         if (this.tutLata && o.have === 0) { o.have = 1; this.pon('muneco', -5.5, 0); this.pon('muneco', -7.2, 0); }
@@ -563,8 +581,8 @@ export class Etapa {
     o.step = id; o.idx = k; o.have = 0;
     o.need = { mover: 3, lanzar: 2, atrapar: 2, llamar: 1, dash: 2, golpe: 1, desviar: 1, vacio: 1, lata: 3 }[id];
     if (id === 'mover') this.pon('marca', ...MARCAS[0]);
-    if (id === 'lanzar') { this.pon('muneco', 5.4, 0.2); this.pon('muneco', -5.4, 0.2); }
-    if (id === 'atrapar') this.pon('muneco', 5.4, 0.2, { revive: 1.5 });
+    if (id === 'lanzar') { this.pon('muneco', 3.6, 0.4); this.pon('muneco', -3.6, 0.4); }
+    if (id === 'atrapar') this.pon('muneco', 3.6, 0.4, { revive: 1.5 });
     if (id === 'golpe') this.pon('muneco', 0, 4.2, { solo: 'zaz' });
     if (id === 'desviar') this.tutDesvio = false;
     if (id === 'vacio') { this.pon('muneco', -7.7, 4.6, { solo: 'vacio' }); for (const j of m.J) { j.sinGorra = true; m._guardaGorra(j); j.s.charging = false; } }
