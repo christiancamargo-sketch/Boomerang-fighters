@@ -37,6 +37,7 @@ export const TUNING = {
     respawnInvuln: 1.5,   // se pierde en cuanto ataca
     hitBody: 0.85,        // fracción del radio del cuerpo que cuenta contra gorras
     buffer: ticks(7),     // botón apretado hasta ~0.11 s antes: sí cuenta
+    aimKeep: ticks(5),    // al soltar el clic, el dedo o la palanca, la puntería aguanta ~0.08 s: el tiro sale a donde se apuntó
     slipAccel: 1.5,       // 1/s: sobre café casi no hay fricción
     slipSpeed: 7.6,
     goldSpeed: 0.93,      // quien trae la gorra dorada va un poco más lento
@@ -77,13 +78,16 @@ export const TUNING = {
   void: { inset: 0.15, coyote: ticks(5), coyotePush: ticks(2), credit: 2, margin: 0.8 },
   cans: { first: 4, every: [6, 10], max: 2, pick: 1.0, life: 18 },
   drop: { first: 8, every: 20, warn: 1.5, radius: 1.1 },
-  lata: { min: 10, max: 20, immune: 0.5, muchos: 0.65 }, // con 4+ en pie la mecha es ×0.65: que nadie espere 2 minutos
+  // mecha [min, max] s según cuántos quedan en pie: con mucha gente truena seguido, el final a dos se alarga.
+  // puntos: 1 a quien se la dejó a quien le tronó (o lo sacó), `queda` a quien sobrevive.
+  lata: { immune: 0.5, queda: 2, mecha: { 2: [7, 12], 3: [6.5, 11], 4: [5.5, 9], 5: [5, 8], 6: [4.5, 7], 7: [4, 6], 8: [4, 6] } },
   reta: { streak: 3, maxRounds: 10 },
   diario: { ko: 100, win: 300 },
   pinta: {
     time: 90, cell: 0.25, brush: 0.75, brushXl: 1.25, splat: 2.4, puddle: 2.2, respawn: 2,
   },
-  dorada: { points: 30, respawn: 2, pick: 1.15, lock: 0.45, idle: 9, maxTime: 180 },
+  dorada: { points: 30, respawn: 2, pick: 1.15, lock: 0.45, idle: 9, maxTime: 180,
+    prisa: [[50, 2], [90, 3]] }, // [segundo, cuánto vale]: con mucha gente nadie la aguanta; pasado un rato cada segundo vale doble y luego triple
   stage: { lives: 3, respawn: 2.5, foeSpawn: 0.8 },
 };
 
@@ -173,3 +177,6 @@ export const EXTRAS = ['tiempo', 'bandas', 'regresos', 'desvios', 'zaz', 'vacios
 
 /** Pasos del tutorial en orden (la interfaz los narra). */
 export const TUTORIAL = ['mover', 'lanzar', 'atrapar', 'llamar', 'dash', 'golpe', 'desviar', 'vacio', 'lata'];
+
+/** Gorra Dorada: cuánto vale cada segundo con ella, según el tiempo de juego. */
+export const valeDorada = (t) => TUNING.dorada.prisa.reduce((v, [s, x]) => (t >= s ? x : v), 1);

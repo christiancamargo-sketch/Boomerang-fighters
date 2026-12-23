@@ -89,6 +89,15 @@ test('dorada en 5 arenas: 30 s con ella y ganas', () => {
   });
 });
 
+test('dorada: pasado un rato cada segundo vale doble y luego triple', () => {
+  const D = TUNING.dorada, m = lista({ mode: 'dorada', arena: 'cafe', points: 90 }, [[-6, 0], [6, 0]]), S = m.state;
+  pon(m, 0, S.gold.x, S.gold.z); corre(m, 2); assert.equal(S.gold.holder, 0);
+  const gana = (n) => { const a = S.players[0].score; corre(m, n * 60); return S.players[0].score - a; };
+  assert.ok(Math.abs(gana(4) - 4) <= 1);
+  S.playT = D.prisa[0][0]; assert.ok(Math.abs(gana(4) - 8) <= 1);
+  S.playT = D.prisa[1][0]; assert.ok(Math.abs(gana(4) - 12) <= 1);
+});
+
 test('dorada: el que la trae no lanza; al caer la suelta', () => {
   const m = lista({ mode: 'dorada', arena: 'cafe' }, [[-6, 0], [6, 0]]);
   const S = m.state; pon(m, 0, S.gold.x, S.gold.z);
@@ -105,8 +114,34 @@ test('lata en 5 arenas: siempre truena alguien y termina', () => {
   ['popup', 'azotea', 'panteon', 'cafe', 'fabrica'].forEach((arena, k) => {
     const { m, ev } = juega({ mode: 'lata', arena, seed: 30 + k, points: 2, slots: bots(4 + (k % 2) * 2, DIFS) });
     assert.ok(de(ev, 'hotBoom').length > 0, arena); assert.ok(de(ev, 'hotPass').length > 3);
-    assert.equal(m.state.players[m.state.result.winner].score, 2);
+    const w = m.state.result.winner, max = Math.max(...m.state.players.map((p) => p.score));
+    assert.ok(max >= 2); assert.equal(m.state.players[w].score, max, 'gana quien lleva más puntos');
   });
+});
+
+test('lata: 1 punto a quien se la dejó a quien le tronó, 2 a quien queda en pie', () => {
+  const m = lista({ mode: 'lata', n: 3, points: 9 }, [[-4, 0], [0, 0], [8, 6]]), S = m.state, de1 = S.hot.holder, a = (de1 + 1) % 3, c = (de1 + 2) % 3;
+  pon(m, de1, -4, 0); pon(m, a, 0, 0); pon(m, c, 8, 6); corre(m, 40);
+  const E = []; E[de1] = inp({ ax: 1, fire: true }); corre(m, 1, E); E[de1] = inp({ ax: 1 });
+  const p = de(corre(m, 40, E), 'hotPass')[0]; assert.equal(p.to, a);
+  S.hot.t = 0.02; let ev = corre(m, 3);
+  assert.deepEqual(de(ev, 'ko').map((k) => [k.v, k.by, k.cause]), [[a, de1, 'lata']]);
+  assert.equal(S.players[de1].score, 1); assert.equal(S.players[a].score, 0);
+  // a quien le truena sin que nadie se la pasara no le da puntos a nadie
+  corre(m, 40); const h = S.hot.holder, otro = h === de1 ? c : de1, antes = S.players.map((q) => q.score);
+  S.hot.t = 0.02; ev = corre(m, 12); assert.equal(de(ev, 'ko')[0].by, -1);
+  const fin = de(ev, 'roundEnd')[0]; assert.equal(fin.winner, otro); assert.equal(S.players[otro].score, antes[otro] + 2);
+});
+
+test('lata: puede ganar la partida alguien que ya tronó, si lleva más puntos', () => {
+  const m = lista({ mode: 'lata', n: 3, points: 4 }, [[-4, 0], [0, 0], [8, 6]]), S = m.state, h = S.hot.holder;
+  S.players[h].score = 5; S.hot.t = 0.02; corre(m, 45); S.hot.t = 0.02; corre(m, 400);
+  assert.equal(S.phase, 'matchEnd'); assert.equal(S.result.winner, h); assert.equal(S.result.order[0], h);
+});
+
+test('lata: con más gente en pie la mecha es más corta', () => {
+  const L = TUNING.lata.mecha; for (let n = 3; n <= 8; n++) assert.ok(L[n][0] <= L[n - 1][0] && L[n][1] <= L[n - 1][1]);
+  for (const n of [3, 5, 8]) { const m = lista({ mode: 'lata', n }, []), [a, b] = L[n]; assert.ok(m.state.hot.max >= a && m.state.hot.max <= b, `${n}: ${m.state.hot.max}`); }
 });
 
 test('lata: la gorra pasa la lata y no noquea', () => {

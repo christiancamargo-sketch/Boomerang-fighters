@@ -6,30 +6,38 @@
 // ─────────────────────────────────────────────────────────────
 import { createMatch } from '../sim/index.js';
 const DT = 1 / 60;
+const RONDAS = new Set(['gorrazo', 'equipos', 'lata', 'reta', 'diario']);
 const NADA = { mx: 0, mz: 0, ax: 0, az: 0, fire: false, dash: false, hit: false, call: false };
 
 export class Sesion {
   /** o: { cfg, jugadores:[{i,kind,dev,char,look,color,nombre,team,local}], tipo, sala, vel, alFin(res, sesion), alEvento(e,S) } */
   constructor(app, o) {
-    this.app = app; this.o = o; this.tipo = o.tipo || 'local'; this.jug = o.jugadores; this.sala = o.sala; this.acu = 0; this.t = 0; this.escalaT = 1; this.lentoT = 0; this.pausada = false; this.quieta = false; this.fin = false; this.vel = o.vel || 1; this.ev = []; this.cuenta = this.jug.map(() => ({ kos: 0, caidas: 0, desvios: 0, regresos: 0, bandas: 0 }));
+    this.app = app; this.o = o; this.tipo = o.tipo || 'local'; this.jug = o.jugadores; this.sala = o.sala; this.acu = 0; this.t = 0; this.escalaT = 1; this.lentoT = 0; this.pausada = false; this.quieta = false; this.fin = false; this.vel = o.vel || 1; this.prisa = 1; this.caidoT = 0; this.ev = []; this.cuenta = this.jug.map(() => ({ kos: 0, caidas: 0, desvios: 0, regresos: 0, bandas: 0 }));
     if (this.tipo !== 'cliente') { this.m = createMatch(o.cfg); if (this.tipo === 'anfitrion') this.sala.attach(this.m); this.S = this.m.state; }
     this.humanos = this.jug.filter((j) => j.kind !== 'bot' && j.local); this.solo = this.humanos.length <= 1; this.espera = 0;
   }
-  monta() { const { mundo, audio } = this.app; mundo.monta({ arena: this.o.cfg.arena, jugadores: this.jug, opciones: { equipos: this.o.cfg.mode === 'equipos' } }); audio.setPlayers(this.jug.map((j) => ({ char: j.char, local: j.local }))); }
+  monta() { const { mundo, audio } = this.app; mundo.monta({ arena: this.o.cfg.arena, jugadores: this.jug, opciones: { equipos: this.o.cfg.mode === 'equipos', solo: this.solo && this.humanos.length === 1 } }); audio.setPlayers(this.jug.map((j) => ({ char: j.char, local: j.local }))); }
 
   _entrada(j) { const p = this.S?.players[j.i], E = this.app.entrada; if (!j.dev) return NADA; return E.lee(j.dev, { solo: this.solo, aPiso: this.aPiso || (this.aPiso = (x, y) => this.app.aPiso(x, y)), yo: p }); }
 
+  /** Ya cayeron (o están en la banca) todas las personas y solo pelean bots: la ronda corre al doble, y al cuádruple con un botón apretado. */
+  _apura(dt) {
+    const S = this.S, si = this.tipo === 'local' && RONDAS.has(this.o.cfg.mode) && this.humanos.length > 0 && S.phase === 'play' && this.humanos.every((j) => !S.players[j.i].alive || S.players[j.i].benched);
+    if (!si) { if (this.prisa !== 1 || this.caidoT) { this.prisa = 1; this.caidoT = 0; this.app.hud.apura(0); } return; }
+    this.caidoT += dt; if (this.caidoT < 1.5) return; // primero se ve cómo te sacaron
+    const k = this.humanos.some((j) => { const e = this._entrada(j); return e.fire || e.dash || e.hit; }) ? 4 : 2; if (k !== this.prisa) { this.prisa = k; this.app.hud.apura(k); }
+  }
   cuadro(dt) {
-    const { mundo } = this.app; let evs = this.ev; this.ev = []; this.t += dt;
+    const { mundo } = this.app; mundo.movK = this.app.movimiento ? 1 : 0; let evs = this.ev; this.ev = []; this.t += dt;
     if (this.lentoT > 0) { this.lentoT -= dt; if (this.lentoT <= 0) this.escalaT = 1; }
     if (this.tipo === 'cliente') { if (!this.pausada) for (const j of this.humanos) this.sala.sendInput(this._entrada(j), j.sub || 0); const S = this.sala.stateAt(); if (S) { this.S = S; evs = evs.concat(this.sala.takeEvents()); } if (!this.S) return; }
     else if (!this.pausada && !this.quieta && !this.fin) {
-      this.acu += Math.min(.1, dt) * this.escalaT * this.vel; let n = 0;
+      this._apura(dt); this.acu += Math.min(.1, dt) * this.escalaT * this.vel * this.prisa; let n = 0;
       while (this.acu >= DT && n < 7) { this.acu -= DT; n++; const l = {}; for (const j of this.humanos) l[j.i] = this._entrada(j); this.m.step(this.tipo === 'anfitrion' ? this.sala.inputs(l) : this.jug.map((j) => l[j.i])); const e = this.m.takeEvents(); if (this.tipo === 'anfitrion') this.sala.sendState(this.S, e); if (e.length) evs.push(...e); if (this.S.phase === 'matchEnd') break; }
       if (n >= 7) this.acu = 0;
     }
     const S = this.S; for (const e of evs) this._evento(e, S); if (mundo.gris.v > 0) mundo.avance(S.boss ? 1 - S.boss.hp / S.boss.maxHp : S.objective?.need ? S.objective.have / S.objective.need : 0);
-    const d = this.pausada ? 0 : dt * (this.escalaT < 1 ? Math.max(.35, this.escalaT) : 1); const B = S.boss, A = this.actua, ant = A && B && [B.act, B.actT, B.actDur]; if (ant) { A.t += dt; const [n, t0, u] = A.t < 1.6 ? ['entra', 0, 1.6] : A.t < 3.4 ? ['burla', 1.6, 1.8] : ['camina', 3.4, 9]; B.act = n; B.actT = A.t - t0; B.actDur = u; }
+    const d = this.pausada ? 0 : dt * (this.escalaT < 1 ? Math.max(.35, this.escalaT) : Math.min(2.5, this.prisa)); const B = S.boss, A = this.actua, ant = A && B && [B.act, B.actT, B.actDur]; if (ant) { A.t += dt; const [n, t0, u] = A.t < 1.6 ? ['entra', 0, 1.6] : A.t < 3.4 ? ['burla', 1.6, 1.8] : ['camina', 3.4, 9]; B.act = n; B.actT = A.t - t0; B.actDur = u; }
     mundo.dibuja(S, evs, d, Math.min(1, this.acu / DT)); if (ant) [B.act, B.actT, B.actDur] = ant; if (mundo.jefeV) mundo.jefeV.o.root.visible = !this.sinJefe; this.app.audio.onEvents(evs, S); this.app.hud.cuadro(S, evs, dt);
     if (S.phase === 'matchEnd' && !this.fin && this.tipo !== 'cliente') { this.fin = true; this.espera = this.o.esperaFin ?? .5; } if (this.fin && this.espera >= 0) { this.espera -= dt; if (this.espera < 0) this._termina(); }
   }
@@ -37,12 +45,12 @@ export class Sesion {
   _evento(e, S) {
     const E = this.app.entrada, aj = this.app.G.aj, c = (i) => this.cuenta[i], loc = (i) => this.jug[i]?.local && this.jug[i].kind !== 'bot'; this.o.alEvento?.(e, S);
     switch (e.e) {
-      case 'ko': if (c(e.v)) c(e.v).caidas++; if (c(e.by) && e.by !== e.v) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (aj.vibra) { if (loc(e.v)) E.vibra(170, 1, this.solo ? null : this.jug[e.v].dev); else if (loc(e.by)) E.vibra(70, .6, this.solo ? null : this.jug[e.by].dev); } break;
+      case 'ko': if (this.app.mundo.ultimoGolpe(S)) this.lento(.28, .7); if (c(e.v)) c(e.v).caidas++; if (c(e.by) && e.by !== e.v) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (aj.vibra) { if (loc(e.v)) E.vibra(170, 1, this.solo ? null : this.jug[e.v].dev); else if (loc(e.by)) E.vibra(70, .6, this.solo ? null : this.jug[e.by].dev); } break;
       case 'foeKo': if (c(e.by)) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (loc(e.by) && aj.vibra) E.vibra(45, .45, this.solo ? null : this.jug[e.by].dev); break;
       case 'deflect': if (c(e.i)) c(e.i).desvios++; if (loc(e.i) && aj.vibra) E.vibra(35, .5, this.solo ? null : this.jug[e.i].dev); break;
       case 'bossKo': this.lento(.22, 1.1); if (aj.vibra) E.vibra(300, 1); break;
       case 'bossPhase': this.lento(.4, .35); break;
-      case 'roundEnd': { if (e.reason === 'ganador' || e.reason === 'puntos') this.lento(.25, .75); const v = S.players[e.winner]; if (v && this.o.cfg.mode !== 'historia') { this.app.mundo.toma({ x: v.x, z: v.z, d: 15, incl: .62, dur: 2.4, v: 3.2, y: .6 }); for (const j of this.jug) if (S.players[j.i].team === v.team && S.players[j.i].alive) this.app.mundo.jug.get(j.i)?.m.hacer(['victoria', 'baile', 'pose'][(j.i + S.round) % 3], 3); } break; }
+      case 'roundEnd': { if (e.reason === 'puntos') this.lento(.28, .7); const v = S.players[e.winner]; if (v && this.o.cfg.mode !== 'historia') { this.app.mundo.toma({ x: v.x, z: v.z, d: 15, incl: .62, dur: 2.4, v: 3.2, y: .6 }); for (const j of this.jug) if (S.players[j.i].team === v.team && S.players[j.i].alive) this.app.mundo.jug.get(j.i)?.m.hacer(['victoria', 'baile', 'pose'][(j.i + S.round) % 3], 3); } break; }
       default:
     }
   }

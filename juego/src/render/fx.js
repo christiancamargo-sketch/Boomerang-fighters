@@ -102,7 +102,7 @@ export class Efectos {
   // ── Recetas ──
   explosionTinta(x, z, dx, dz, c, c2, fuerza = 1) {
     for (let i = 0; i < this.n(30 * fuerza); i++) { const a = R() * TAU, v = 1.5 + R() * 5.5; this.gotas.suelta(x, .5 + R() * .7, z, Math.cos(a) * v + dx * (2 + R() * 5), 3 + R() * 7, Math.sin(a) * v + dz * (2 + R() * 5), .045 + R() * R() * .13, i % 4 === 0 && c2 ? c2 : c, i % 3 ? .8 : 1.1); }
-    this.manchas.pon(x + dx * .4, z + dz * .4, .85 * fuerza, c, { vida: 13 }); this.onda(x, z, c, 3.6 * fuerza, .42); this.part.pon({ tipo: 5, x, y: .9, z, s0: 4.2, s1: 5.5, vida: .16, color: '#fff', ad: 1, brillo: 1.6 });
+    this.manchas.pon(x + dx * .4, z + dz * .4, .85 * fuerza, c, { vida: 13 }); this.onda(x, z, c, 3.6 * fuerza, .42); this.part.pon({ tipo: 5, x, y: .9, z, s0: 2.6 * fuerza, s1: 3.4 * fuerza, vida: .12, color: '#fff', ad: 1, brillo: 1.3 }); // destello corto: no tapa a quien sigue jugando
     for (let i = 0; i < this.n(9); i++) { const a = R() * TAU, v = 7 + R() * 7; this.part.pon({ tipo: 2, x, y: .9, z, vx: Math.cos(a) * v, vy: 2 + R() * 4, vz: Math.sin(a) * v, s0: .9, s1: .2, estira: 1, vida: .26 + R() * .14, color: c, sigue: 1, fr: 4, ad: .4, brillo: 1.3 }); } this.humo(x, .5, z, 6, '#ffffff', .7);
   }
   humo(x, y, z, n, c = '#ffffff', s = .5, vel = 1.6, al = .7) { for (let i = 0; i < this.n(n); i++) { const a = R() * TAU, v = vel * (.4 + R()); this.part.pon({ tipo: 0, x: x + Math.cos(a) * .15, y: y + R() * .2, z: z + Math.sin(a) * .15, vx: Math.cos(a) * v, vy: .5 + R() * 1.1, vz: Math.sin(a) * v, s0: s * .6, s1: s * (1.3 + R() * .8), vida: .38 + R() * .35, color: c, al, rot: R() * TAU, vr: (R() - .5) * 2, fr: 3.4 }); } }

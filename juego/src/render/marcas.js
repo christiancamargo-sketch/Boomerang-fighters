@@ -9,7 +9,8 @@ const atrs = (g, n, claves) => { const o = {}; for (const [k, s] of claves) { o[
 
 /** Aro bajo cada muñeco: color de jugador, flecha de rumbo, arco de recarga del dash. */
 export class Aros {
-  constructor(n = 12) {
+  constructor(n = 48) { // 8 personas + hasta 8 gorras, copias de Serigrafía y las de los enemigos
+    this.max = n;
     const g = quadPiso(); this.g = g; this.a = atrs(g, n, [['ia', 4], ['ib', 4], ['ic', 3]]); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
       vertexShader: 'attribute vec4 ia, ib; attribute vec3 ic; varying vec2 p; varying vec4 b; varying vec3 c; void main(){ p = position.xz * 1.5; b = ib; c = ic; gl_Position = projectionMatrix * modelViewMatrix * vec4(ia.x + position.x * 1.5 * ia.w, ia.y, ia.z + position.z * 1.5 * ia.w, 1.); }',
@@ -24,7 +25,7 @@ export class Aros {
     this.malla = new THREE.Mesh(g, m); this.malla.frustumCulled = false; this.malla.renderOrder = 3; this.n = 0;
   }
   empieza() { this.n = 0; }
-  pon(x, z, esc, ang, dash, yo, c, t, y = .03) { const i = this.n++; this.a.ia.setXYZW(i, x, y, z, esc); this.a.ib.setXYZW(i, ang, dash, yo ? 1 : 0, t); this.a.ic.setXYZ(i, c.r, c.g, c.b); }
+  pon(x, z, esc, ang, dash, yo, c, t, y = .03) { if (this.n >= this.max) return; const i = this.n++; this.a.ia.setXYZW(i, x, y, z, esc); this.a.ib.setXYZW(i, ang, dash, yo ? 1 : 0, t); this.a.ic.setXYZ(i, c.r, c.g, c.b); }
   termina() { this.g.instanceCount = this.n; for (const k in this.a) this.a[k].needsUpdate = true; }
 }
 
@@ -33,12 +34,13 @@ export class Avisos {
   constructor(n = 64) {
     const g = quadPiso(); this.g = g; this.a = atrs(g, n, [['ia', 4], ['ib', 4], ['ic', 4]]); this.max = n; g.instanceCount = 0; this.t = { value: 0 };
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: this.t }, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
-      vertexShader: 'attribute vec4 ia, ib, ic; varying vec2 p; varying vec4 a, b, c; void main(){ a = ia; b = ib; c = ic; vec2 e = ib.x < .5 ? vec2(ia.w) : ib.x < 1.5 || ib.x > 2.5 ? vec2(ib.y * .5, ib.z * .5) : vec2(ib.y); e += .12; vec2 q = position.xz * e; if (ib.x > .5 && ib.x < 1.5 || ib.x > 2.5) q.x += ib.y * .5; p = q; float co = cos(ia.z), s = sin(ia.z); vec2 w = ia.xy + mat2(co, s, -s, co) * q; gl_Position = projectionMatrix * modelViewMatrix * vec4(w.x, .035, w.y, 1.); }',
+      vertexShader: 'attribute vec4 ia, ib, ic; varying vec2 p; varying vec4 a, b, c; void main(){ a = ia; b = ib; c = ic; vec2 e = ib.x < .5 || ib.x > 3.5 ? vec2(ia.w) : ib.x < 1.5 || ib.x > 2.5 ? vec2(ib.y * .5, ib.z * .5) : vec2(ib.y); e += .12; vec2 q = position.xz * e; if (ib.x > .5 && ib.x < 1.5 || ib.x > 2.5 && ib.x < 3.5) q.x += ib.y * .5; p = q; float co = cos(ia.z), s = sin(ia.z); vec2 w = ia.xy + mat2(co, s, -s, co) * q; gl_Position = projectionMatrix * modelViewMatrix * vec4(w.x, .035, w.y, 1.); }',
       fragmentShader: `uniform float t; varying vec2 p; varying vec4 a, b, c;
         void main(){ float pr = b.w, d, al = 0.; float rell = 0.; 
           if (b.x < .5) { float r = length(p); d = r - a.w; rell = 1. - smoothstep(pr * a.w - .02, pr * a.w + .02, r); }
           else if (b.x < 1.5) { vec2 q = abs(p - vec2(b.y * .5, 0.)) - vec2(b.y * .5, b.z * .5); d = max(q.x, q.y); rell = step(p.x, pr * b.y); }
           else if (b.x < 2.5) { float r = length(p); float an = abs(atan(p.y, p.x)); d = max(r - b.y, (an - b.z * .5) * r); rell = 1. - smoothstep(pr * b.y - .02, pr * b.y + .02, r); }
+          else if (b.x > 3.5) { float r = length(p) / a.w, an = abs(atan(p.y, p.x)), aa = fwidth(r) * 1.3, an2 = b.z * (.35 + .65 * smoothstep(.72, 1., r)); float f = smoothstep(.72 - aa, .72, r) * (1. - smoothstep(1. - aa, 1., r)) * (1. - smoothstep(an2 - .05, an2, an)); float cen = smoothstep(.78, .78 + aa, r) * (1. - smoothstep(.93, .93 + aa, r)) * (1. - smoothstep(an2 - .16, an2 - .10, an)); gl_FragColor = vec4(mix(vec3(1.), c.rgb, cen), f * c.a); ${SALIDA} return; }
           else { float n = abs(p.y); float an = mix(.10, .035, p.x / b.y); float dash = smoothstep(.35, .42, abs(fract(p.x * 1.15 - t * 2.2) - .5) * 2. ); float fin = smoothstep(b.y, b.y - 1.2, p.x) * smoothstep(.55, .9, p.x); float aa = fwidth(n); al = (1. - smoothstep(an, an + aa, n)) * dash * fin * c.a; gl_FragColor = vec4(c.rgb * 1.2, al); ${SALIDA} return; }
           float aa = fwidth(d) * 1.2; float dentro = 1. - smoothstep(-aa, aa, d); float borde = dentro * smoothstep(-.10 - aa, -.10, d); float ray = smoothstep(.45, .5, abs(fract((p.x + p.y) * 1.1 - t * .8) - .5) * 2.) * .10; float lat = .5 + .5 * sin(t * (8. + pr * 18.)); al = dentro * (.16 + ray + rell * .26 + step(.999, pr) * .3) + borde * (.65 + .35 * lat); gl_FragColor = vec4(mix(c.rgb, vec3(1.), borde * .35 * lat), min(1., al) * c.a); ${SALIDA} }` });
     this.malla = new THREE.Mesh(g, m); this.malla.frustumCulled = false; this.malla.renderOrder = 3; this.n = 0; this.rojo = new THREE.Color('#ff2a2a');
@@ -48,19 +50,22 @@ export class Avisos {
   circulo(x, z, r, pr, c = this.rojo, al = 1) { this._p(x, z, 0, r, 0, 0, 0, pr, c, al); }
   linea(x, z, ang, len, w, pr, c = this.rojo, al = 1) { this._p(x, z, ang, 0, 1, len, w, pr, c, al); }
   cono(x, z, ang, r, ap, pr, c = this.rojo, al = 1) { this._p(x, z, ang, 0, 2, r, ap, pr, c, al); }
+  /** De ahí viene: cuña roja en la orilla del aro. */
+  amenaza(x, z, ang, r, ap, al = 1) { this._p(x, z, ang, r, 4, 0, ap, 0, this.rojo, al); }
   mira(x, z, ang, len, c, al = .9) { this._p(x, z, ang, 0, 3, len, .5, 0, c, al); }
   termina() { this.g.instanceCount = this.n; for (const k in this.a) this.a[k].needsUpdate = true; }
 }
 
+const VIDA = .34; // s que dura la estela
 /** Estelas: una cinta por gorra en vuelo, todas en una malla. */
 export class Estelas {
-  constructor(max = 28, largo = 22) {
+  constructor(max = 28, largo = 26) {
     this.max = max; this.L = largo; const n = max * largo * 2, g = new THREE.BufferGeometry(); this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.c = new THREE.BufferAttribute(new Float32Array(n * 4), 4); this.p.setUsage(THREE.DynamicDrawUsage); this.c.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('color', this.c); const I = []; for (let k = 0; k < max; k++) for (let i = 0; i < largo - 1; i++) { const a = (k * largo + i) * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } g.setIndex(I);
-    this.malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: 'attribute vec4 color; varying vec4 c; void main(){ c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec4 c; void main(){ if (c.a < .003) discard; gl_FragColor = vec4(c.rgb * c.a * 1.25, c.a * .72); ${SALIDA} }` })); this.malla.frustumCulled = false; this.malla.renderOrder = 6; this.h = new Map();
+    this.malla = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: 'attribute vec4 color; varying vec4 c; void main(){ c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec4 c; void main(){ if (c.a < .003) discard; gl_FragColor = vec4(c.rgb * c.a * 1.3, c.a * .8); ${SALIDA} }` })); this.malla.frustumCulled = false; this.malla.renderOrder = 6; this.h = new Map();
   }
   punto(id, x, y, z, color, ancho = .30) { let h = this.h.get(id); if (!h) { if (this.h.size >= this.max) return; h = { q: [], c: color, w: ancho }; this.h.set(id, h); } h.c = color; h.w = ancho; h.vivo = true; const u = h.q[0]; if (u && Math.hypot(x - u.x, z - u.z) > 3.5) h.q.length = 0; if (!u || Math.hypot(x - u.x, y - u.y, z - u.z) > .10) h.q.unshift({ x, y, z, t: 0 }); else { u.x = x; u.y = y; u.z = z; } if (h.q.length > this.L) h.q.length = this.L; }
   update(dt) {
-    let k = 0; for (const [id, h] of this.h) { for (const o of h.q) o.t += dt; while (h.q.length && h.q.at(-1).t > .26) h.q.pop(); if (!h.q.length && !h.vivo) { this.h.delete(id); continue; } h.vivo = false; if (k >= this.max) break; const n = h.q.length; for (let i = 0; i < this.L; i++) { const o = h.q[Math.min(i, n - 1)], a = h.q[Math.max(0, Math.min(i, n - 1) - 1)], b = h.q[Math.min(n - 1, i + 1)], v = (k * this.L + i) * 2; if (!o || n < 2) { this.p.setXYZ(v, 0, -9, 0); this.p.setXYZ(v + 1, 0, -9, 0); this.c.setW(v, 0); this.c.setW(v + 1, 0); continue; } let dx = a.x - b.x, dz = a.z - b.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const f = i >= n ? 0 : 1 - o.t / .26, w = h.w * (.25 + .75 * f); this.p.setXYZ(v, o.x - dz * w, o.y, o.z + dx * w); this.p.setXYZ(v + 1, o.x + dz * w, o.y, o.z - dx * w); const al = f * f * .85; this.c.setXYZW(v, h.c.r, h.c.g, h.c.b, al); this.c.setXYZW(v + 1, h.c.r, h.c.g, h.c.b, al); } k++; }
+    let k = 0; for (const [id, h] of this.h) { for (const o of h.q) o.t += dt; while (h.q.length && h.q.at(-1).t > VIDA) h.q.pop(); if (!h.q.length && !h.vivo) { this.h.delete(id); continue; } h.vivo = false; if (k >= this.max) break; const n = h.q.length; for (let i = 0; i < this.L; i++) { const o = h.q[Math.min(i, n - 1)], a = h.q[Math.max(0, Math.min(i, n - 1) - 1)], b = h.q[Math.min(n - 1, i + 1)], v = (k * this.L + i) * 2; if (!o || n < 2) { this.p.setXYZ(v, 0, -9, 0); this.p.setXYZ(v + 1, 0, -9, 0); this.c.setW(v, 0); this.c.setW(v + 1, 0); continue; } let dx = a.x - b.x, dz = a.z - b.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const f = i >= n ? 0 : 1 - o.t / VIDA, w = h.w * (.25 + .75 * f); this.p.setXYZ(v, o.x - dz * w, o.y, o.z + dx * w); this.p.setXYZ(v + 1, o.x + dz * w, o.y, o.z - dx * w); const al = f * (.35 + .65 * f) * .9; this.c.setXYZW(v, h.c.r, h.c.g, h.c.b, al); this.c.setXYZW(v + 1, h.c.r, h.c.g, h.c.b, al); } k++; }
     for (let j = k * this.L * 2; j < (this.ult || 0); j++) { this.c.setW(j, 0); this.p.setXYZ(j, 0, -9, 0); } this.ult = k * this.L * 2; this.p.needsUpdate = true; this.c.needsUpdate = true;
   }
   limpia() { this.h.clear(); }

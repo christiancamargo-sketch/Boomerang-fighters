@@ -62,7 +62,7 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | `result` | `null` o `{winner, team, order:[del 1.º al último], stars:[b,b,b], reason}`. Aparece al acabar la partida (en pinta/dorada/niveles desde `roundEnd`) |
 
 **`players[]`**: `i, team, kind, x, z, vx, vz, face, aim, alive, benched, hasCap, charging, charge(0–1), dash, dashCd, hit, hitCd, shove, stun, push, shield, power(null|lata), slow, slip, marked, invuln, gold, hot, lives, score, kos, falls, wins, streak, respawnT`
-`team` siempre es un número: sin equipos cada quien es el suyo; en cooperativo todos son 0. `benched` = esperando turno en La Reta (se paran fuera del muro norte, `z < walls.z0`). `hit`/`shove` duran 0.217 s (la animación). `push` = lo van aventando. `invuln` = parpadea; se pierde al atacar. `score` según el modo: rondas, % de piso, segundos con la dorada o puntos de nivel.
+`team` siempre es un número: sin equipos cada quien es el suyo; en cooperativo todos son 0. `benched` = esperando turno en La Reta (se paran fuera del muro norte, `z < walls.z0`). `hit`/`shove` duran 0.217 s (la animación). `push` = lo van aventando. `invuln` = parpadea; se pierde al atacar. `score` según el modo: rondas, puntos de lata (1 y 2, §10), % de piso, segundos con la dorada o puntos de nivel.
 
 **`caps[]`**: `{id, owner, x, z, y, vx, vz, st, ghost, r, power, by, bounced}` · `st`: `out` va · `return` vuelve sola · `recall` la llamó (vuela alto) · `ground` tirada · `deflect` desviada por `by` (**ya es de `by`**: noquea a su dueño). `ghost` = copia de Serigrafía. `id` de la gorra principal = `owner + 1` siempre; las demás, 40+. `r` 0.38 (0.76 con Sticker).
 
@@ -206,7 +206,8 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 - **Botones con memoria:** dash, golpe y lanzar apretados hasta 0.117 s antes de poder, salen en cuanto se puede.
 - **Lanzar sale en el tick en que se suelta.** Toque rápido = carga 0.3. Si traes `fire` apretado cuando atrapas la gorra, empieza a cargar.
 - **`fire` con la gorra fuera la llama** (igual que `call`). Con la dorada puesta, `fire` = golpe.
-- **Ayuda de puntería** solo si `ax/az` son 0: completa hasta 0.36 rad de error y se apaga a los 0.66; adelanta la mitad.
+- **La puntería aguanta** `player.aimKeep` = 5 ticks (0.08 s) después de que `ax/az` vuelven a 0: quien suelta el clic, el dedo o la palanca derecha junto con el botón tira a donde apuntó, no hacia donde corre.
+- **Ayuda de puntería** solo si `ax/az` son 0 (y ya pasó ese tiempo): completa hasta 0.36 rad de error y se apaga a los 0.66; adelanta la mitad.
 - **Orilla con perdón:** caminando, 5 ticks sobre el hueco antes de caer (2 si te empujaron); en dash o mientras vas aventado no caes.
 - **En dash** el cuerpo cuenta 28 % menos para las gorras. Atrapar en dash recarga el dash.
 - **Golpe contra golpe** rebota a los dos. **Desviar** manda la gorra a su dueño a 14–22 m/s; se puede devolver otra vez y cada vez va más rápido (tope 27).
@@ -227,7 +228,9 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 | perdón de orilla | 0 | 5 ticks (2 empujado) | menos caídas «yo ni pisé» |
 | protección al reaparecer | — | 1.5 s | modos con reaparición |
 | salir de una cripta | — | 0.35 s de protección | nadie te caza en la boca |
-| Lata Caliente | a 5, mecha 10–20 s | a 3; con 4+ en pie la mecha es ×0.65 | con 6–8 jugadores la partida pasaba de 15 min |
+| Gorra Dorada con mucha gente | cada segundo vale 1 | desde 0:50 vale 2 y desde 1:30 vale 3 (`dorada.prisa`, `valeDorada(playT)`) | con 8 siempre se acababan los 3 min sin que nadie llegara a 30 |
+| Lata Caliente: mecha | 10–20 s | según cuántos quedan en pie: 4–6 s con 7–8, 5.5–9 con 4, 7–12 con 2 (`lata.mecha`) | la ronda de 8 baja de 73 a 46 s |
+| Lata Caliente: puntos | 1 a quien queda en pie | **1** a quien se la dejó a quien le tronó (o lo sacó: `ko.by`), **2** a quien queda en pie; se revisa la meta al acabar la ronda y gana quien lleve más (si empata quien quedó en pie, es suya) | con 8 la partida duraba 8–15 min a 3 puntos y quien tronaba se quedaba mirando sin nada; ahora 2–4.5 min a 8 puntos |
 | latas a la vez | 2 | 3 con 6+ jugadores | alcanza para todos |
 
 ## 11. Bots (`bots.js`)

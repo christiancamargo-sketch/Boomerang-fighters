@@ -21,7 +21,9 @@ import { olvidaTexturas } from './telas.js';
 import { ESCENARIOS } from '../arenas/index.js';
 import { crearEnemigo, crearJefe, crearProp } from './elenco.js';
 import { ARENAS } from '../sim/arenas.js';
+import { MODES } from '../sim/datos.js';
 import { COLORES, EQUIPOS } from '../datos/crew.js';
+import { CAUSA } from '../datos/textos.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), TAU = Math.PI * 2;
 const lerpAng = (a, b, t) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; };
@@ -31,14 +33,14 @@ export const LATAS = {
   grafiti: { nombre: 'Grafiti', color: '#ccff00', txt: '¡TAG!' }, bordado: { nombre: 'Bordado', color: '#ff9a1f', txt: '¡PUNTADA!' }, sticker: { nombre: 'Sticker', color: '#19c8ff', txt: '¡PEGADO!' },
 };
 export const ESC = 1.2; // los muñecos se ven un poco más grandes que su choque
-const GRITOS = ['¡GORRAZO!', '¡ZAZ!', '¡TOMA!', '¡PUM!', '¡VUELA!', '¡ÓRALE!'];
+const GRITOS = ['¡GORRAZO!', '¡TOMA!', '¡PUM!', '¡VUELA!', '¡ÓRALE!'];
 const LUZ0 = { fondo: ['#8fb7e8', '#dfe9f5'], niebla: null, sol: { color: '#fff0dc', int: 2.6, pos: [7, 14, 6] }, cielo: { arriba: '#cfe0ff', abajo: '#8a7f78', int: .55 }, ambiente: .75, contorno: { color: '#bfdcff', k: 1 }, tono: {} };
 
 export class Mundo {
   constructor(canvas, { calidad, alBajar } = {}) {
     this.canvas = canvas; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.cam = new THREE.PerspectiveCamera(30, 1, .5, 140); this.post = new Post(r); this.q = NIVELES_CALIDAD[calidad] || NIVELES_CALIDAD[calidadSugerida()];
-    this.vigia = new Vigia(() => { const n = { alta: 'media', media: 'baja' }[this.q.id]; if (n && !this.calidadFija) { this.calidad(n); alBajar?.(n); } }); this.t = 0; this.sacudida = 0; this.golpeCam = 0; this.crom = 0; this.gris = { v: 0, r: 0, obj: 0 }; this.margen = { arr: .82, aba: .90, lad: .92 }; this.sacudeK = 1; this.ajusta();
+    this.vigia = new Vigia(() => { const n = { alta: 'media', media: 'baja' }[this.q.id]; if (n && !this.calidadFija) { this.calidad(n); alBajar?.(n); } }); this.t = 0; this.sacudida = 0; this.golpeCam = 0; this.crom = 0; this.gris = { v: 0, r: 0, obj: 0 }; this.margen = { arr: .82, aba: .90, lad: .92 }; this.sacudeK = 1; this.movK = 1; this.ajusta();
   }
   async prepara() { await cargaMarca(); this.entorno = entornoEstudio(this.r); return this; }
   calidad(id) { const q = NIVELES_CALIDAD[id]; if (!q || q === this.q) return; this.q = q; this.ajusta(true); if (this.luzSol) { this.luzSol.castShadow = q.sombra > 0; if (q.sombra) { this.luzSol.shadow.mapSize.set(q.sombra, q.sombra); this.luzSol.shadow.map?.dispose(); this.luzSol.shadow.map = null; } this.escena.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } this.vigia.reinicia(); }
@@ -55,7 +57,7 @@ export class Mundo {
     this.fx = new Efectos(s, this.q); this.dec.fx = this.fx; this.fx.gotas.piso = (x, z) => !this.enVacio(x, z); this.aros = new Aros(); this.avisos = new Avisos(); this.estelas = new Estelas(); s.add(this.aros.malla, this.avisos.malla, this.estelas.malla);
     const piso = this.taller.raiz.getObjectByName('piso'); this.colores = Array.from({ length: 8 }, (_, i) => color?.[i] || jugadores.find((j) => j.i === i)?.color || COLORES[i].css); this.pintura = piso ? new Pintura(piso, def, opciones.equipos ? EQUIPOS.map((e) => e.css) : this.colores) : null; if (this.pintura) s.add(this.pintura.malla);
     this.jug = new Map(); this.capV = new Map(); this.lataV = new Map(); this.foeV = new Map(); this.propV = new Map(); this.tagV = new Map(); this.jefeV = null; this.ult = -1; this.C = this.colores.map((c) => new THREE.Color(c)); this.blanco = new THREE.Color('#f4f4f6'); this.grisC = new THREE.Color('#8d8f96');
-    for (const j of jugadores) { const m = new Muneco({ char: j.char, playera: j.look?.playera, gorra: j.look?.gorra, lod: this.q.lod, res: this.q.tela }); m.root.scale.setScalar(ESC); s.add(m.root); const et = etiqueta(j.nombre || '', this.colores[j.i], j.local); s.add(et); this.jug.set(j.i, { m, j, et, prev: null, vivo: true, x: 0, z: 0, polvo: 0 }); }
+    for (const j of jugadores) { const m = new Muneco({ char: j.char, playera: j.look?.playera, gorra: j.look?.gorra, lod: this.q.lod, res: this.q.tela }); m.root.scale.setScalar(ESC); s.add(m.root); const et = etiqueta(opciones.solo && j.local ? 'Tú' : j.nombre || '', opciones.equipos ? EQUIPOS[j.team ?? 0].css : this.colores[j.i], j.local); et.userData.s = et.scale.clone(); s.add(et); this.jug.set(j.i, { m, j, et, prev: null, vivo: true, x: 0, z: 0, polvo: 0 }); }
     this._muros(); this.c = { x: 0, z: 0, d: 34, X: 0, Z: 0, D: 30 }; this.plano = null; this.lento = 0; this.r.compile(s, this.cam); this.vigia.reinicia(); return this;
   }
   desmonta() { compartido.mundo.value.set(0, 0, 0, 0); this.gris.v = 0; if (!this.escena) return; for (const v of this.jug.values()) { v.m.dispose(); v.et.material.map.dispose(); v.et.material.dispose(); } for (const v of [...this.foeV.values(), ...this.propV.values()]) v.o.dispose?.(); this.jefeV?.o.dispose?.(); this.dec.dispose?.(); this.taller.dispose(); sueltaTodo(this.escena); this.luzSol.dispose(); this.luzSol = null; this.fx.limpia(); this.escena.background?.dispose?.(); this.post.u.desenf.value = 0; this.escena = null; olvidaTexturas((k) => k.endsWith(':2048')); }
@@ -75,12 +77,12 @@ export class Mundo {
     let pl = this.plano; if (pl && pl.hasta && this.t > pl.hasta) pl = this.plano = null;
     if (pl) { C.X = pl.x; C.Z = pl.z; C.D = pl.d; }
     else {
-      const loc = [...this.jug.values()].filter((v) => v.vivo && v.j.local), viv = S.players.filter((p) => p.alive && !p.benched), angosto = this.cam.aspect < 1.25; for (const p of angosto && loc.length ? loc.map((v) => S.players[v.j.i]) : viv) mete(p.x, p.z, angosto ? 5 : 3.2); if (S.boss && S.boss.hp > 0) mete(S.boss.x, S.boss.z, 3); if (S.gold) mete(S.gold.x, S.gold.z, 1.5); for (const f of S.foes) if (f.alive && S.foes.length < 4) mete(f.x, f.z, 2); if (P.length < 6 && !P.length) P.push(...todo);
+      const loc = [...this.jug.values()].filter((v) => v.vivo && v.j.local), viv = S.players.filter((p) => p.alive && !p.benched), angosto = this.cam.aspect < 1.25; for (const p of angosto && loc.length ? loc.map((v) => S.players[v.j.i]) : viv) mete(p.x, p.z, angosto ? 6 : 3.2); if (S.boss && S.boss.hp > 0) mete(S.boss.x, S.boss.z, 3); if (S.gold) mete(S.gold.x, S.gold.z, 1.5); for (const f of S.foes) if (f.alive && S.foes.length < 4) mete(f.x, f.z, 2); if (P.length < 6 && !P.length) P.push(...todo);
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } let X = (x0 + x1) / 2, Z = (z0 + z1) / 2; const full = this._encuadre(todo, 0, 0); if ((S.phase === 'intro' || S.phase === 'countdown') && !(angosto && loc.length)) { X = 0; Z = 0; }
-      let D = Math.max(this.minD ?? 17.5, Math.min(full, this._encuadre(P, X, Z))); if ((S.phase === 'intro' || S.phase === 'countdown') && !angosto) D = full * .985; if (angosto) D = Math.min(D, 38); const k = clamp((D - 17.5) / Math.max(1, full - 17.5), 0, 1), lx = W * (1 - k) * .62, lz = H * (1 - k) * .5; C.X = angosto ? clamp(X, -W + 4, W - 4) : clamp(X, -lx, lx); C.Z = clamp(Z, -lz, lz) + .25; C.D = D;
+      let D = Math.max(this.minD ?? 17.5, Math.min(full, this._encuadre(P, X, Z))); if ((S.phase === 'intro' || S.phase === 'countdown') && !angosto) D = full * .985; if (angosto) { D = Math.min(D, 46); if (loc.length === 1 && S.phase === 'play') { /* celular parado: se asoma hacia el rival más cercano */ const y = S.players[loc[0].j.i]; let c = null, m = 12; for (const p of viv) if (p.team !== y.team) { const d = Math.hypot(p.x - y.x, p.z - y.z); if (d < m) { m = d; c = p; } } if (c) X += clamp((c.x - y.x) * .4, -2.6, 2.6); } } const k = clamp((D - 17.5) / Math.max(1, full - 17.5), 0, 1), lx = W * (1 - k) * .62, lz = H * (1 - k) * .5; C.X = angosto ? clamp(X, -W + 4.6, W - 4.6) : clamp(X, -lx, lx); C.Z = clamp(Z, -lz, lz) + .25; C.D = D;
     }
     const N = this.escena.fog; if (N) { const e = Math.max(0, C.d - 34); N.near = this.luz.niebla.cerca + e; N.far = this.luz.niebla.lejos + e * 1.3; } const v = pl ? pl.v ?? 4 : 2.4; C.x = damp(C.x, C.X, v, dt); C.z = damp(C.z, C.Z, v, dt); C.d = damp(C.d, C.D, C.D > C.d ? v * 1.35 : v * .7, dt);
-    const p = pl?.incl ?? this.incl ?? .82; C.p = damp(C.p ?? p, p, 3, dt); C.g = damp(C.g ?? 0, pl?.giro ?? 0, 2, dt); this.golpeCam = damp(this.golpeCam, 0, 7, dt); this.sacudida = Math.max(0, this.sacudida - dt * 1.7); const q = this.sacudida * this.sacudida * this.sacudeK, d = C.d * (1 - this.golpeCam * .06), t = this.t;
+    const p = pl?.incl ?? this.incl ?? .82; C.p = damp(C.p ?? p, p, 3, dt); C.g = damp(C.g ?? 0, pl?.giro ?? 0, 2, dt); this.golpeCam = damp(this.golpeCam, 0, 7, dt); this.sacudida = Math.max(0, this.sacudida - dt * 1.7); const q = this.sacudida * this.sacudida * this.sacudeK, d = C.d * (1 - this.golpeCam * .05 * this.movK), t = this.t;
     const sx = Math.sin(t * 71) * q * .7 + Math.sin(t * 113) * q * .3, sy = Math.sin(t * 89 + 2) * q * .6, y0 = pl?.y ?? 0; this.cam.position.set(C.x + Math.sin(C.g) * Math.cos(C.p) * d + sx * .5, y0 + Math.sin(C.p) * d + sy * .4, C.z + Math.cos(C.g) * Math.cos(C.p) * d); this.cam.lookAt(C.x + sx, y0 + sy, C.z); this.cam.rotation.z += Math.sin(t * 61) * q * .012; this.cam.updateMatrixWorld();
   }
   aPantalla(x, y, z, out = {}) { const v = _v.set(x, y, z).project(this.cam); out.x = (v.x * .5 + .5) * this.w; out.y = (-v.y * .5 + .5) * this.h; out.atras = v.z > 1; return out; }
@@ -99,22 +101,24 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
     this.dec.update?.(dt, this.t, S, evs); this.pintura?.update(S.paint); this.estelas.update(dt); this.fx.update(dt, this.cam); this._camara(S, dt); this._post(dt);
     this.r.info.reset(); this.post.dibuja(this.escena, this.cam); this.vigia.cuadro(dt * 1000);
   }
-  _post(dt) { const u = this.post.u, g = this.gris; this.crom = damp(this.crom, 0, 6, dt); u.crom.value = this.crom; const M = compartido.mundo.value; if (g.v > 0) { if (g.anim) { g.t += dt; const k = Math.min(1, g.t / g.anim); g.r = (g.r0 || 0) + k * k * 46; if (k >= 1) { g.v = 0; g.anim = 0; g.r = 0; } } else g.r = damp(g.r, g.R || 0, 2.2, dt); } M.set(g.c?.[0] || 0, g.c?.[1] || 0, g.r, g.v); u.gris.value = g.v * .16 * (g.anim ? 1 - g.t / g.anim : 1); u.grisR.value = 0; }
+  _post(dt) { const u = this.post.u, g = this.gris; this.crom = damp(this.crom, 0, 9, dt); u.crom.value = this.crom * this.movK * this.sacudeK; const M = compartido.mundo.value; if (g.v > 0) { if (g.anim) { g.t += dt; const k = Math.min(1, g.t / g.anim); g.r = (g.r0 || 0) + k * k * 46; if (k >= 1) { g.v = 0; g.anim = 0; g.r = 0; } } else g.r = damp(g.r, g.R || 0, 2.2, dt); } M.set(g.c?.[0] || 0, g.c?.[1] || 0, g.r, g.v); u.gris.value = g.v * .16 * (g.anim ? 1 - g.t / g.anim : 1); u.grisR.value = 0; }
   _ronda(S) { this.fx.limpia(); this.estelas.limpia(); for (const v of this.jug.values()) { const p = S.players[v.j.i]; if (!p) continue; v.m.revive(); v.vivo = true; v.prev = null; v.x = p.x; v.z = p.z; v.m.yaw = rumbo(p.face); v.m.hacer(null); } for (const v of this.capV.values()) v.g.removeFromParent(); this.capV.clear(); this.dec.ronda?.(S); }
 
   _jugadores(S, dt, alfa, nuevo) {
     const jugando = S.phase === 'play', fin = S.phase === 'roundEnd' || S.phase === 'matchEnd';
     for (const v of this.jug.values()) {
-      const p = S.players[v.j.i], m = v.m; if (!p) { m.root.visible = v.et.visible = false; continue; } if (nuevo) { v.prev = v.cur || null; v.cur = { x: p.x, z: p.z, f: p.face }; if (v.prev && Math.hypot(v.prev.x - p.x, v.prev.z - p.z) > 2.2) v.prev = v.cur; } const a = v.prev || v.cur, b = v.cur; v.x = lerp(a.x, b.x, alfa); v.z = lerp(a.z, b.z, alfa); const f = lerpAng(a.f, b.f, alfa);
+      const p = S.players[v.j.i], m = v.m; if (!p) { m.root.visible = v.et.visible = false; continue; } if (nuevo) { v.prev = v.cur || null; v.cur = { x: p.x, z: p.z, f: p.face }; if (v.prev && Math.hypot(v.prev.x - p.x, v.prev.z - p.z) > 2.2) v.prev = v.cur; } const a = v.prev || v.cur, b = v.cur; v.x = lerp(a.x, b.x, alfa); v.z = lerp(a.z, b.z, alfa); let f = lerpAng(a.f, b.f, alfa); if (fin && p.alive) f = Math.PI / 2; // quien queda en pie festeja de frente a la cámara
       if (p.benched) { m.root.visible = v.et.visible = false; continue; } if (p.alive && !v.vivo) { m.revive(); v.vivo = true; this.fx.humo(p.x, .4, p.z, 8, '#fff', .6); this.fx.onda(p.x, p.z, this.colorDe(v.j.i), 1.6); }
       if (!p.alive && v.vivo) { v.vivo = false; if (!m.muerto) m.desarma(0, 0, .7); }
-      const inv = p.invuln > 0 && Math.sin(this.t * 34) > .25; if (!m.muerto) { m.root.position.set(v.x, 0, v.z); m.root.visible = !inv; } const oro = S.gold && S.gold.holder === v.j.i;
+      const inv = jugando && p.invuln > 0 && Math.sin(this.t * 34) > .25; /* solo parpadea jugando: en la cuenta hay que poder encontrarse */ if (!m.muerto) { m.root.position.set(v.x, 0, v.z); m.root.visible = !inv; } const oro = S.gold && S.gold.holder === v.j.i;
       const e = { vx: p.vx, vz: p.vz, rumbo: rumbo(p.charging ? p.aim : f), carga: p.charge, cargando: p.charging && p.hasCap, dash: p.dash > 0, aturdido: p.stun > 0, tieneGorra: p.hasCap && !oro, miedo: S.hot && S.hot.holder === v.j.i }; if (fin && p.alive && !m.emote) { const gan = S.result ? S.result.order?.[0] === v.j.i || S.result.team === p.team && S.result.team >= 0 : true; m.hacer(gan ? ['victoria', 'baile'][v.j.i % 2] : 'triste'); } else if (jugando && m.emote && !m.emoteDur) m.hacer(null); if (S.phase === 'intro' && !m.emote) m.hacer('saludo', 1.4);
       m.update(dt, e); m.destello(p.stun > 0 ? .12 + .1 * Math.sin(this.t * 30) : 0, '#ffffff');
       if (p.alive && p.dash > 0) { v.polvo -= dt; if (v.polvo <= 0) { v.polvo = .028; this.fx.polvo(v.x, v.z, p.vx * .1, p.vz * .1, 2); } } else if (Math.hypot(p.vx, p.vz) > 4.5 && jugando) { v.polvo -= dt; if (v.polvo <= 0) { v.polvo = .16; this.fx.polvo(v.x, v.z, p.vx * .08, p.vz * .08, 1); } }
-      this._extras(v, p, oro, S, dt); v.et.visible = p.alive && m.root.visible && S.phase !== 'matchEnd' && !this.sinNombres; v.et.position.set(v.x, 2.28 * ESC, v.z);
+      this._extras(v, p, oro, S, dt); v.et.visible = p.alive && (inv || m.root.visible) && S.phase !== 'matchEnd' && !this.sinNombres; v.et.position.set(v.x, 2.28 * ESC, v.z); if (v.j.local) this._aquiEstoy(v, S, dt);
     }
   }
+  /** Antes de cada ronda todos cambian de lugar: tu letrero sale grande y brinca hasta que empieza. */
+  _aquiEstoy(v, S, dt) { const antes = S.phase === 'intro' || S.phase === 'countdown'; v.grande = damp(v.grande ?? 1, antes ? 1 : 0, antes ? 12 : 5, dt); const k = v.grande, s = v.et.userData.s; v.et.scale.set(s.x * (1 + k * .9), s.y * (1 + k * .9), 1); if (k < .01) return; const libre = clamp((.74 - _v.copy(v.et.position).project(this.cam).y) * 4, 0, 1); /* arriba está el marcador: ahí brinca menos */ v.et.position.y += k * libre * (.25 + Math.abs(Math.sin(this.t * 5.2)) * .5 * this.movK); }
   /** Cosas que lleva encima: escudo, lata lista, sticker, gorra dorada, bomba. */
   _extras(v, p, oro, S, dt) {
     const viv = p.alive, g = v.m.root; const pone = (k, si, crea, up) => { let o = v[k]; if (si && !o) { o = v[k] = crea(); g.add(o); } if (o) { o.visible = si; if (si) up?.(o); } };
@@ -155,9 +159,16 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
   }
 
   _marcas(S, dt) {
-    const A = this.aros, V = this.avisos; A.empieza(); V.empieza(dt); for (const v of this.sinAros ? [] : this.jug.values()) { const p = S.players[v.j.i]; if (!p || !p.alive || p.benched || !v.m.root.visible && p.invuln <= 0) continue; const c = this.colorDe(v.j.i); A.pon(v.x, v.z, 1, p.charging ? p.aim : p.face, clamp((p.dashCd || 0) / 1.6, 0, 1), v.j.local, c, this.t); if (p.charging && p.hasCap && (v.j.local || S.players.length <= 4)) V.mira(v.x, v.z, p.aim, 4 + p.charge * 6, c, v.j.local ? .9 : .35); }
-    for (const c of S.caps) if (c.st === 'ground') A.pon(c.x, c.z, .62 + Math.sin(this.t * 6) * .05, -Math.PI / 2, 0, false, this.colorDe(c.owner), this.t); if (S.drop) V.circulo(S.drop.x, S.drop.z, 1.1, 1 - clamp(S.drop.t / 1.5, 0, 1), _neon);
+    const A = this.aros, V = this.avisos; A.empieza(); V.empieza(dt); for (const v of this.sinAros ? [] : this.jug.values()) { const p = S.players[v.j.i]; if (!p || !p.alive || p.benched || !v.m.root.visible && p.invuln <= 0) continue; const c = this.colorDe(v.j.i); A.pon(v.x, v.z, 1, p.charging ? p.aim : p.face, clamp((p.dashCd || 0) / 1.6, 0, 1), v.j.local, c, this.t); if (p.charging && p.hasCap && (v.j.local || S.players.length <= 4)) V.mira(v.x, v.z, p.aim, 4 + p.charge * 6, c, v.j.local ? .9 : .35); if (v.j.local && S.phase === 'play') this._amenazas(S, p, v, dt); }
+    for (const c of S.caps) { const q = this.capV.get(c.id)?.g.position || c, col = this.colorDe(c.owner); if (c.st === 'ground') { A.pon(q.x, q.z, .62 + Math.sin(this.t * 6) * .05, -Math.PI / 2, 0, false, col, this.t); const d = this.jug.get(c.owner); if (d?.j.local && d.vivo && !c.ghost) { const dx = q.x - d.x, dz = q.z - d.z, l = Math.hypot(dx, dz); if (l > 2) V.mira(d.x, d.z, Math.atan2(dz, dx), l - .4, col, .6); } } /* en el aire: aro chico que dice de quién es, por dónde va y hacia dónde */ else A.pon(q.x, q.z, c.r > .5 ? .72 : .46, Math.atan2(c.vz, c.vx), 0, false, col, this.t); } if (S.drop) V.circulo(S.drop.x, S.drop.z, 1.1, 1 - clamp(S.drop.t / 1.5, 0, 1), _neon);
     for (const s of S.tele || []) { const k = clamp(s.t / (s.dur || 1), 0, 1); if (s.kind === 'circle') V.circulo(s.x, s.z, s.r, k); else if (s.kind === 'line') V.linea(s.x, s.z, s.ang, s.len, s.w, k); else V.cono(s.x, s.z, s.ang, s.len || s.r, s.w, k); } this.dec.avisos?.(V, S, this.t); A.termina(); V.termina();
+  }
+
+  /** Cuña roja en tu aro por cada gorra ajena que te va a pegar en menos de medio segundo. */
+  _amenazas(S, p, v, dt) {
+    v.am ??= new Map(); if (p.invuln <= .1) for (const c of S.caps) {
+      if (c.st === 'ground') continue; const de = c.st === 'deflect' ? c.by : c.owner, o = S.players[de]; if (de === v.j.i || (o && o.team === p.team) || (S.mode === 'lata' && S.hot?.holder !== de)) continue; let vx = c.vx - p.vx * .4, vz = c.vz - p.vz * .4; const rx = p.x - c.x, rz = p.z - c.z, v2 = vx * vx + vz * vz; if (v2 < 9) continue; const t = (rx * vx + rz * vz) / v2; if (t < 0 || t > .5 || Math.hypot(rx - vx * t, rz - vz * t) > c.r + .85) continue; v.am.set(c.id, { a: Math.atan2(-rz, -rx), k: 1, t }); }
+    for (const [id, m] of v.am) { this.avisos.amenaza(v.x, v.z, m.a, 1.72 + m.t * .7, .42, m.k); m.k -= dt * 7; if (m.k <= 0) v.am.delete(id); }
   }
 
   // ── Eventos → efectos ──
@@ -176,8 +187,8 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
       case 'shove': M(e.i)?.evento('empuja'); if (e.v >= 0) { F.humo(e.x, .7, e.z, 4, '#fff', .4); F.estrellas(e.x, 1.2, e.z, 3); this.sacude(.16); M(e.v)?.sacude(-5); } break;
       case 'shieldBreak': F.estrellas(e.x, 1, e.z, 8, '#ffb84a'); F.chispas(e.x, .9, e.z, 12, '#ffb84a', 8); F.onda(e.x, e.z, '#ffb84a', 2.4, .35, .6); F.texto('¡PARADO!', e.x, 2.4, e.z, { color: '#ffb84a', tam: .6 }); this.sacude(.25); break;
       case 'ko': {
-        const v = J(e.v), c = C(e.v), k = C(e.by), hueco = this.enVacio(e.x, e.z) || /vacio|void/.test(e.cause || ''); if (!v) break; v.vivo = false; v.m.root.position.set(e.x, 0, e.z); this.golpeCam = 1; this.crom = Math.max(this.crom, .9); this.sacude(.62);
-        if (hueco) { v.m.cae(); F.texto('¡AL HOYO!', e.x, 1.8, e.z, { color: '#fff', tam: .8 }); F.humo(e.x, .1, e.z, 8, '#fff', .55, 2.2); } else { v.m.desarma(e.dx || 0, e.dz || 0, 1); F.explosionTinta(e.x, e.z, e.dx || 0, e.dz || 0, e.by >= 0 && e.by !== e.v ? k : c, c); F.texto(GRITOS[(S.tick + e.v) % GRITOS.length], e.x, 2.2, e.z, { color: '#' + (e.by >= 0 ? k : c).getHexString(), tam: 1.05, vida: 1.05 }); } break; }
+        const v = J(e.v), c = C(e.v), k = C(e.by), hueco = this.enVacio(e.x, e.z) || /vacio|void/.test(e.cause || ''); if (!v) break; v.vivo = false; v.m.root.position.set(e.x, 0, e.z); const mio = v.j.local || J(e.by)?.j.local, fin = this.ultimoGolpe(S), g = fin ? 1 : mio ? .75 : .35; this.golpeCam = Math.max(this.golpeCam, g); this.crom = Math.max(this.crom, fin ? 1 : mio ? .7 : .2); this.sacude(fin ? .7 : mio ? .55 : .3);
+        if (hueco) { v.m.cae(); F.texto('¡AL HOYO!', e.x, 1.8, e.z, { color: '#fff', tam: .8 }); F.humo(e.x, .1, e.z, 8, '#fff', .55, 2.2); } else { v.m.desarma(e.dx || 0, e.dz || 0, 1); F.explosionTinta(e.x, e.z, e.dx || 0, e.dz || 0, e.by >= 0 && e.by !== e.v ? k : c, c); /* el letrero dice CÓMO fue: así se aprende el truco */ F.texto(e.cause && e.cause !== 'gorrazo' && CAUSA[e.cause] ? CAUSA[e.cause].toUpperCase() : GRITOS[(S.tick + e.v) % GRITOS.length], e.x, 2.2, e.z, { color: '#' + (e.by >= 0 ? k : c).getHexString(), tam: fin ? 1.25 : mio ? 1.05 : .78, vida: mio || fin ? 1.1 : .85 }); } break; }
       case 'respawn': F.humo(e.x, .4, e.z, 8, '#fff', .6); break;
       case 'canSpawn': F.onda(e.x, e.z, LATAS[e.type]?.color || '#fff', 1.6, .4); break;
       case 'canTake': { const l = LATAS[e.type] || {}; F.onda(e.x, e.z, l.color, 2, .35); F.brillos(e.x, .9, e.z, 10, l.color, .8); F.texto(l.nombre || '', e.x, 2.5, e.z, { color: l.color, tam: .58 }); M(e.i)?.sacude(4); break; }
@@ -188,7 +199,7 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
       case 'goldTake': F.onda(e.x, e.z, '#ffd34d', 2.6, .4); F.brillos(e.x, 1.2, e.z, 16, '#ffd34d', 1); F.texto('¡LA DORADA!', e.x, 2.6, e.z, { color: '#ffd34d', tam: .75 }); break;
       case 'goldLose': F.estrellas(e.x, 1.4, e.z, 7, '#ffd34d'); break;
       case 'hotPass': if (e.from >= 0) { F.chispas(e.x, 1.4, e.z, 10, '#ff7a3c', 7); F.texto('¡TOMA!', e.x, 2.9, e.z, { color: '#ff7a3c', tam: .6 }); } break;
-      case 'hotBoom': F.explosionTinta(e.x, e.z, 0, 0, '#ff5a2a', '#ffd34d', 1.6); F.humo(e.x, .8, e.z, 18, '#4a4650', 1.2, 4); F.texto('¡BOOM!', e.x, 2, e.z, { color: '#ffd34d', borde: '#c4122c', tam: 1.6, vida: 1.2 }); this.sacude(1); this.crom = 1.4; break;
+      case 'hotBoom': F.explosionTinta(e.x, e.z, 0, 0, '#ff5a2a', '#ffd34d', 1.6); F.humo(e.x, .8, e.z, 18, '#4a4650', 1.2, 4); F.texto('¡BOOM!', e.x, 2, e.z, { color: '#ffd34d', borde: '#c4122c', tam: 1.6, vida: 1.2 }); this.sacude(J(e.v)?.j.local ? .8 : .6); this.crom = Math.max(this.crom, .8); break;
       case 'portal': F.onda(e.x, e.z, '#ff4fa3', 1.8, .35, .5); if (e.x2 != null) F.onda(e.x2, e.z2, '#ff4fa3', 1.8, .35, .5); break;
       case 'sudden': this.sacude(.4); break;
       case 'foeKo': F.explosionTinta(e.x, e.z, e.dx || 0, e.dz || 0, e.by >= 0 ? C(e.by) : '#8d8f96', '#c9c7bf', .8); F.texto(GRITOS[(S.tick + e.id) % GRITOS.length], e.x, 2, e.z, { color: '#fff', tam: .7 }); this.sacude(.3); break;
@@ -206,6 +217,8 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
       default:
     }
   }
+  /** ¿Con este golpe se decide la ronda? */
+  ultimoGolpe(S) { if (!MODES[S.mode]?.rounds) return false; let t = -1; for (const p of S.players) if (p.alive && !p.benched) { if (t >= 0 && p.team !== t) return false; t = p.team; } return true; }
   dispose() { this.desmonta(); this.post.libera(); this.r.dispose(); }
 }
 

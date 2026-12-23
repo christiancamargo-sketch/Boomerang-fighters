@@ -20,6 +20,17 @@ test('la respuesta es inmediata: a 0.1 s ya va a más del 70 %', () => {
   assert.ok(m.state.players[0].vx > P.speed * 0.7);
 });
 
+test('corriendo hacia un lado y apuntando a otro, al soltar todo junto el tiro sale a donde se apuntó', () => {
+  const m = lista({}, [[-4, 0], [8, 6]]);
+  corre(m, 12, [inp({ mx: 1, ax: 0, az: 1, fire: true })]);
+  const t = de(corre(m, 1, [inp({ mx: 1 })]), 'throw')[0];
+  assert.ok(t && Math.abs(t.ang - Math.PI / 2) < 1e-6, `salió a ${t?.ang}`);
+  // pero la puntería vieja no se queda pegada: poco después manda otra vez hacia dónde se camina
+  const n = lista({}, [[-4, 0], [8, 6]]);
+  corre(n, 6, [inp({ mx: 1, ax: 0, az: 1 })]); corre(n, 10, [inp({ mx: 1 })]);
+  assert.ok(Math.abs(n.state.players[0].face) < 1e-6);
+});
+
 test('la gorra sale en el tick en que se suelta y regresa a la mano', () => {
   const m = lista({}, [[-6, 0], [8, 6]]);
   let ev = corre(m, 20, [der({ fire: true })]);

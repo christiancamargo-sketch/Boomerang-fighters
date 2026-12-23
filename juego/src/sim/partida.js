@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────
 import { DT, clamp, lerp, hyp, dist, dist2, angDelta, baja } from './mate.js';
 import { Rng, mezcla } from './rng.js';
-import { TUNING, MODES, RULES, POWERUPS, JEFE_ID, FOE_ID0, STORY_DIFFICULTY } from './datos.js';
+import { TUNING, MODES, RULES, POWERUPS, JEFE_ID, FOE_ID0, STORY_DIFFICULTY, valeDorada } from './datos.js';
 import { ARENAS, Escenario } from './arenas.js';
 import { Peligros } from './peligros.js';
 import { Barda } from './barda.js';
@@ -104,7 +104,7 @@ export class Partida {
     };
     const J = {
       i, s, slot, in: { ...VACIO }, pFire: false, pDash: false, pHit: false, pCall: false,
-      bufFire: 0, bufDash: 0, bufHit: 0, fireEdge: false, callEdge: false, fireLock: false, aiming: false,
+      bufFire: 0, bufDash: 0, bufHit: 0, fireEdge: false, callEdge: false, fireLock: false, aiming: false, aimT: 0,
       chargeT: 0, dashX: 0, dashZ: 0, resbala: 0, pushX: 0, pushZ: 0, pushAgo: 9,
       swing: 0, swingT: 0, shoveCd: 0, shoveId: 0, golpe: 0, empuje: 0,
       creditBy: -1, creditT: 0, coy: 0, portalCd: 0, capT: 0, goldT: 0, deadT: 0, cap: null, sinGorra: false,
@@ -239,7 +239,7 @@ export class Partida {
     s.shield = false; s.power = null; s.slow = 0; s.slip = 0; s.marked = false; s.invuln = 0;
     s.gold = false; s.hot = false; s.respawnT = 0;
     J.chargeT = 0; J.resbala = 0; J.shoveCd = 0; J.creditBy = -1; J.creditT = 0; J.coy = 0; J.portalCd = 0;
-    J.swingT = 0; J.empuje = 0; J.bufFire = J.bufDash = J.bufHit = 0; J.fireEdge = J.callEdge = false; J.pushAgo = 9;
+    J.swingT = 0; J.empuje = 0; J.bufFire = J.bufDash = J.bufHit = 0; J.fireEdge = J.callEdge = false; J.aimT = 0; J.pushAgo = 9;
     this._guardaGorra(J);
     if (this.mods && this.mods.escudo) s.shield = true;
     if (J.brain) J.brain.reinicia();
@@ -333,8 +333,8 @@ export class Partida {
     let mx = I.mx, mz = I.mz, ml = hyp(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
     if (ml < 0.08) { mx = mz = ml = 0; }
-    J.aiming = I.ax * I.ax + I.az * I.az > 0.04;
-    if (J.aiming) s.aim = Math.atan2(I.az, I.ax); else if (ml > 0.2) s.aim = Math.atan2(mz, mx);
+    if (I.ax * I.ax + I.az * I.az > 0.04) { J.aiming = true; J.aimT = PT.aimKeep; s.aim = Math.atan2(I.az, I.ax); } else { J.aimT = baja(J.aimT); J.aiming = J.aimT > 0; }
+    if (!J.aiming && ml > 0.2) s.aim = Math.atan2(mz, mx);
     if ((J.aiming || ml > 0.2) && s.hit <= 0 && s.push <= 0) s.face = s.aim;
     const activo = puede && s.stun <= 0;
     if (!puede && S.phase !== 'roundEnd') { mx = mz = ml = 0; }
@@ -991,7 +991,7 @@ export class Partida {
     v.alive = false; v.charging = false; v.charge = 0; v.power = null; v.shield = false;
     v.push = 0; v.dash = 0; v.stun = 0; v.hit = 0; v.shove = 0; v.slip = 0; v.slow = 0;
     V.swingT = 0; V.empuje = 0; V.deadT = 0;
-    if (by >= 0 && by < this.n && by !== V.i) S.players[by].kos++;
+    if (by >= 0 && by < this.n && by !== V.i) { S.players[by].kos++; if (this.modo.id === 'lata') S.players[by].score++; }
     const hueco = causa === 'vacio' || causa === 'trituradora';
     if (hueco) v.falls++;
     if (v.gold) this._sueltaOro(V, hueco);
@@ -1244,11 +1244,11 @@ export class Partida {
     if (g.holder >= 0) {
       const J = this.J[g.holder], s = J.s;
       g.x = s.x; g.z = s.z; g.t = 0;
-      J.goldT += DT;
+      J.goldT += DT * valeDorada(S.playT);
       const entero = Math.floor(J.goldT + 1e-6);
       if (entero > s.score) {
+        if (S.teamScore) S.teamScore[s.team] += entero - s.score;
         s.score = entero;
-        if (S.teamScore) S.teamScore[s.team]++;
       }
       return;
     }
@@ -1287,7 +1287,8 @@ export class Partida {
     if (vivos.length < 2) { S.hot = null; return; }
     const cand = vivos.filter((p) => p.i !== evita);
     const h = this.rng.pick(cand.length ? cand : vivos), L = TUNING.lata;
-    const max = this.rng.range(L.min, L.max) * (vivos.length > 3 ? L.muchos : 1);
+    const [m0, m1] = L.mecha[Math.min(8, vivos.length)], max = this.rng.range(m0, m1);
+    this.hotDe = -1;
     S.hot = { holder: h.i, t: max, max };
     h.hot = true;
     this.hotImmune = -1; this.hotImmuneT = 0;
@@ -1299,7 +1300,7 @@ export class Partida {
     if (!S.hot || S.hot.holder !== de || de === a || !S.players[a].alive) return;
     if (a === this.hotImmune && this.hotImmuneT > 0) return;
     S.players[de].hot = false; S.players[a].hot = true;
-    S.hot.holder = a;
+    S.hot.holder = a; this.hotDe = de;
     this.hotImmune = de; this.hotImmuneT = TUNING.lata.immune;
     this.emit('hotPass', { to: a, from: de, t: S.hot.t, x: S.players[a].x, z: S.players[a].z });
   }
@@ -1314,7 +1315,7 @@ export class Partida {
     if (S.hot.t > 0) return;
     this.emit('hotBoom', { v: V.i, x: V.s.x, z: V.s.z });
     S.hot = null; V.s.hot = false; V.s.shield = false;
-    this.ko(V, -1, 'lata');
+    this.ko(V, this.hotDe, 'lata'); // el punto es de quien se la dejó
     this._pegaLata(-1);
   }
 
@@ -1375,9 +1376,13 @@ export class Partida {
         // quien gana la ronda es el equipo; `winner` es el que quedó en pie
         if (S.teamScore[team] >= S.points) this.finPartida = w;
       } else {
-        S.players[w].score++; S.players[w].wins++;
-        if (!S.reta && S.players[w].score >= S.points) this.finPartida = w;
+        S.players[w].score += this.modo.id === 'lata' ? TUNING.lata.queda : 1; S.players[w].wins++;
+        if (!S.reta && this.modo.id !== 'lata' && S.players[w].score >= S.points) this.finPartida = w;
       }
+    }
+    if (this.modo.id === 'lata') { // en la lata también puntúa quien ya tronó: gana quien vaya arriba al llegar a la meta
+      const max = Math.max(...S.players.map((p) => p.score));
+      if (max >= S.points) this.finPartida = w >= 0 && S.players[w].score === max ? w : this._orden()[0];
     }
     if (S.reta) this._retaFin(w);
     this.emit('roundEnd', { winner: w, team, reason, round: S.round });

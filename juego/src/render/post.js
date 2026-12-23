@@ -21,7 +21,7 @@ export class Post {
       vec3 neutral(vec3 c){ float s = .8 - .04, d = .15; float x = min(c.r, min(c.g, c.b)); float o = x < .08 ? x - 6.25 * x * x : .04; c -= o; float p = max(c.r, max(c.g, c.b)); if (p < s) return c; float dd = 1. - s; float np = 1. - dd * dd / (p + dd - s); c *= np / p; float g = 1. - 1. / (d * (p - np) + 1.); return mix(c, vec3(np), g); }
       vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
       void main(){ vec2 d = u - .5; vec3 c;
-        if (crom > .001) { vec2 o = d * crom * .035; c = vec3(texture2D(t, u + o).r, texture2D(t, u).g, texture2D(t, u - o).b); } else c = texture2D(t, u).rgb;
+        if (crom > .001) { vec2 o = d * dot(d, d) * crom * .05; /* solo se nota en las orillas: el centro, donde se juega, queda nítido */ c = vec3(texture2D(t, u + o).r, texture2D(t, u).g, texture2D(t, u - o).b); } else c = texture2D(t, u).rgb;
         if (desenf > .001) { float a = smoothstep(.12, .5, abs(u.y - .47)) * desenf; vec3 q = vec3(0.); float w = 0.; for (int i = 0; i < 12; i++) { float f = float(i); float an = f * 2.4; float ra = sqrt((f + .5) / 12.) * a; q += min(texture2D(t, u + vec2(cos(an), sin(an)) * ra * vec2(res.y / res.x, 1.) * .016).rgb, vec3(4.)); w += 1.; } c = mix(c, q / w, min(1., a * 6.)); }
         c += texture2D(b, u).rgb * bloom; c *= expo * tinte;
         float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, sat), 0.); c += sombra * (1. - smoothstep(0., .35, l)) * .06;
