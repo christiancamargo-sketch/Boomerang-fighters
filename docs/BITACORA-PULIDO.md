@@ -17,3 +17,11 @@ Aquí solo se cuentan las vueltas que sí se hicieron. Meta pedida: 50.
 | 10 | Humo en calidad baja | Destello amarillo | Color y transparencia separados en el sombreador |
 | 11 | Sala Wi-Fi de punta a punta (anfitrión, invitado y celular de control) | Las gorras del control salían todas iguales | El control lee bien el catálogo |
 | 12 | Avisos de ataque de jefes y trampas | Se vaciaban en vez de llenarse | Ahora se llenan hasta el golpe |
+| 13 | Memoria partida tras partida (26 seguidas) | Crecía sin parar: de 59 a 677 piezas en la tarjeta de video | Se sueltan escaparate, mundo y letreros; bardas y escudos comparten piezas. Se estabiliza en unas 90 |
+| 14 | Mezcla de sonido grabada en una partida real | Volumen general bajo (−21.6 LUFS) y rebotes casi mudos | Más ganancia antes del limitador: −17.6 LUFS sin saturar |
+| 15 | Progreso guardado con datos dañados | Un dato nulo tumbaba el arranque; cerrar rápido perdía lo último | Se valida todo, se guarda copia de lo dañado y se escribe al cerrar (6 pruebas nuevas) |
+| 16 | El celular le quita el video al juego | Al volver, todo se veía oscuro | Pausa sola y rehace la luz ambiental |
+| 17 | Una partida que no logra arrancar | Se quedaba trabada tras la cortina | Regresa al menú con aviso |
+| 18 | Pantalla que se apaga jugando con control | Solo estaba resuelto en el celular de control | El juego también la mantiene encendida |
+
+**Revisado sin encontrar fallas:** motor WebKit (el de iPhone) y Firefox en computadora; costuras de los nueve temas; los 67 sucesos del juego tienen sonido; los 25 niveles y todos los modos terminan sin errores con bots.
