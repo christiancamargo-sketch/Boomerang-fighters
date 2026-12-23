@@ -10,6 +10,7 @@ import * as THREE from 'three';
 export const compartido = {
   contorno: { value: 1 },                         // fuerza global de la luz de contorno
   contornoColor: { value: new THREE.Color(0.75, 0.86, 1.0) },
+  rebote: { value: new THREE.Color(.20, .18, .20) },  // luz que sube del piso y pinta por debajo al vinil y a la tela
   mundo: { value: new THREE.Vector4(0, 0, 0, 0) },  // x, z, radio con color, cuánto gris hay afuera (solo el escenario)
   // hora y clima (los mueve src/render/clima.js; solo le pegan al escenario, nunca a los muñecos)
   escena: { value: new THREE.Color(1, 1, 1) },    // tinte del escenario
@@ -24,9 +25,10 @@ float ruM(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); 
 const PISO = `uniform vec4 uMoja, uRef[5], uSpot[3]; uniform vec3 uRefC[5], uSpotC[3]; float gCharco = 0., gOnda = 0.;
 vec3 gota(vec2 p, float t) { vec2 c = floor(p); float h = hM(c + 3.7), v = t + h * 9., e = fract(v), n = floor(v); vec2 d = fract(p) - .5 - (vec2(hM(c + n * 1.7 + 17.), hM(c + n * 2.3 + 31.)) - .5) * .42; float r = length(d), w = sin((r - e * .34) * 62.) * smoothstep(.075, 0., abs(r - e * .34)) * (1. - e) * (1. - e); return vec3(d / max(r, .001) * w, w); }`;
 
-/** Agrega al material: tinte por vértice, contorno, destello y desteñido. piso: además se moja, refleja letreros y recibe luces de color. */
-export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = false } = {}) {
-  const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor, uDelMundo: { value: 0 }, uMundo: compartido.mundo, uEsc: compartido.escena, uFocos: compartido.focos, uNube: compartido.nube };
+/** Agrega al material: tinte por vértice, contorno, destello y desteñido. barniz: capa brillante de juguete (0–1). pelusa: orilla suave de la tela (0–1). piso: además se moja, refleja letreros y recibe luces de color. */
+export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = false, barniz = 0, pelusa = 0 } = {}) {
+  const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor, uDelMundo: { value: 0 }, uMundo: compartido.mundo, uEsc: compartido.escena, uFocos: compartido.focos, uNube: compartido.nube }, vivo = barniz > 0 || pelusa > 0;
+  if (vivo) Object.assign(u, { uBarniz: { value: barniz }, uPelusa: { value: pelusa }, uRebote: compartido.rebote });
   if (piso) Object.assign(u, { uMoja: compartido.moja, uRef: compartido.reflejo, uRefC: compartido.reflejoC, uSpot: compartido.spot, uSpotC: compartido.spotC });
   mat.userData.u = u;
   mat.userData.basico = basico;
@@ -44,7 +46,7 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = f
         #endif
         vPisoXZ = (modelMatrix * wq).xz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${tinte ? 'varying vec4 vTinte;' : ''}\nvarying vec2 vPisoXZ; uniform float uFlash, uGris, uRim, uRimG, uDelMundo; uniform vec4 uMundo, uNube; uniform vec3 uFlashColor, uRimC, uEsc; uniform float uFocos;\n${RUIDO}\n${piso ? PISO : ''}`)
+      .replace('#include <common>', `#include <common>\n${tinte ? 'varying vec4 vTinte;' : ''}\nvarying vec2 vPisoXZ; uniform float uFlash, uGris, uRim, uRimG, uDelMundo; uniform vec4 uMundo, uNube; uniform vec3 uFlashColor, uRimC, uEsc; uniform float uFocos;\n${vivo ? 'uniform float uBarniz, uPelusa; uniform vec3 uRebote;' : ''}\n${RUIDO}\n${piso ? PISO : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${tinte ? 'diffuseColor.rgb *= vTinte.rgb;' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${tinte ? 'roughnessFactor *= vTinte.a;' : ''}${piso ? `
         if (uMoja.x > .001) { gCharco = smoothstep(.46, .66, ruM(vPisoXZ * .55 + 7.) * .7 + ruM(vPisoXZ * 1.7) * .3); diffuseColor.rgb *= 1. - uMoja.x * (.26 + .22 * gCharco); roughnessFactor = mix(roughnessFactor, mix(.34, .06, gCharco), uMoja.x); }` : ''}`)
@@ -54,6 +56,13 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = f
         { ${basico ? '' : `float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
           float up = 0.55 + 0.45 * normal.y;
           outgoingLight += uRimC * (fr * uRim * uRimG * up) * (0.25 + diffuseColor.rgb);`}
+          ${vivo ? `{ float nv = clamp(dot(normalize(vViewPosition), normal), 0., 1.), ny = inverseTransformDirection(normal, viewMatrix).y;
+            outgoingLight += diffuseColor.rgb * (1.6 - dot(diffuseColor.rgb, vec3(.33))) * uRebote * (.5 - .5 * ny);
+            outgoingLight += (diffuseColor.rgb * .85 + .035) * mix(vec3(1.), uRimC, .5) * (uPelusa * (1. - nv) * (1. - nv) * (.45 + .55 * ny));
+            #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+              if (uBarniz > .001) outgoingLight += min(vec3(2.4), getIBLRadiance(normalize(vViewPosition), normal, .09)) * (uBarniz * (.035 + .42 * pow(1. - nv, 5.)));
+            #endif
+          }` : ''}
           if (uDelMundo > .5) { ${basico ? 'outgoingLight *= uFocos;' : `outgoingLight *= uEsc; if (uNube.w > .001) outgoingLight *= 1. - uNube.w * smoothstep(.48, .70, ruM(vPisoXZ * uNube.z + uNube.xy) * .66 + ruM(vPisoXZ * uNube.z * 2.2 + uNube.xy * 1.7) * .34);`} }
           ${piso ? `if (uMoja.x > .001) { float bri = .20 + .80 * gCharco, tw = (ruM(vPisoXZ * vec2(2.6, .9) + vec2(0., uMoja.y * .5)) - .5) * .8; for (int i = 0; i < 5; i++) { vec4 r = uRef[i]; float dx = (vPisoXZ.x - r.x + tw + gOnda * .5) / r.z, dz = (vPisoXZ.y - r.y) / r.w; outgoingLight += uRefC[i] * (exp(-dx * dx) * exp(-max(0., dz) * 2.4) * smoothstep(-.02, .06, dz) * bri * uMoja.x); } outgoingLight += uRimC * (.045 + .05 * ruM(vPisoXZ * .35 + uMoja.y * .03)) * gCharco * uMoja.x + vec3(.55, .62, .78) * max(0., gOnda) * .12; }
           if (uMoja.w > .001) for (int i = 0; i < 3; i++) { vec4 r = uSpot[i]; outgoingLight += (diffuseColor.rgb * .85 + .06) * uSpotC[i] * (r.w * uMoja.w * smoothstep(r.z, r.z * .62, distance(vPisoXZ, r.xy))); }` : ''}
@@ -64,12 +73,12 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false, piso = f
           outgoingLight = mix(outgoingLight, uFlashColor * 1.6, uFlash); }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `vestir${tinte ? 1 : 0}${basico ? 'b' : ''}${piso ? 'p' : ''}`;
+  mat.customProgramCacheKey = () => `vestir${tinte ? 1 : 0}${basico ? 'b' : ''}${piso ? 'p' : ''}${vivo ? 'v' : ''}`;
   return mat;
 }
 
-export const vinil = (o = {}) => vestir(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1, ...o }));
-export const tela = (o = {}) => vestir(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.6, ...o }), { rim: 0.35 });
+export const vinil = (o = {}) => vestir(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1, ...o }), { barniz: 1 });
+export const tela = (o = {}) => vestir(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.6, ...o }), { rim: 0.35, pelusa: .55 });
 
 /** Cuarto de fotografía: cajas de luz suaves. Da los brillos «caros» del vinil. */
 export function entornoEstudio(renderer, { calido = 1, tinte = 0xffffff, fondo = 0x30343c } = {}) {

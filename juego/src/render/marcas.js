@@ -21,6 +21,7 @@ export class Aros {
           float t = dot(p, d), n = abs(dot(p, vec2(-d.y, d.x))); float fl = (1. - smoothstep(-aa, aa, n - (1.30 - t) * .75)) * smoothstep(1.0 - aa, 1.0, t); al = max(al, fl);
           float yo = b.z; float dentro = (1. - smoothstep(.74, .80, r)) * (.10 + .16 * yo); al = max(al, dentro); float borde = smoothstep(.715 - aa, .72, r) * (1. - smoothstep(.955, .955 + aa, r)); vec3 osc = vec3(.02); float k = max(aro, fl); col = mix(osc, col * 1.15, max(k, step(borde, .01))); al = max(al, borde * .62 * (1. - fl));
           if (yo > .5) { float pulso = .5 + .5 * sin(b.w * 5.); float ex = smoothstep(1.02, 1.05, r) * (1. - smoothstep(1.08 + aa, 1.10 + aa, r)); al = max(al, ex * (.25 + .5 * pulso) * (1. - fl)); if (ex > .1 && fl < .1) col = c * 1.2; }
+          float con = .60 * exp(-r * r * 9.) * step(r, .74); col = mix(col, vec3(.02, .015, .05), con / max(max(al, con), .001)); al = max(al, con); // sombra de contacto bajo los tenis
           gl_FragColor = vec4(col, al); ${SALIDA} }` });
     this.malla = new THREE.Mesh(g, m); this.malla.frustumCulled = false; this.malla.renderOrder = 3; this.n = 0;
   }
