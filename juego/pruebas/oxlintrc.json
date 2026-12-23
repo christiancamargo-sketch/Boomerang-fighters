@@ -1,0 +1,39 @@
+{
+  "env": {
+    "browser": true,
+    "es2024": true,
+    "worker": true
+  },
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-undef": "error",
+    "no-dupe-keys": "error",
+    "no-const-assign": "error",
+    "no-unreachable": "error",
+    "no-self-assign": "error",
+    "no-dupe-else-if": "error",
+    "no-func-assign": "error",
+    "no-import-assign": "error",
+    "no-unsafe-negation": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "no-duplicate-case": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/servidor/**"
+      ],
+      "env": {
+        "node": true,
+        "browser": true,
+        "es2024": true
+      }
+    }
+  ],
+  "globals": {
+    "__EMPAQUETADO__": "readonly"
+  }
+}

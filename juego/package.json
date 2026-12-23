@@ -7,8 +7,13 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test pruebas/sim/",
-    "servidor": "node servidor/servidor.mjs"
+    "servidor": "node servidor/servidor.mjs",
+    "revisa": "npx -y oxlint@1.99.0 -c pruebas/oxlintrc.json src servidor"
   },
-  "dependencies": { "three": "0.186.1" },
-  "devDependencies": { "esbuild": "0.25.10" }
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
 }

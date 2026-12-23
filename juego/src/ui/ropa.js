@@ -3,7 +3,7 @@ import { ico } from './iconos.js';
 import { esc, num } from './nucleo.js';
 import { cab, gotas } from './inicio.js';
 import { CREW, PERSONAJE } from '../datos/crew.js';
-import { PLAYERAS, GORRAS, PLAYERA, GORRA, TIENDA } from '../datos/ropa.js';
+import { PLAYERAS, GORRAS, PLAYERA, GORRA, TIENDA, paginaDe } from '../datos/ropa.js';
 import { RARO } from '../datos/textos.js';
 import { CAPITULOS } from '../historia/historia.js';
 import { TEMA_DE } from '../render/vitrina.js';
@@ -83,7 +83,7 @@ const producto = (app, { p, aqui }) => {
   return {
     html: `<div class="hoja prodm"><div class="fo"><img alt="${esc(p.nombre)}"><div class="vistas">${V.map(([n], i) => `<button data-f data-a="vista:${i}" data-k="v${i}" data-s="ui_tab">${n}</button>`).join('')}</div></div><div class="cu"><div class="fila"><div class="etq crece">${p.real.artista ? 'Diseño de' : 'Original'}</div><button class="red" data-f data-a="cierra" data-k="x" aria-label="Cerrar">${ico('x')}</button></div><div class="firma">${p.real.artista || 'INKCAP'}</div><h2>${p.nombre}</h2><p>${p.desc}</p><div class="fila"><span class="pr">$${p.real.precio} <small>MXN</small></span>${p.agotada ? '<span class="chip r">Agotada en la tienda</span>' : ''}</div><button class="btn neon ancho primero" data-f data-a="real" data-k="real">${ico('tienda')} ${p.agotada ? 'Ver la tienda' : 'Verla en la tienda'}</button>${aqui ? '' : `<button class="btn claro ancho" data-f data-a="puesta">${ico('playera')} ${t ? 'Ponérmela en el juego' : p.gotas ? `En el juego: ${num(p.gotas)} gotas` : 'Verla en el Vestidor'}</button>`}<p class="fina">${p.agotada ? 'En el juego sí la puedes usar.' : 'Las tallas y lo que queda se ven en la tienda.'}</p></div></div>`,
     sinMemoria: true, vivo(e) { el = e; pon(0); }, nav(d) { if (d === 'antes' || d === 'sigue') { const n = V.length, i = [...el.querySelectorAll('.vistas button')].findIndex((b) => b.classList.contains('activa')); app.snd('ui_tab'); pon((i + (d === 'sigue' ? 1 : -1) + n) % n); return true; } return false; },
-    acc: { vista: (i) => pon(+i), real: () => app.web(url(p.tipo, p)), puesta() { if (t) { G.pon(ch, { [part]: p.id }); app.ui.aviso(`Ya traes puesta «${p.nombre}»`, { icono: 'ok' }); } app.ui.cierra(); app.ui.ir('ropa', { tab: p.tipo, id: p.id, volver: 'tienda' }); } },
+    acc: { vista: (i) => pon(+i), real: () => app.web(paginaDe(p)), puesta() { if (t) { G.pon(ch, { [part]: p.id }); app.ui.aviso(`Ya traes puesta «${p.nombre}»`, { icono: 'ok' }); } app.ui.cierra(); app.ui.ir('ropa', { tab: p.tipo, id: p.id, volver: 'tienda' }); } },
   };
 };
 export const pantallasRopa = { ropa, tienda, producto };

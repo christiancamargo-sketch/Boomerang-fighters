@@ -17,7 +17,7 @@ const HONOR = [
   { x: -10.05, marco: 'cuadro', arte: 'mandala', reserva: 'mandala', fondo: ['#fbf3df', '#e3cfa2'], ti: 'Geometría Sagrada', alt: 'Diez Pétalos', de: 'Alien Inkspiral', ancho: .86 },
   { x: -6.15, marco: 'retrato', arte: 'cafeina', reserva: 'cafe', fondo: ['#fff1d2', '#f2c884'], ti: 'La Cafeína me Domina', alt: 'Un Café Más y Ya', de: 'Jotch', ancho: .90 },
   { x: 6.15, marco: 'retrato', arte: 'spooky', reserva: 'bomba', fondo: ['#f6d9f1', '#c07ec4'], ti: 'Bubble Gum Pink', alt: 'Chicle', de: 'Joann Spooky', ancho: .84 },
-  { x: 10.05, marco: 'cuadro', arte: 'cabra', reserva: 'corazon', fondo: ['#4a4552', '#17151d'], ti: 'Drop Cabra', alt: 'Corazón de Cadena', de: 'Chava Chavs', ancho: .84 },
+  { x: 10.05, marco: 'cuadro', arte: 'cabra', reserva: 'corazon', fondo: ['#4a4552', '#17151d'], ti: 'Bapho-heart', alt: 'Corazón de Cadena', de: 'Chava Chavs', ancho: .84 },
 ];
 const VENTANA = { cuadro: [2.10, 2.06], retrato: [1.54, 2.06], paisaje: [2.46, 1.62] };
 
