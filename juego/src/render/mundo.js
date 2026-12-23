@@ -91,7 +91,7 @@ export class Mundo {
       if (this.pulgares && !angosto && loc.length === 1 && (S.phase === 'play' || S.phase === 'countdown')) this._destapa(C, S.players[loc[0].j.i], x0);
     }
     if (pl?.duro) { C.x = pl.x; C.z = pl.z; C.d = pl.d; C.p = pl.incl; C.g = pl.giro; } // la jugada manda la cámara cuadro por cuadro
-    const N = this.escena.fog; if (N) { const e = Math.max(0, C.d - 34); N.near = this.luz.niebla.cerca + e; N.far = this.luz.niebla.lejos + e * 1.3; } const v = pl ? pl.v ?? 4 : 2.4; C.x = damp(C.x, C.X, v, dt); C.z = damp(C.z, C.Z, v, dt); C.d = damp(C.d, C.D, C.D > C.d ? v * 1.35 : v * .7, dt);
+    const N = this.escena.fog; if (N) { const e = Math.max(0, C.d - 34); N.near = this.luz.niebla.cerca + e; N.far = this.luz.niebla.lejos + e * 1.3; } const v = pl ? pl.v ?? 4 : S?.phase === 'countdown' ? 7 : 2.4; /* al empezar la ronda te encuentra rápido: la cuenta dura poco */ C.x = damp(C.x, C.X, v, dt); C.z = damp(C.z, C.Z, v, dt); C.d = damp(C.d, C.D, C.D > C.d ? v * 1.35 : v * .7, dt);
     const p = pl?.incl ?? this.incl ?? .82; C.p = damp(C.p ?? p, p, pl?.vg ?? 3, dt); C.g = damp(C.g ?? 0, pl?.giro ?? 0, pl?.vg ?? 2, dt); this.golpeCam = damp(this.golpeCam, 0, 7, dt); this.sacudida = Math.max(0, this.sacudida - dt * 1.7); const q = this.sacudida * this.sacudida * this.sacudeK, d = C.d * (1 - this.golpeCam * .05 * this.movK), t = this.t;
     const sx = Math.sin(t * 71) * q * .7 + Math.sin(t * 113) * q * .3, sy = Math.sin(t * 89 + 2) * q * .6, y0 = pl?.y ?? 0; this.cam.position.set(C.x + Math.sin(C.g) * Math.cos(C.p) * d + sx * .5, y0 + Math.sin(C.p) * d + sy * .4, C.z + Math.cos(C.g) * Math.cos(C.p) * d); this.cam.lookAt(C.x + sx, y0 + sy, C.z); this.cam.rotation.z += Math.sin(t * 61) * q * .012; this.cam.updateMatrixWorld();
   }

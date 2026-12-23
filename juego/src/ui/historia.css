@@ -48,3 +48,5 @@
 /* Celular parado: el título del jefe cabe completo y quien habla no queda detrás del globo */
 @media (orientation:portrait){.p-finNivel h1.larga{font-size:calc(var(--u)*4)}.p-dialogo .busto{bottom:calc(var(--u)*15.4 + var(--sb))}}
 @media (max-height:480px) and (orientation:landscape),(max-width:560px) and (orientation:portrait){.obj.corta>b{display:none}.obj.corta .barra{margin-top:0}}
+/* Aviso de «le falta uno» en celular parado: un renglón, sin tocar las orillas */
+@media (max-width:560px) and (orientation:portrait){.letrero.arriba .g{font-size:calc(var(--u)*2.85);max-width:94vw;text-align:center}}
