@@ -31,8 +31,8 @@ export class Sesion {
   _deUna(dt) {
     const S = this.S, F = S.phase, c = S.carta, k = `${F}|${c?.id || ''}|${S.round}`; if (k !== this.uk) { this.uk = k; this.uT = 0; if (this.uya) { this.uya = false; this.prisa = 1; } } this.uT += dt;
     if (this.tipo !== 'local' || !RONDAS.has(this.o.cfg.mode) || (F !== 'roundEnd' && F !== 'carta')) return false;
-    const b = this.humanos.some((j) => { const e = this._entrada(j); return e.fire || e.dash; }), si = F === 'roundEnd' ? this.m.finPartida == null && this.uT > 1.1 : c.id ? this.uT > .5 : this.jug[c.quien].kind === 'bot' && this.uT > 1;
-    if (si && b && !this.uB) { this.uya = true; this.prisa = 2.5; } this.uB = b; return this.uya;
+    let b = false; const u = this.uB || (this.uB = {}); for (const j of this.humanos) { const e = this._entrada(j), v = !!(e.fire || e.dash); if (v && !u[j.i]) b = true; u[j.i] = v; } /* recién apretado: quien lo trae agarrado no cuenta */ const si = F === 'roundEnd' ? this.m.finPartida == null && this.uT > .9 : c.id ? this.uT > .4 : this.jug[c.quien].kind === 'bot' && this.uT > 1;
+    if (si && b) { this.uya = true; this.prisa = 2.5; } return this.uya;
   }
   /** Ya cayeron (o están en la banca) todas las personas y solo pelean bots: la ronda corre al doble, y al cuádruple con un botón apretado. */
   _apura(dt) {
@@ -75,7 +75,7 @@ export class Sesion {
       case 'save': if (loc(e.i) && aj.vibra) E.vibra(60, .7, this.solo ? null : this.jug[e.i].dev); break;
       case 'bossKo': this.lento(.22, 1.1); if (aj.vibra) E.vibra(300, 1); break;
       case 'bossPhase': this.lento(.4, .35); break;
-      case 'roundEnd': { if (S.ball?.st === 'gol') break; /* el gol ya trae su cámara y su fiesta */ if (e.reason === 'puntos') this.lento(.28, .7); const v = S.players[e.winner]; if (v && this.o.cfg.mode !== 'historia') { this.app.mundo.toma({ x: v.x, z: v.z, sigue: e.winner, d: this._cerca(12), incl: .5, giro: this.lado * -.1, dur: 2.4, v: 3.4, y: .7 }); for (const j of this.jug) if (S.players[j.i].team === v.team && S.players[j.i].alive) this.app.mundo.jug.get(j.i)?.m.hacer(['victoria', 'baile', 'pose'][(j.i + S.round) % 3], 3); } break; }
+      case 'roundEnd': { if (S.ball?.st === 'gol') break; /* el gol ya trae su cámara y su fiesta */ if (e.reason === 'puntos') this.lento(.28, .7); const v = S.players[e.winner], M = this.app.mundo; if (v && this.o.cfg.mode !== 'historia') { if (!v.alive) M.toma({ x: 0, z: 0, d: M.entera(), incl: M.incl ?? .82, dur: 2.4, v: 3.4, y: 0 }); /* ganó estando tirado: mejor la arena entera que un pedazo vacío */ else M.toma({ x: v.x, z: v.z, sigue: e.winner, d: this._cerca(12), incl: .5, giro: this.lado * -.1, dur: 2.4, v: 3.4, y: .7 }); for (const j of this.jug) if (S.players[j.i].team === v.team && S.players[j.i].alive) this.app.mundo.jug.get(j.i)?.m.hacer(['victoria', 'baile', 'pose'][(j.i + S.round) % 3], 3); } break; }
       default:
     }
   }
