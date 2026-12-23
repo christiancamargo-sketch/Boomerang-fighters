@@ -89,15 +89,20 @@ class Particulas {
 }
 
 // ── Letreros que saltan ──────────────────────────────────────
-const letras = new Map();
+const letras = new Map(), VL = new THREE.Vector3();
 function letrero(txt, c, borde) {
   const k = txt + c + borde; if (letras.has(k)) { const q = letras.get(k); letras.delete(k); letras.set(k, q); return q; } const H = 150, x0 = document.createElement('canvas').getContext('2d'), F = `italic 900 ${H * .78}px "Barlow Condensed", Impact, sans-serif`; x0.font = F; const w = x0.measureText(txt).width + 70, cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = H; const x = cv.getContext('2d'); x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 30; x.strokeStyle = borde; x.strokeText(txt, w / 2, H / 2 + 4); x.fillStyle = c; x.fillText(txt, w / 2, H / 2 + 4);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); /* los más viejos se tiran; el que siga en pantalla se vuelve a subir solo */ if (letras.size > 40) { const [v, q] = letras.entries().next().value; q.t.dispose(); letras.delete(v); } return o;
 }
 class Letreros {
   constructor(grupo) { this.g = grupo; this.v = []; }
-  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; s.position.set(x, y, z); this.g.add(s); this.v.push({ s, t: 0, vida, tam, w: L.w, y }); }
-  update(dt) { for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.y = o.y + .55 * (1 - Math.exp(-o.t * 3)); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } }
+  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; s.position.set(x, y, z); this.g.add(s); this.v.push({ s, t: 0, vida, tam, w: L.w, x, y, z }); }
+  /** Que el letrero quepa: si su lugar está en pantalla, se recorre (o se encoge) para no salir mocho cuando la cámara se acerca. */
+  _cabe(o, cam) {
+    const s = o.s, p = VL.copy(s.position).applyMatrix4(cam.matrixWorldInverse), m = -p.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect; let l = s.scale.x / 2; if (p.z > -.1 || Math.abs(p.x) > m + l * .5) return;
+    if (l > m * .6) { s.scale.multiplyScalar(m * .6 / l); l = m * .6; } const t = m * .97 - l, d = Math.max(-t, Math.min(t, p.x)) - p.x; if (d) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 0), d);
+  }
+  update(dt, cam) { for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); if (cam?.isPerspectiveCamera) this._cabe(o, cam); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } }
 }
 
 export class Efectos {
@@ -105,7 +110,7 @@ export class Efectos {
     this.k = q.particulas; this.raiz = new THREE.Group(); escena.add(this.raiz); this.manchas = new Manchas(q.id === 'baja' ? 60 : 120); this.gotas = new Gotas(q.id === 'baja' ? 90 : 220, this.manchas); this.part = new Particulas(q.id === 'baja' ? 260 : 700); this.letreros = new Letreros(this.raiz); this.raiz.add(this.manchas.malla, this.gotas.malla, this.part.malla);
   }
   n(v) { return Math.max(1, Math.round(v * this.k)); }
-  update(dt, cam) { this.manchas.update(dt); this.gotas.update(dt); this.part.update(dt, cam); this.letreros.update(dt); }
+  update(dt, cam) { this.manchas.update(dt); this.gotas.update(dt); this.part.update(dt, cam); this.letreros.update(dt, cam); }
   limpia() { this.manchas.limpia(); this.gotas.v.length = 0; this.part.v.length = 0; }
 
   // ── Recetas ──

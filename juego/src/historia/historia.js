@@ -146,7 +146,7 @@ export const TUTORIAL = {
   golpe: { t: '¡Zaz!', d: 'De cerca, pega con la gorra en la mano.', ayuda: '{golpe}' },
   desviar: { t: 'Regrésasela', d: 'Acércate. Cuando te tire su gorra, pégale justo antes de que llegue.', ayuda: '{golpe}' },
   vacio: { t: 'Al vacío', d: 'Sin gorra, tu golpe empuja. Avienta el muñeco al hueco.', ayuda: '{golpe}', tactil: { k: ['EMPUJA'] } },
-  lata: { t: 'Lata de técnica', d: 'Agárrala. Tu siguiente tiro sale especial.', ayuda: '{lanzar}' },
+  lata: { t: 'Lata de técnica', d: 'Agárrala: tu siguiente tiro sale especial. ¡Tumba a los dos!', ayuda: '{lanzar}' },
 };
 
 const veces = (v) => (v === 1 ? 'una vez' : `${v} veces`);

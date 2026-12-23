@@ -42,14 +42,14 @@ const principal = (app) => {
     acc: {
       historia: () => app.ui.ir('mapa', {}), modos: () => app.ui.ir('modos'), wifi: () => app.ui.ir('wifi'), ropa: () => app.ui.ir('ropa'), tienda: () => app.ui.ir('tienda'), ajustes: () => app.ui.modal('ajustes'), como: () => app.ui.modal('como'), logros: () => app.ui.modal('logros'), creditos: () => app.ui.modal('creditos'), async diario() { const h = app.P.hayDiario(); await app.ui.modal('diario'); if (h && !app.P.hayDiario()) app.ui.ir('principal'); },
       practica: () => app.jugar({ modo: 'practica', arena: 'popup', jugadores: [app.yo()] }),
-      async reto() { if (await app.ui.modal('reto')) { const m = app.mesaNueva(); m.ajusta(4, 4, 3); app.jugar({ modo: 'diario', arena: reto.arena, semilla: reto.semilla, puntos: 5, reglas: Object.fromEntries(Object.entries(reto.regla.r).filter(([k]) => !['latas', 'turbo'].includes(k))), latas: reto.regla.r.latas ? [1.4, 2.6] : undefined, vel: reto.regla.r.turbo ? 1.25 : 1, jugadores: m.jugadores() }); } },
+      async reto() { if (await app.ui.modal('reto')) { const m = app.mesaNueva(); m.ajusta(4, 4, 3); app.jugar({ modo: 'diario', arena: reto.arena, semilla: reto.semilla, puntos: reto.puntos, reglas: Object.fromEntries(Object.entries(reto.regla.r).filter(([k]) => !['latas', 'turbo'].includes(k))), latas: reto.regla.r.latas ? [1.4, 2.6] : undefined, vel: reto.regla.r.turbo ? 1.25 : 1, jugadores: m.jugadores() }); } },
     },
   };
 };
 
 const reto = (app) => {
   const r = app.P.retoHoy(); return {
-    html: `<div class="hoja reto"><div class="postal" style="--c:#ff9f1a;${app.postal(r.arena)}"><span class="chip n">${ico('calendario')}Reto del día</span><h2>${r.regla.n}</h2></div><div class="cu"><p>${r.regla.d}</p><p>En ${ESCENARIO[r.arena].n}, tú contra tres bots. Gana quien junte 5 puntos.</p>${r.hecho ? `<p class="listo">${ico('ok')} Ya lo ganaste hoy. Mañana hay otro.</p>` : `<p class="listo">${ico('gota')} Ganarlo da 80 gotas, una vez al día.</p>`}<div class="fila"><button class="btn neon crece primero" data-f data-a="va">${r.hecho ? 'Repetirlo' : 'Entrarle'}</button><button class="btn claro" data-f data-a="cierra">Luego</button></div></div></div>`,
+    html: `<div class="hoja reto"><div class="postal" style="--c:#ff9f1a;${app.postal(r.arena)}"><span class="chip n">${ico('calendario')}Reto del día</span><h2>${r.regla.n}</h2></div><div class="cu"><p>${r.regla.d}</p><p>En ${ESCENARIO[r.arena].n}, tú contra tres bots. Gana quien junte ${r.puntos} puntos.</p>${r.hecho ? `<p class="listo">${ico('ok')} Ya lo ganaste hoy. Mañana hay otro.</p>` : `<p class="listo">${ico('gota')} Ganarlo da 80 gotas, una vez al día.</p>`}<div class="fila"><button class="btn neon crece primero" data-f data-a="va">${r.hecho ? 'Repetirlo' : 'Entrarle'}</button><button class="btn claro" data-f data-a="cierra">Luego</button></div></div></div>`,
     acc: { va: () => app.ui.cierra(true) },
   };
 };

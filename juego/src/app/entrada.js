@@ -53,5 +53,5 @@ export class Tactil {
   }
   lee() { const o = { ...this.v }, t = performance.now(); for (const k in this.toq) { if (t - this.toq[k] < TOQUE) o[k] = true; delete this.toq[k]; } return o; }
   /** q: dónde se ve cada muñeco vivo. Si alguien quedó debajo de LANZA, el botón se transparenta: nadie se esconde ahí. */
-  estado(p, q) { const L = this.r.querySelector('.lanza'), b = q && innerWidth > innerHeight ? L.getBoundingClientRect() : null; L.classList.toggle('encima', !!b && q.some((o) => o.x > b.left - 14 && o.y > b.top - 14 && o.x < innerWidth && o.y < innerHeight)); this.r.classList.toggle('singorra', !!p && !p.hasCap); this.r.classList.toggle('dashcd', !!p && p.dashCd > 0); }
+  estado(p, q, puro) { /* puro: a mano limpia o con la dorada, el botón grande también da el golpe: que lo diga */ this.r.classList.toggle('puro', !!puro); const L = this.lz ||= this.r.querySelector('.lanza'); if (!((this.nl = (this.nl || 0) + 1) % 30 - 1)) this.rl = L.getBoundingClientRect(); /* medirlo en cada cuadro le cuesta al celular */ const b = q && innerWidth > innerHeight ? this.rl : null; L.classList.toggle('encima', !!b && q.some((o) => o.x > b.left - 14 && o.y > b.top - 14 && o.x < innerWidth && o.y < innerHeight)); this.r.classList.toggle('singorra', !!p && !p.hasCap && !puro); this.r.classList.toggle('dashcd', !!p && p.dashCd > 0); }
 }
