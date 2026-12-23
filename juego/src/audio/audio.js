@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { ARENA, JEFES, PEGA_JEFE, PRESTADAS, TECNICAS, reglaDe, CARTA_SUENA } from './mapa.js';
 import { sonidosFut } from './cascarita.js';
+import { teje, camaDe } from './ambiente.js';
 
 const W = typeof window !== 'undefined' ? window : globalThis;
 const AC = () => W.AudioContext || W.webkitAudioContext || null;
@@ -161,6 +162,7 @@ function aplicaVol(t = 0.08) {
 
 function alCorrer() {
   for (const l of lazos) l._enciende();
+  ponCama();
   if (M.pide && !M.act) ponMusica(M.pide, M.opc || {});
   if (salaActual) { const s = salaActual; salaActual = ''; ponSala(s); }
 }
@@ -337,6 +339,31 @@ function lazo(nombre, o = {}) {
   lazos.add(L);
   L._enciende();
   return L;
+}
+
+// ── Ambiente de la cancha: camas tejidas por código (ambiente.js) ────────────
+const tejidos = new Map(), capas = new Map(); // tipo -> AudioBuffer · tipo -> { src, g }
+let cama = {};                                // lo que debe estar sonando: { lluvia: .2, gente: .1 }
+function tejido(k) {
+  if (!tejidos.has(k)) { const sr = 24000, L = teje(k, sr), b = ctx.createBuffer(2, L[0].length, sr); L.forEach((d, c) => b.getChannelData(c).set(d)); tejidos.set(k, b); }
+  return tejidos.get(k);
+}
+function ponCama(c = cama) {
+  cama = c;
+  if (!corre()) return; // al primer toque, alCorrer la vuelve a pedir
+  const t = ctx.currentTime;
+  for (const [k, o] of capas) if (!cama[k]) { capas.delete(k); o.g.gain.setTargetAtTime(0, t, 0.25); o.src.stop(t + 1.4); o.src.onended = () => { try { o.src.disconnect(); o.g.disconnect(); } catch { /* nada */ } }; }
+  for (const k in cama) {
+    let o = capas.get(k);
+    if (!o) { o = { src: ctx.createBufferSource(), g: ctx.createGain() }; o.src.buffer = tejido(k); o.src.loop = true; o.g.gain.value = 0; o.src.connect(o.g); o.g.connect(N.lazos); o.src.start(t, Math.random() * o.src.buffer.duration); capas.set(k, o); }
+    o.g.gain.setTargetAtTime(cama[k], t, 0.7);
+  }
+}
+/** Trueno lejano: acompaña al relámpago, un poco después de la luz. */
+function truena(v = 0.5) {
+  if (!corre() || pausado) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tejido('trueno'); s.playbackRate.value = 0.86 + Math.random() * 0.3; g.gain.value = v; s.connect(g); g.connect(N.lazos); s.start(ctx.currentTime + 0.5 + Math.random() * 0.7);
+  s.onended = () => { try { s.disconnect(); g.disconnect(); } catch { /* nada */ } };
 }
 
 // ── Música ───────────────────────────────────────────────────────────────────
@@ -809,8 +836,11 @@ export const audio = {
   preload: seguro((l) => Promise.all((l || []).map((n) => (pistas.has(n) ? cargaTema(n) : sprites.has(n) ? cargaSprite(n) : null))), () => Promise.resolve()),
   /** 'baja' apaga la reverberación. */
   setQuality: seguro((q) => { calidadAlta = q !== 'baja'; const s = salaActual; salaActual = ''; ponSala(s); }),
+  /** Fondo de la cancha según su hora y clima: ambiente('callejon', { id: 'lluvia', lluvia: 1 }) · ambiente(null) lo apaga. */
+  ambiente: seguro((arena, amb) => ponCama(arena ? camaDe(arena, amb) : {})),
+  thunder: seguro(truena),
   has: (n) => sonidos.has(n) || pistas.has(n),
   names: () => ({ sounds: [...sonidos.keys()], music: [...pistas.keys()] }),
   /** Para pruebas: errores tragados, nombres sin sonido y estado. */
-  debug: () => ({ errores: [...diag.errores], sinMapa: [...diag.sinMapa], tocados: diag.tocados, saltados: diag.saltados, voces: voces.size, lazos: lazos.size, estado: ctx ? ctx.state : 'sin contexto', sr: ctx ? ctx.sampleRate : 0, musica: M.act && M.act.nombre, tension: !!M.ten, corr: Object.fromEntries([...sprites].map(([k, s]) => [k, s.corr])), temas: [...temas.keys()], salida: N ? N.fin : null, ctx }),
+  debug: () => ({ errores: [...diag.errores], sinMapa: [...diag.sinMapa], tocados: diag.tocados, saltados: diag.saltados, voces: voces.size, lazos: lazos.size, cama: [...capas.keys()], estado: ctx ? ctx.state : 'sin contexto', sr: ctx ? ctx.sampleRate : 0, musica: M.act && M.act.nombre, tension: !!M.ten, corr: Object.fromEntries([...sprites].map(([k, s]) => [k, s.corr])), temas: [...temas.keys()], salida: N ? N.fin : null, ctx }),
 };

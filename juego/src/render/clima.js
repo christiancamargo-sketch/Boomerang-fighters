@@ -122,7 +122,7 @@ export class Clima {
     this.t += dt; const t = this.t, A = this.amb, C = compartido; if (this.uL) this.uL.uT.value = t % 600; if (this.uM) this.uM.uT.value = t; C.moja.value.y = t % 600; if (A.nube) C.nube.value.set(t * .021, t * .008, .085, A.nube);
     if (A.spots) for (let i = 0; i < 3; i++) { const f = i * 2.1; C.spot.value[i].set(Math.sin(t * (.31 + i * .05) + f) * this.def.w * .36, Math.cos(t * (.23 + i * .04) + f * 1.7) * this.def.d * .34, 2.9 + Math.sin(t * .5 + f) * .4, 1); }
     // relámpago lejano: un respiro suave de luz, nunca un parpadeo
-    if (A.lluvia && this.hemi && mov > .5) { this.trueno -= dt; const k = this.trueno < 0 ? Math.exp(this.trueno * 2.6) * Math.min(1, -this.trueno * 9) : 0; this.hemi.intensity = this.hemi0 * (1 + .42 * k); if (this.trueno < -2.4) this.trueno = 11 + (Math.sin(t * 13.7) * .5 + .5) * 9; }
+    if (A.lluvia && this.hemi && mov > .5) { const antes = this.trueno; this.trueno -= dt; if (antes >= 0 && this.trueno < 0) this.alTrueno?.(); const k = this.trueno < 0 ? Math.exp(this.trueno * 2.6) * Math.min(1, -this.trueno * 9) : 0; this.hemi.intensity = this.hemi0 * (1 + .42 * k); if (this.trueno < -2.4) this.trueno = 11 + (Math.sin(t * 13.7) * .5 + .5) * 9; }
   }
   dispose() { this.raiz.removeFromParent(); this.suelta.forEach((s) => s.dispose()); const C = compartido; C.escena.value.setRGB(1, 1, 1); C.focos.value = 1; C.nube.value.set(0, 0, .09, 0); C.moja.value.set(0, 0, 0, 0); }
 }

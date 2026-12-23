@@ -29,6 +29,7 @@ import { partida } from '../ui/partida.js';
 import { ropa } from '../ui/ropa.js';
 import { historia } from '../ui/historia.js';
 import { wifi, conRed } from '../ui/wifi.js';
+import { suenaVitrina } from './gestos.js';
 import LOGO from '../../recursos/ui/gorrazo.svg';
 import POSTALES from 'marca:postales';
 import MARCA from 'marca:datos';
@@ -45,7 +46,7 @@ export class App {
   async arranca({ carga } = {}) {
     this.menosMov = matchMedia?.('(prefers-reduced-motion: reduce)').matches; const q = (s) => this.raiz.querySelector(s), aj = this.G.aj; carga?.(.15);
     this.entrada = new Entrada(); this.pantallas = { ...inicio, ...partida, ...ropa, ...historia, ...wifi }; this.ui = new UI(q('#ui'), this); this.hud = new Hud(q('#hud'), this); this.tactil = this.entrada.tactil = new Tactil(q('#tactil')); this.entrada.alPausa = (auto) => this.pausar(auto);
-    this.mundo = new Mundo(q('#lienzo'), { calidad: aj.calidad === 'auto' ? undefined : aj.calidad }); this.mundo.calidadFija = aj.calidad !== 'auto'; await this.mundo.prepara(); this._cuidaVideo(q('#lienzo')); carga?.(.6); this.vitrina = new Vitrina(this.mundo); this.vitrina.alAterrizar = () => this.snd('bounce_madera', { vol: .4 }); this.retratos = new Retratos(this.mundo); this.cine = new Cine(this); this.aplicaAjustes();
+    this.mundo = new Mundo(q('#lienzo'), { calidad: aj.calidad === 'auto' ? undefined : aj.calidad }); this.mundo.calidadFija = aj.calidad !== 'auto'; await this.mundo.prepara(); this._cuidaVideo(q('#lienzo')); carga?.(.6); this.vitrina = new Vitrina(this.mundo); this.vitrina.alAterrizar = () => this.snd('bounce_madera', { vol: .4 }); suenaVitrina(this); this.mundo.alAmbiente = (arena, amb) => audio.ambiente(arena, amb); this.mundo.alTrueno = () => audio.thunder(); this.retratos = new Retratos(this.mundo); this.cine = new Cine(this); this.aplicaAjustes();
     const au = globalThis.GORRAZO_AUDIO; audio.init(au || (async (f) => { const r = await fetch(`audio/${f}`); if (!r.ok) throw new Error(f); return f.endsWith('.json') ? r.json() : r.arrayBuffer(); })).catch(() => {}); carga?.(1);
     this.servidor = await hayServidor(); this.codigoUrl = codigoDeLaDireccion(); addEventListener('pointermove', (e) => { if (!this.sesion && e.pointerType === 'mouse') this.vitrina.puntero?.(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }); addEventListener('beforeunload', () => { this.G.ya(); }); let ult = performance.now();
     const cuadro = (t) => { requestAnimationFrame(cuadro); const dt = Math.min(.1, (t - ult) / 1000); if (dt <= 0) return; ult = t; this.cuadro(dt); }; requestAnimationFrame(cuadro);
