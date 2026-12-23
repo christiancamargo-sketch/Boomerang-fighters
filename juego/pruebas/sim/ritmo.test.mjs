@@ -34,3 +34,15 @@ test('ningún bot reacciona a una gorra antes que una persona atenta', () => {
   try { for (const arena of ['cafe', 'museo']) corre(createMatch({ mode: 'gorrazo', arena, seed: 8, intro: 0, points: 9, slots: bots(4, 'experto') }), 60 * 60); } finally { Cerebro.prototype._percibe = de0; }
   assert.ok(n > 20, `solo ${n} gorras vistas`); assert.ok(min >= 0.17 - 1e-9, `reaccionó en ${min.toFixed(3)} s`);
 });
+
+test('la lata de Tinta no castiga: revienta donde pega y la gorra vuelve sola con su dueño', () => {
+  const m = alYa({ arena: 'cafe' }), a = m.state.players[0]; m.state.players[1].invuln = 99; m.state.players[1].x = 0; m.state.players[1].z = 6; a.x = -9; a.z = 0; a.power = 'tinta';
+  corre(m, 1, [inp({ ax: -1, fire: true })]); const ev = corre(m, 60 * 2, [inp({ ax: -1 })]);
+  assert.equal(de(ev, 'puddle').filter((e) => e.st === 'boom').length, 1); assert.equal(de(ev, 'capGround').length, 0); assert.ok(a.hasCap, 'ya la trae puesta');
+});
+
+test('equipos disparejos: por cada persona que falta, una del equipo chico sale con parche y se turnan', () => {
+  const con = (n, team) => { const m = createMatch({ mode: 'equipos', arena: 'cafe', seed: 3, intro: 0, points: 9, rules: { powerUps: false }, slots: humanos(n).map((s, i) => ({ ...s, team: team(i) })) }), v = []; for (let r = 0; r < 3; r++) { v.push(m.state.players.filter((p) => p.shield).map((p) => p.i)); m._nuevaRonda(); } return v; };
+  assert.deepEqual(con(3, (i) => (i === 2 ? 1 : 0)), [[2], [2], [2]], 'dos contra una'); assert.deepEqual(con(4, (i) => i % 2), [[], [], []], 'parejos: nadie');
+  const v = con(5, (i) => i % 2); assert.ok(v.every((l) => l.length === 1 && l[0] % 2 === 1)); assert.equal(new Set(v.flat()).size, 2, 'se turnan');
+});

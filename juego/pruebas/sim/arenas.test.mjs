@@ -147,7 +147,7 @@ test('los poderes: cada lata hace lo suyo', () => {
   const con = (power, fn, n = 2) => { const m = lista({ n, rules: { powerUps: true } }, [[-6, 0], [0, 0], [8, 6]].slice(0, n)); m.state.cans.length = 0; m.state.players[0].power = power; return fn(m); };
   con('serigrafia', (m) => { corre(m, 40, [der({ fire: true })]); corre(m, 2, [der()]); assert.equal(m.state.caps.length, 3); assert.equal(m.state.caps.filter((c) => c.ghost).length, 2); });
   con('sticker', (m) => { corre(m, 1, [der({ fire: true })]); corre(m, 1, [der()]); assert.ok(m.state.caps[0].r > 0.7); });
-  con('tinta', (m) => { corre(m, 1, [der({ fire: true })]); const ev = corre(m, 50, [der()]); assert.ok(de(ev, 'puddle').some((e) => e.st === 'boom')); });
+  con('tinta', (m) => { corre(m, 1, [der({ fire: true })]); const ev = corre(m, 60, [der()]); assert.ok(de(ev, 'puddle').some((e) => e.st === 'boom')); assert.notEqual(de(ev, 'ko')[0].cause, 'splash'); }); // 10 ticks más que antes: el gorrazo directo saca, y noquear congela el juego 5
   con('grafiti', (m) => { corre(m, 40, [der({ fire: true })]); const ev = corre(m, 60, [der()]); assert.ok(de(ev, 'tagWall').length + de(ev, 'spray').length >= 1); });
   con('tatuaje', (m) => { pon(m, 1, 1, 1.6); corre(m, 40, [der({ fire: true })]); const ev = corre(m, 40, [der()]); assert.equal(de(ev, 'ko').length, 1); });
   con(null, (m) => { m.ponLata('bordado', -6, 0); corre(m, 3); assert.ok(m.state.players[0].shield); assert.equal(m.dano(m.J[0], 1, 'gorrazo'), 'escudo'); assert.ok(m.state.players[0].alive && !m.state.players[0].shield); });

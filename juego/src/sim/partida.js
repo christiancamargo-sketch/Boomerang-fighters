@@ -182,11 +182,18 @@ export class Partida {
       const [x, z] = lugares[J.i];
       this._coloca(J, x, z);
     }
-    this.cartas.apoya();
+    this.cartas.apoya(); this._empareja();
     if (this.modo.id === 'dorada' && !S.gold) this._gorraDorada();
     if (this.fut) this.fut.ronda();
     if (S.round === 1 && (this.cfg.intro ?? RT.intro) > 0) { S.phase = 'intro'; S.phaseT = this.cfg.intro ?? RT.intro; } else this._cuenta();
     if (this.etapa && S.round === 1) this.etapa.inicia();
+  }
+
+  /** Gorrazo en equipos con gente dispareja: por cada persona que le falta al equipo chico, una de las suyas sale con parche (se van turnando). */
+  _empareja() {
+    if (this.modo.id !== 'equipos' || this.nEquipos !== 2) return;
+    const [a, b] = [0, 1].map((t) => this.state.players.filter((p) => p.team === t)), chico = a.length < b.length ? a : b, faltan = Math.abs(a.length - b.length);
+    for (let k = 0; k < Math.min(faltan, chico.length); k++) chico[(this.state.round + k) % chico.length].shield = true;
   }
 
   _cuenta() {
@@ -776,7 +783,8 @@ export class Partida {
           if (S.hot && S.hot.holder === att) this._pasaLata(att, i);
           continue;
         }
-        if (s.power === 'tinta') { this._charco(C); break; }
+        const causa = this._causa(C);
+        if (s.power === 'tinta') this._charco(C); // a quien le pega, le pega; el charco es para los de junto
         if (this.rules.soloBanda && !this.stage && !desv && !s.bounced) { // Puras bandas: derecho solo empuja
           if (C.toco & (1 << i)) continue;
           C.toco |= 1 << i;
@@ -785,7 +793,7 @@ export class Partida {
           this.emit('shove', { i: att, v: i, x: v.x, z: v.z, what: 1, ang: Math.atan2(s.vz, s.vx) });
           continue;
         }
-        const fuerza = this.dano(V, att, this._causa(C), s.vx, s.vz);
+        const fuerza = this.dano(V, att, causa, s.vx, s.vz);
         if (fuerza === 'escudo') {
           if (s.owner >= JEFE_ID) { C.defT = 0; s.st = 'ground'; C.fade = 99; break; }
           const dx = s.x - v.x, dz = s.z - v.z, l = hyp(dx, dz) || 1;
@@ -1194,7 +1202,7 @@ export class Partida {
     const s = C.s;
     this.nuevoCharco(s.x, s.z, WT.puddleR, s.st === 'deflect' ? s.by : s.owner, 'ink', WT.puddleGrow);
     s.power = null;
-    this._tira(C, 0, 0);
+    if (s.ghost || s.owner >= JEFE_ID || s.st === 'ground') this._tira(C, 0, 0); else this._regresa(C); // la gorra vuelve: antes se quedaba tirada y traer la lata era un castigo
   }
 
   nuevoCharco(x, z, r, owner, kind, dur) {

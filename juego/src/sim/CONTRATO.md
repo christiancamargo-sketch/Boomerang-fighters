@@ -256,6 +256,8 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 | Lata Caliente: mecha | 10–20 s | según cuántos quedan en pie: 4–6 s con 7–8, 5.5–9 con 4, 7–12 con 2 (`lata.mecha`) | la ronda de 8 baja de 73 a 46 s |
 | Lata Caliente: puntos | 1 a quien queda en pie | **1** a quien se la dejó a quien le tronó (o lo sacó: `ko.by`), **2** a quien queda en pie; se revisa la meta al acabar la ronda y gana quien lleve más (si empata quien quedó en pie, es suya) | con 8 la partida duraba 8–15 min a 3 puntos y quien tronaba se quedaba mirando sin nada; ahora 2–4.5 min a 8 puntos |
 | latas a la vez | 2 | 3 con 6+ jugadores | alcanza para todos |
+| lata de Tinta | la gorra se quedaba tirada y pegar de lleno no sacaba | pegar de lleno saca, el charco es para los de junto y la gorra regresa sola | salir con ella valía 0.76 (peor que nada); ahora 1.19 |
+| equipos disparejos (gorrazo en equipos) | sin ayuda | por cada persona que falta, una del equipo chico sale con parche, por turnos (`_empareja`) | el equipo chico ganaba 4–6 % de las partidas; ahora 27–40 % |
 
 Antes de mover un número: `node pruebas/sim/ritmo.mjs [todo|ritmo|justo|tension|parejo|bots|novato|copa] [modos] [gente] [partidas por cancha]`, antes y después. Marca con ⚠ lo que se sale de sus metas.
 

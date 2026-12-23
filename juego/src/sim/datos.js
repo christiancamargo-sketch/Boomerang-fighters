@@ -131,8 +131,8 @@ export const KO_CAUSES = [
  * lapse: probabilidad por segundo de distraerse; turn: rad/s con los que mueven la puntería; bank: usa tiros de banda.
  */
 export const DIFFICULTY = {
-  facil:   { id: 'facil',   reaction: 0.48, aimError: 0.4,  dodge: 0.4,  deflect: 0.08, rate: 0.36, lead: 0.2,  dist: 7.8, pit: 5, pitChance: 0.35, torpe: 0.75, lapse: 0.18, turn: 6,  bank: 0,    speed: 0.92, plan: 0.24 },
-  normal:  { id: 'normal',  reaction: 0.32, aimError: 0.29, dodge: 0.68, deflect: 0.2,  rate: 0.45, lead: 0.45,  dist: 7.6, pit: 8, pitChance: 0.8,  torpe: 0.7,  lapse: 0.09, turn: 9,  bank: 0.1,  speed: 1,    plan: 0.16 },
+  facil:   { id: 'facil',   reaction: 0.48, aimError: 0.45, dodge: 0.3,  deflect: 0.08, rate: 0.28, lead: 0.2,  dist: 7.8, pit: 5, pitChance: 0.35, torpe: 0.75, lapse: 0.18, turn: 6,  bank: 0,    speed: 0.92, plan: 0.24 },
+  normal:  { id: 'normal',  reaction: 0.32, aimError: 0.34, dodge: 0.55, deflect: 0.2,  rate: 0.45, lead: 0.45,  dist: 7.6, pit: 8, pitChance: 0.8,  torpe: 0.7,  lapse: 0.09, turn: 9,  bank: 0.1,  speed: 1,    plan: 0.16 },
   dificil: { id: 'dificil', reaction: 0.25, aimError: 0.19, dodge: 0.64, deflect: 0.33, rate: 0.68, lead: 0.7,  dist: 7.3, pit: 9, pitChance: 1,    torpe: 0.45, lapse: 0.04, turn: 13, bank: 0.3,  speed: 1,    plan: 0.12 },
   experto: { id: 'experto', reaction: 0.2,  aimError: 0.12, dodge: 0.52, deflect: 0.48, rate: 1.0,  lead: 0.95,   dist: 7,   pit: 9, pitChance: 1,    torpe: 0.08, lapse: 0,    turn: 18, bank: 0.5,  speed: 1,    plan: 0.1 },
 };
