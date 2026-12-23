@@ -11,7 +11,9 @@ export function marcaDatos() {
   if (existsSync(A) && !process.env.SIN_ARTISTAS) for (const f of readdirSync(A)) if (f.endsWith('.webp')) arte[f.slice(0, -5)] = dataUri(join(A, f));
   const logo = join(M, 'logo-inkcap.png'); return { logo: existsSync(logo) ? dataUri(logo) : null, arte };
 }
-export const recursos = { name: 'recursos', setup(b) { b.onResolve({ filter: /^marca:datos$/ }, () => ({ path: 'marca:datos', namespace: 'gz' })); b.onLoad({ filter: /.*/, namespace: 'gz' }, () => ({ contents: JSON.stringify(marcaDatos()), loader: 'json' })); } };
+/** Fotos de cada escenario para los menús (recursos/ui/postales/<arena>.webp). */
+export function postales() { const D = join(RAIZ, 'recursos/ui/postales'), r = {}; if (existsSync(D)) for (const f of readdirSync(D)) if (f.endsWith('.webp')) r[f.slice(0, -5)] = dataUri(join(D, f)); return r; }
+export const recursos = { name: 'recursos', setup(b) { b.onResolve({ filter: /^marca:/ }, (a) => ({ path: a.path, namespace: 'gz' })); b.onLoad({ filter: /.*/, namespace: 'gz' }, (a) => ({ contents: JSON.stringify(a.path === 'marca:postales' ? postales() : marcaDatos()), loader: 'json' })); } };
 /** @font-face con las fuentes incrustadas (funciona sin internet). */
 export function fuentesCss() {
   const D = join(RAIZ, 'recursos/ui/fuentes'); if (!existsSync(D)) return ''; const N = JSON.parse(readFileSync(join(D, 'fuentes.json'), 'utf8'));

@@ -209,7 +209,8 @@ export class Etapa {
   _cuentaCausa(causa, by) {
     const K = this.cuenta;
     if (causa === 'deBanda') K.bandas++; else if (causa === 'deRegreso') K.regresos++; else if (causa === 'teLaRegreso') K.desvios++;
-    else if (causa === 'zaz') K.zaz++; else if (causa === 'vacio' || causa === 'trituradora' || causa === 'embestida' || causa === 'prensa' || causa === 'zap') { if (by >= 0) K.vacios++; }
+    else if (causa === 'zaz') K.zaz++; else if (causa === 'embestida' || causa === 'prensa' || causa === 'zap') K.vacios++; // ponerle la trampa enfrente también cuenta
+    else if ((causa === 'vacio' || causa === 'trituradora') && by >= 0) K.vacios++;
   }
 
   anota(que, i, extra) {

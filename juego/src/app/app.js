@@ -1,0 +1,108 @@
+// ─────────────────────────────────────────────────────────────
+// LA APP: arranque, ciclo de cuadros, y el camino entre menús, partida e historia.
+// ─────────────────────────────────────────────────────────────
+import * as THREE from 'three';
+import { Mundo } from '../render/mundo.js';
+import { Vitrina } from '../render/vitrina.js';
+import { audio } from '../audio/audio.js';
+import { UI } from '../ui/nucleo.js';
+import { Hud } from '../ui/hud.js';
+import { Entrada, Tactil } from './entrada.js';
+import { guardado } from './guardado.js';
+import * as progreso from './progreso.js';
+import { Retratos } from './retratos.js';
+import { Sesion } from './sesion.js';
+import { Mesa, lookBot } from './mesa.js';
+import { hayServidor, codigoDeLaDireccion } from '../net/red.js';
+import { MODES } from '../sim/index.js';
+import { nivel as nivelSim } from '../sim/index.js';
+import { MODOS, COPA, ESCENARIO, ORDEN_ARENAS } from '../datos/textos.js';
+import { NIVEL, CAPITULOS, INTRO, FINAL, JEFES } from '../historia/historia.js';
+import { PERSONAJE, CREW, COLORES } from '../datos/crew.js';
+import { PLAYERAS, GORRAS } from '../datos/ropa.js';
+import { Cine } from './cine.js';
+import { inicio } from '../ui/inicio.js';
+import { partida } from '../ui/partida.js';
+import { ropa } from '../ui/ropa.js';
+import { historia } from '../ui/historia.js';
+import { wifi, conRed } from '../ui/wifi.js';
+import LOGO from '../../recursos/ui/gorrazo.svg';
+import POSTALES from 'marca:postales';
+import MARCA from 'marca:datos';
+
+const RC = new THREE.Raycaster(), PISO = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.9), V2 = new THREE.Vector2(), P3 = new THREE.Vector3();
+
+export class App {
+  constructor(raiz) { this.raiz = raiz; raiz.innerHTML = '<canvas id="lienzo"></canvas><div id="hud"></div><div id="tactil"></div><div id="ui"></div>'; this.G = guardado; this.P = progreso; this.audio = audio; this.logo = LOGO; this.marca = MARCA; this.mesa = null; this.sesion = null; this.sala = null; this.cliente = null; this.copa = null; this.acc = { ir: (x) => this.ui.ir(x), cierra: () => this.ui.cierra(), completa: () => this.completa(), web: (u) => this.web(u) }; }
+  get movimiento() { return this.G.aj.movimiento && !this.menosMov; }
+  snd(n, o) { audio.play(n, o); }
+  musica(n) { if (n !== this.mus) { this.mus = n; audio.music(n, { fade: .7 }); } }
+  postal(id) { return POSTALES[id] ? `background-image:url(${POSTALES[id]})` : ''; }
+
+  async arranca({ carga } = {}) {
+    this.menosMov = matchMedia?.('(prefers-reduced-motion: reduce)').matches; const q = (s) => this.raiz.querySelector(s), aj = this.G.aj; carga?.(.15);
+    this.entrada = new Entrada(); this.pantallas = { ...inicio, ...partida, ...ropa, ...historia, ...wifi }; this.ui = new UI(q('#ui'), this); this.hud = new Hud(q('#hud'), this); this.tactil = this.entrada.tactil = new Tactil(q('#tactil')); this.entrada.alPausa = (auto) => this.pausar(auto);
+    this.mundo = new Mundo(q('#lienzo'), { calidad: aj.calidad === 'auto' ? undefined : aj.calidad }); this.mundo.calidadFija = aj.calidad !== 'auto'; await this.mundo.prepara(); carga?.(.6); this.vitrina = new Vitrina(this.mundo); this.vitrina.alAterrizar = () => this.snd('bounce_madera', { vol: .4 }); this.retratos = new Retratos(this.mundo); this.cine = new Cine(this); this.aplicaAjustes();
+    const au = globalThis.GORRAZO_AUDIO; audio.init(au || (async (f) => { const r = await fetch(`audio/${f}`); if (!r.ok) throw new Error(f); return f.endsWith('.json') ? r.json() : r.arrayBuffer(); })).catch(() => {}); carga?.(1);
+    this.servidor = await hayServidor(); this.codigoUrl = codigoDeLaDireccion(); addEventListener('pointermove', (e) => { if (!this.sesion && e.pointerType === 'mouse') this.vitrina.puntero?.(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }); addEventListener('beforeunload', () => { this.G.ya(); }); let ult = performance.now();
+    const cuadro = (t) => { requestAnimationFrame(cuadro); const dt = Math.min(.1, (t - ult) / 1000); if (dt <= 0) return; ult = t; this.cuadro(dt); }; requestAnimationFrame(cuadro);
+    if (this.codigoUrl && this.servidor) this.ui.ir('entrar', { codigo: this.codigoUrl }); else this.ui.ir('portada');
+  }
+  cuadro(dt) { this.entrada.cuadro(); if (this.sesion) { this.sesion.cuadro(dt); const p = this.sesion?.S?.players[this.sesion.humanos[0]?.i]; this.tactil.estado(p); } else if (this.cine.on) this.cine.cuadro(dt); else if (this.vitrinaOn) this.vitrina.dibuja(dt); this.ui.cuadro(dt); }
+  aplicaAjustes() { const a = this.G.aj; audio.volumes({ music: a.musica, sfx: a.efectos, voice: a.voces }); this.mundo.sacudeK = a.sacudida; this.raiz.classList.toggle('quieto', !this.movimiento); if (a.calidad === 'auto') this.mundo.calidadFija = false; else { this.mundo.calidadFija = true; this.mundo.calidad(a.calidad); } }
+  completa() { const d = document, e = d.documentElement; if (d.fullscreenElement) d.exitFullscreen?.(); else (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e)?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch?.(() => {}); }
+  async web(u) { if (await this.ui.modal('salirWeb', { u })) globalThis.open(u, '_blank', 'noopener'); }
+  aPiso(x, y) { V2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); RC.setFromCamera(V2, this.mundo.cam); return RC.ray.intersectPlane(PISO, P3); }
+
+  // ── Escena de los menús ──
+  escena(e) { if (!e || this.sesion || this.cine?.on) return; const k = JSON.stringify(e); if (k === this.escK && this.vitrinaOn) return; this.escK = k; const { modo, ...op } = e; this.vitrina.monta(modo, op); this.vitrinaOn = true; }
+  sinEscena() { if (this.vitrinaOn) { this.vitrina.desmonta(); this.vitrinaOn = false; this.escK = ''; } }
+
+  // ── Jugar ──
+  mesaNueva(sala = null) { this.mesa?.cierra(); const m = this.mesa = new Mesa(sala); if (!sala) { m.persona('t1'); const n = this.G.d.ultima.bots ?? 3; for (let i = 0; i < n; i++) m.bot(); } return m; }
+  /** Cambia de pantalla debajo de la cortina y la levanta. */
+  pasa(id, p) { this.ui.ocupada = false; this.ui.ir(id, p); return this.ui.destapa(); }
+  /** Arma y arranca una partida. o: { modo, arena, puntos, reglas, jugadores, stage, dificultad, vel, latas, semilla, alFin } */
+  async jugar(o) {
+    if (this.arrancando) return; this.arrancando = true; await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const arena = !o.arena || o.arena === 'azar' ? ORDEN_ARENAS[Math.random() * ORDEN_ARENAS.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos';
+    let cfg = { mode: M.id, arena, points: o.puntos || undefined, rules: o.reglas || {}, seed: o.semilla ?? (Math.random() * 0x7fffffff | 0), stage: o.stage, difficulty: o.dificultad, cansEvery: o.latas, slots: jugadores.map((j) => ({ name: j.nombre, kind: j.kind, char: j.char, look: j.look, difficulty: j.difficulty, ...(equipos ? { team: j.team } : {}) })) };
+    const st = o.stage && (typeof o.stage === 'string' ? nivelSim(o.stage) : o.stage); if (st?.arena) cfg.arena = st.arena; this.conf = { ...o, arena: cfg.arena }; this.nivelAct = st || null;
+    let tipo = 'local'; if (sala && !o.stage) { const { slots, ...r } = cfg; cfg = sala.start(r); tipo = 'anfitrion'; }
+    const s = new Sesion(this, { cfg, jugadores, tipo, sala, vel: o.vel, alFin: (r) => (o.alFin ? o.alFin(r) : this.finPartida(r)), esperaFin: o.stage ? .3 : .6 }); await this._entraSesion(s, st); this.arrancando = false; return s;
+  }
+  async _entraSesion(s, st) { s.monta(); this.hud.monta(s, { nivel: st }); if (st?.type && this.grisNivel(st)) this.mundo.destiñe(this.grisNivel(st)); this.sesion = s; this.entrada.enJuego = true; this.raiz.querySelector('#tactil').classList.toggle('ve', this.entrada.ultimo === 'tactil' && s.humanos.length > 0); this.mus = null; audio.music(audio.themeFor(s.o.cfg.arena, s.o.cfg.mode, st?.boss), { fade: .5, restart: true }); s.cuadro(1 / 60); await this.ui.destapa(); }
+  /** El mundo de la historia está desteñido hasta vencer al jefe de ese capítulo. */
+  grisNivel(st) { return !st.cap || this.P.pasado(`c${st.cap}j`) ? 0 : .86; }
+  async pausar(auto) { const s = this.sesion; if (!s || s.fin || this.enPausa || this.ui.pila.length) return; if (s.tipo === 'cliente') { if (auto) return; } this.enPausa = true; if (s.tipo !== 'cliente') s.pausa(true); this.entrada.enJuego = false; this.snd('ui_back'); const r = await this.ui.modal('pausa', { s }); this.enPausa = false; if (this.sesion !== s) return; if (r === 'salir') { this.salirPartida(); return; } if (r === 'otra') { this.jugar(this.conf); return; } this.entrada.enJuego = true; if (s.tipo !== 'cliente') s.pausa(false); }
+  async cierraSesion() { if (this.sesion) { this.sesion.cierra(); this.sesion = null; } this.hud.quita(); this.entrada.enJuego = false; this.raiz.querySelector('#tactil').classList.remove('ve'); this.mus = null; }
+  async salirPartida() { await this.ui.tapa(); const s = this.sesion; this.ui.limpia(); await this.cierraSesion(); this.ui.ocupada = false; if (s?.tipo === 'anfitrion') { this.sala.backToLobby(); this.ui.ir('mesa', {}); } else if (s?.tipo === 'cliente') { this.cliente?.leave(); this.cliente = null; this.ui.ir('principal'); } else if (this.nivelAct && this.conf.modo === 'historia') this.ui.ir('mapa', { cap: this.nivelAct.cap }); else { this.copa = null; this.ui.ir(this.conf?.volver || 'principal'); } await this.ui.destapa(); }
+
+  async finPartida(r) {
+    const s = this.sesion, tipo = s.tipo; let premio = null; if (s.humanos.length) { premio = this.P.premiaPartida(r); if (r.modo === 'aguante') { this.G.d.stats.aguante = Math.max(this.G.d.stats.aguante, r.oleada); this.G.guarda(); } if (r.modo === 'diario' && r.gano && this.P.retoGanado()) premio.reto = true; }
+    if (this.copa) this._sumaCopa(r); if (tipo === 'anfitrion') this.sala.finish({ order: r.order, winner: r.result.winner, team: r.result.team }, { modo: r.modo, puntos: r.puntos, share: r.share, team: r.team, teamScore: r.teamScore, cuenta: r.cuenta, copa: this.copa && { i: this.copa.i, n: COPA.length, tabla: this.copa.tabla } });
+    await this.ui.tapa(); await this.cierraSesion(); await this.pasa('resultado', { r, premio, copa: this.copa });
+  }
+
+  // ── Copa INKCAP ──
+  empiezaCopa(jugadores) { const A = [...ORDEN_ARENAS].sort(() => Math.random() - .5); this.copa = { i: 0, jugadores, arenas: A, tabla: jugadores.map(() => 0), ult: jugadores.map(() => 0) }; this.sigueCopa(); }
+  sigueCopa() { const c = this.copa, [modo, puntos] = COPA[c.i]; this.jugar({ modo: modo === 'lata' && c.jugadores.length < 3 ? 'gorrazo' : modo, puntos: modo === 'lata' && c.jugadores.length < 3 ? 3 : puntos, arena: c.arenas[c.i], jugadores: c.jugadores, volver: 'modos' }); }
+  _sumaCopa(r) { const c = this.copa, n = c.jugadores.length; c.ult = c.jugadores.map((_, i) => { const l = r.order.indexOf(i); return Math.max(0, [5, 3, 2, 1][l] ?? 0) + (n > 4 ? Math.max(0, n - l - 1) * .5 | 0 : 0); }); c.tabla = c.tabla.map((v, i) => v + c.ult[i]); c.i++; c.fin = c.i >= COPA.length; c.orden = c.tabla.map((_, i) => i).sort((a, b) => c.tabla[b] - c.tabla[a] || r.order.indexOf(a) - r.order.indexOf(b)); if (c.fin && c.jugadores[c.orden[0]]?.kind === 'human' && c.jugadores[c.orden[0]].local) { this.G.d.stats.copas++; this.G.da('gorras', 'dorada'); c.gano = true; this.P.revisaLogros(); this.G.guarda(); } }
+
+  // ── Historia ──
+  /** Un nivel completo: escenas de antes, partida, escenas de después y sellos. */
+  async nivel(id, { jugadores, saltar = false } = {}) {
+    const st = nivelSim(id), H = this.G.d.historia, visto = H.visto[id]; if (id === 'c0' && !H.visto.intro) { await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); const ab = this.pasa('vineta', { l: INTRO }), fin = this.ui.top; await ab; await new Promise((ok) => { fin.listo = ok; }); H.visto.intro = true; this.G.guarda(); }
+    const J = jugadores || this.jugHistoria || [this.yo()]; this.jugHistoria = J; const s = await this.jugar({ modo: 'historia', stage: id, dificultad: H.dificultad, jugadores: J, alFin: (r) => this.finNivel(id, r) }); if (!s) return;
+    if (!visto || !saltar) { s.quieta = true; this.entrada.enJuego = false; this.hud.oculta(true); const b = st.boss; if (NIVEL[id].antes?.length && !(saltar && visto)) await this.dialogo(NIVEL[id].antes, s); if (this.sesion !== s) return; if (b) await this.presenta(b, s); if (this.sesion !== s) return; H.visto[id] = true; this.G.guarda(); this.mundo.toma(null); this.hud.oculta(false); this.entrada.enJuego = true; s.quieta = false; s.acu = 0; }
+  }
+  yo() { const c = this.G.d.perfil.char; return { i: 0, kind: 'human', dev: 't1', char: c, look: this.G.look(c), color: COLORES[0].css, nombre: this.G.d.perfil.nombre, team: 0, local: true }; }
+  dialogo(l, s) { const D = s?.o.cfg ? this.mundo.def : null; if (D) this.mundo.toma({ x: 0, z: -1, d: 15, incl: .3, y: 1.4, v: 1.6, giro: .22 }); return this.ui.modal('dialogo', { l }); }
+  async presenta(b, s) { const S = s.S, B = S.boss || { x: 0, z: 0 }; this.mundo.toma({ x: B.x, z: B.z, d: 12.5, incl: .26, giro: -.24, y: 1.8, v: 3 }); this.snd('boss_phase'); await this.ui.modal('jefe', { b }); }
+  async finNivel(id, r) {
+    const s = this.sesion, ok = r.result.winner >= 0, st = nivelSim(id), N = NIVEL[id]; let g = null, premio = null; if (ok) { const antes = this.P.pasado(id); if (st.boss && !antes) { this.mundo.destiñe(0, { centro: [0, 0], dur: 2.2 }); audio.stinger('sello'); s.espera = -1; await new Promise((k) => setTimeout(k, 2300)); if (this.sesion !== s) return; } g = this.P.guardaNivel(id, r.result.stars); premio = this.P.premiaPartida({ ...r, gano: true }); this.hud.oculta(true); this.entrada.enJuego = false; s.quieta = true; if (N.despues?.length && !antes) await this.dialogo(N.despues, s); if (this.sesion !== s) return; if (id === 'c6j' && !antes) { await this.ui.tapa(); await this.cierraSesion(); const ab = this.pasa('vineta', { l: FINAL }), f = this.ui.top; await ab; await new Promise((k) => { f.listo = k; }); } }
+    await this.ui.tapa(); await this.cierraSesion(); await this.pasa('finNivel', { id, r, ok, g, premio });
+  }
+  async repite(id) { await this.nivel(id, { saltar: true }); }
+}
+export { lookBot, MODOS, ESCENARIO, CAPITULOS, JEFES, PERSONAJE, CREW, PLAYERAS, GORRAS };
+conRed(App);

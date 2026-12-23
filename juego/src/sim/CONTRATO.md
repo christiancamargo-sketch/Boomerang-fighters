@@ -11,7 +11,8 @@ const m = createMatch({
   mode: 'gorrazo', arena: 'callejon', seed: 123,
   points,            // meta; si falta, MODES[mode].points
   time,              // solo pinta: segundos (90)
-  rules: {},         // RULES: suddenDeath, shove, deflectReturn, graffitiWall, powerUps
+  rules: {},         // RULES: suddenDeath, shove, deflectReturn, graffitiWall, powerUps, soloBanda (false: «Puras bandas», derecho solo empuja)
+  cansEvery,         // [min, max] s entre latas (TUNING.cans.every = [6, 10])
   slots: [{ kind: 'human'|'bot', team, difficulty, ... }],   // lo demás (name, char, look) se ignora
   stage: 'c1n1',     // historia: id de NIVELES u objeto. aguante/practica: opcional (sin él, 'infinito' / 'libre')
   difficulty: 'normal', // historia/aguante: facil | normal | dificil (STORY_DIFFICULTY)
@@ -48,7 +49,7 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | `caps[]` | solo gorras **sueltas**; la puesta es `players[i].hasCap` |
 | `cans[]` | `{id,x,z,type,t}` `t` = s que lleva; se va a los 18 s |
 | `puddles[]` | `{id,x,z,r,owner,t,dur,kind}` `ink`: crece y truena en `t=dur` (0.4 s) · `coffee`: resbala · `gray`: alenta (pintura de GENERIK) |
-| `tags[]` | muros de Grafiti `{id,x,z,ang,len,owner,t}` `ang` = dirección del muro, `t` = s que le quedan (3) |
+| `tags[]` | muros de Grafiti `{id,x,z,ang,len,owner,t}` `ang` = dirección del muro, `t` = s que le quedan (3); un jefe que lo toca lo tumba al instante |
 | `drop` | `null` o `{x,z,t}`: sombra de la caja DROP, `t` = s para caer |
 | `hazards` | §3 |
 | `gold` | `null` o `{x,z,holder,t}`; con `holder ≥ 0` va en la cabeza de ese jugador; `t` = s tirada (a los 9 s cambia de lugar) |
@@ -80,7 +81,7 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | museo | `laser {st:'off'\|'warn'\|'on', z, t}` barre todo el ancho en `z` | aviso 1.4 s, prendido 1.6 s, cada 9 s (el 1.º a los 5 s) |
 | popup | `{}` (la caja es `state.drop`) | 1.ª a los 8 s, cada 20 s, sombra 1.5 s, radio 1.1 |
 | estudio | `mandala {ang, w, t, warn}` `ang` = giro acumulado para rotar el disco (r 4.2) **con signo de la sim** (`rotation.y = −ang`), `t` = s para cambiar de sentido | aviso 1.2 s, cada 8 s |
-| panteon | `portals [t0,t1,t2,t3]` brillo tras usarse (1 → 0). Bocas en `ARENAS.panteon.hazards.portals`; pares 0↔1 y 2↔3 | enfriamiento 1 s por jugador |
+| panteon | `portals [t0,t1,t2,t3]` brillo tras usarse (1 → 0). Bocas en `ARENAS.panteon.hazards.portals`; pares 0↔1 y 2↔3 | enfriamiento 1 s por jugador; al salir hay 0.35 s de protección |
 | cafe | `jets [{x,z,r,t,dur}]` chorro anunciado; al cumplirse nace un `puddle` `coffee` | aviso 1.2 s, cada 9 s, charco 6 s |
 | rodeo | `goat {st:'idle'\|'warn'\|'run', lane, dir, x, z, vx, vz, t}`; carriles en `ARENAS.rodeo.hazards.goat.lanes` | aviso 1.4 s, 17 m/s, cada 11 s (1.ª a los 7 s) |
 | fabrica | `presses [{st:'up'\|'warn'\|'down', t}]` en el orden de `ARENAS.fabrica.hazards.presses`; bandas fijas en `.belts` `{x,z,w,d,vx,vz}` (2 m/s) | aviso 1 s, abajo 0.45 s, cada 5 s caen 2 |
@@ -112,10 +113,10 @@ Actos de todos: `entra` 1.6 (inmune) · `fase` 1.3 (inmune; avienta a los cercan
 
 | jefe | truco | actos (duración en fase 1 / «vuln» marcado con ★) |
 |---|---|---|
-| borrabardas | de frente rebota; por la espalda entra (también la gorra **de regreso**) | `camina` 1.1–1.7 · `apunta` 1.0 → `rueda` hasta chocar (11.5 m/s, encadena 1/2/3 según la fase, deja `gray`) → `atorado` 2.1 (casi todo entra menos por delante) · `barrido` 0.9 (círculo 3.3) → `mareado` 1.5★ · `brochazos` 0.9 (3–5 círculos) |
+| borrabardas | de frente rebota; por la espalda entra (también la gorra **de regreso**) | `camina` 1.1–1.7 · `apunta` 1.15 → `rueda` hasta chocar (10.8 m/s, encadena 1/2/3 según la fase, deja `gray`) → `atorado` 2.1 (casi todo entra menos por delante) · `barrido` 1.0 (círculo 3.1) → `mareado` 1.5★ · `brochazos` 0.9 (3–5 círculos) |
 | zumbona | las patas rebotan; al clavar la aguja se atora | `acecha` · `salta` 0.95 (`y` hasta 2.4, círculo 1.9; encadena 1/2/3 con `rebote` 0.32) → `clavada` 2.3★ · `trazo` 0.85 (1/3/5 líneas) → `recarga` 1.3★ · `aguijones` 0.8 (5–7 círculos) |
 | calaca | siempre le entra mientras `flota`★; al golpearla se aplana y se muda (`pega` 1.0, intocable) | `avisaMordida` 0.9 → `mordida` 14.5 m/s → `mareada` 1.9★ · `calcas` 0.9 (4–6 círculos) · al subir de fase `separa` (hasta 16 s): parts `mini` y la grande no recibe daño; al romper todas `despegada` 3.4★ |
-| espresso | no se mueve; hay que abrir válvulas (parts `valvula`: 2 en fase 1, luego 3) | `espera` · `chorro` 0.95 (1/2/3 conos) → `sopla` 0.6 · `tazas` 0.9 (3–5 círculos que dejan café) · `estrella` 1.0 (5–7 líneas) · `pres` 0→1 en 19/17/15 s: a 1 hace `presion` 1.9 (círculo 6.2) → `enfria` 2.0★ · `desfogue` 3.6★ |
+| espresso | no se mueve; hay que abrir válvulas (parts `valvula`: 2 en las fases 1 y 2, 3 en la 3; con 3+ jugadores siempre 3) | `espera` · `chorro` 0.95 (1/2/3 conos) → `sopla` 0.6 · `tazas` 0.9 (3–5 círculos que dejan café) · `estrella` 1.0 (5–7 líneas) · `pres` 0→1 en 24/21/18 s: a 1 hace `presion` 1.9 (círculo 6.2) → `enfria` 2.0★ · `desfogue` 3.6★ |
 | cabra | los cuernos rebotan; ponte delante de un barril o paca y quítate | `trota` · `rasca` 1.0 → `embiste` 15 m/s (encadena 1/2/3) → contra obstáculo `aturdida` 3.0★ (evento `gore{st:'crash'}`), contra pared `frena` 1.1★ · `salto` 0.95 (círculo 2.3) → `frena`★ · `coz` 0.7 (cono hacia atrás) → `frena`★ |
 | copiadora | tapa cerrada = coraza; se abre al imprimir | `espera` · `imprime` 2.4★ (a los 1.1 s salen clones; si le pegas antes → `atascada` 2.6★ y no salen) · `hojas` 0.95 (3/5/7 líneas) → `traga` 1.4★ · `escaneo` 1.05 + 1.7 (línea que barre; se puede cruzar con dash) → `traga`★ |
 | generico | de frente bloquea; roba gorras y hay que empujarlo o pegarle para que las suelte | `pasea` · `avisaGorras` 0.9 → 3 o 5 gorras grises → `cansado` 1.3★ · `robo` 1.2 (círculo 4.6) → `cargado` 4.5★ (parts `gorra` con `of` = dueño, giran alrededor) · `salto` 0.95 → `atorado` 1.9★ · fase 2+: `avisaRueda` 0.95 → `rueda` → `cansado` 1.9★ · llama clones |
@@ -135,7 +136,7 @@ Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dif
   mods: { peligros, latas:[min,max]|false, tipos, ritmo, cupo, jefeHp, escudo } }
 ```
 
-`waves[].at` = segundos (en escolta, avance 0–1); sin `at`, sale 1.3 s después de limpiar la anterior. `from`: `n s e o lados azar` o `[x,z]`. `n` es para 1 jugador y se multiplica ×1/1.35/1.65/1.9 (jefes: misma tabla sobre la vida). `meta:'prop'` = va por lo que cuidas.
+`waves[].at` = segundos (en escolta, avance 0–1); sin `at`, sale 1.3 s después de limpiar la anterior. `from`: `n s e o lados azar` o `[x,z]`. `n` es para 1 jugador y se multiplica ×1/1.35/1.65/1.9 (`FOE_SCALE`); la vida de los jefes ×1/1.4/1.8/2.2 (`BOSS_SCALE`); gotas +45 % y clones +50 % por jugador extra. `meta:'prop'` = va por lo que cuidas.
 
 | tipo | se gana | `objective.have / need` |
 |---|---|---|
@@ -150,7 +151,7 @@ Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dif
 | libre | nunca; muñecos que se levantan a los 2 s | — |
 
 `objective = {type, have, need, t, extra: null | {type, value, have, done}}`; `wave = {n, total}` (total 0 en aguante).
-`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (KO por hueco, prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer).
+`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (enemigos tirados a un hueco, o que cayeron por prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer).
 Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sinPuntadas` · `objeto` · `tiempo`.
 
 `props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.
@@ -225,6 +226,8 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 | cuerpo que cuenta contra gorras | 0.85 | igual, ×0.72 en dash | el quiebre se siente justo |
 | perdón de orilla | 0 | 5 ticks (2 empujado) | menos caídas «yo ni pisé» |
 | protección al reaparecer | — | 1.5 s | modos con reaparición |
+| salir de una cripta | — | 0.35 s de protección | nadie te caza en la boca |
+| Lata Caliente | a 5, mecha 10–20 s | a 3; con 4+ en pie la mecha es ×0.65 | con 6–8 jugadores la partida pasaba de 15 min |
 | latas a la vez | 2 | 3 con 6+ jugadores | alcanza para todos |
 
 ## 11. Bots (`bots.js`)

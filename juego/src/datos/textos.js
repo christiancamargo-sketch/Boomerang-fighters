@@ -32,7 +32,7 @@ export const CAUSA = {
 };
 export const DIFICULTAD = { facil: { n: 'Tranqui', d: 'Para agarrar la onda' }, normal: { n: 'Normal', d: 'Se defienden' }, dificil: { n: 'Dura', d: 'Rebotan y regresan gorras' }, experto: { n: 'Leyenda', d: 'No fallan casi nada' } };
 export const REGLAS = {
-  suddenDeath: { n: 'Muerte súbita', d: 'A los 45 segundos se cierran las cortinas.' }, powerUps: { n: 'Latas de técnica', d: 'Caen latas con tiros especiales.' }, shove: { n: 'Empujón', d: 'Sin gorra, tu golpe empuja.' }, deflectReturn: { n: 'Regresar gorras', d: 'Un golpe a tiempo devuelve la gorra.' },
+  suddenDeath: { n: 'Muerte súbita', d: 'A los 20 segundos se cierran las cortinas.' }, powerUps: { n: 'Latas de técnica', d: 'Caen latas con tiros especiales.' }, shove: { n: 'Empujón', d: 'Sin gorra, tu golpe empuja.' }, deflectReturn: { n: 'Regresar gorras', d: 'Un golpe a tiempo devuelve la gorra.' },
 };
 export const RARO = { comun: 'Común', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
 export const CONSEJOS = [

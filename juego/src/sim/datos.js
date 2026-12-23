@@ -77,7 +77,7 @@ export const TUNING = {
   void: { inset: 0.15, coyote: ticks(5), coyotePush: ticks(2), credit: 2, margin: 0.8 },
   cans: { first: 4, every: [6, 10], max: 2, pick: 1.0, life: 18 },
   drop: { first: 8, every: 20, warn: 1.5, radius: 1.1 },
-  lata: { min: 10, max: 20, immune: 0.5 },
+  lata: { min: 10, max: 20, immune: 0.5, muchos: 0.65 }, // con 4+ en pie la mecha es ×0.65: que nadie espere 2 minutos
   reta: { streak: 3, maxRounds: 10 },
   diario: { ko: 100, win: 300 },
   pinta: {
@@ -96,7 +96,7 @@ export const MODES = {
   equipos:  { id: 'equipos',  min: 2, max: 8, points: 5,  rounds: true,  respawn: false, sudden: true,  cans: true, teams: true },
   pinta:    { id: 'pinta',    min: 2, max: 8, points: 90, rounds: false, respawn: true,  sudden: false, cans: true, teams: 'opcional' },
   dorada:   { id: 'dorada',   min: 2, max: 8, points: 30, rounds: false, respawn: true,  sudden: false, cans: true, teams: 'opcional' },
-  lata:     { id: 'lata',     min: 3, max: 8, points: 5,  rounds: true,  respawn: false, sudden: true,  cans: false },
+  lata:     { id: 'lata',     min: 3, max: 8, points: 3,  rounds: true,  respawn: false, sudden: true,  cans: false },
   reta:     { id: 'reta',     min: 2, max: 8, points: 3,  rounds: true,  respawn: false, sudden: true,  cans: true },
   diario:   { id: 'diario',   min: 2, max: 8, points: 5,  rounds: true,  respawn: false, sudden: true,  cans: true },
   aguante:  { id: 'aguante',  min: 1, max: 4, points: 0,  rounds: false, respawn: true,  sudden: false, cans: true, coop: true },
@@ -107,6 +107,7 @@ export const MODES = {
 /** Interruptores de reglas (v0.2 §A–B). */
 export const RULES = {
   suddenDeath: true, shove: true, deflectReturn: true, graffitiWall: true, powerUps: true,
+  soloBanda: false, // «Puras bandas»: la gorra solo noquea después de rebotar (o devuelta); derecho nada más empuja
 };
 
 /** Causas de KO. Las 10 primeras son las de v0.3; el resto son nuevas en 1.0. */
@@ -153,7 +154,7 @@ export const FOES = {
 
 /** Jefes. hp es para 1 jugador; se multiplica por BOSS_SCALE[n−1]. */
 export const BOSSES = {
-  borrabardas: { id: 'borrabardas', hp: 11,  r: 1.25, speed: 2.5 },
+  borrabardas: { id: 'borrabardas', hp: 10,  r: 1.25, speed: 2.5 },
   zumbona:     { id: 'zumbona',     hp: 16,  r: 1.1,  speed: 3.2 },
   calaca:      { id: 'calaca',      hp: 18,  r: 1.15, speed: 3.1 },
   espresso:    { id: 'espresso',    hp: 8,  r: 1.45, speed: 0 },

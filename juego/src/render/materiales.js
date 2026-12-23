@@ -10,11 +10,12 @@ import * as THREE from 'three';
 export const compartido = {
   contorno: { value: 1 },                         // fuerza global de la luz de contorno
   contornoColor: { value: new THREE.Color(0.75, 0.86, 1.0) },
+  mundo: { value: new THREE.Vector4(0, 0, 0, 0) },  // x, z, radio con color, cuánto gris hay afuera (solo el escenario)
 };
 
 /** Agrega al material: tinte por vértice, contorno, destello y desteñido. */
 export function vestir(mat, { tinte = true, rim = 0.55, basico = false } = {}) {
-  const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor };
+  const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor, uDelMundo: { value: 0 }, uMundo: compartido.mundo };
   mat.userData.u = u;
   mat.userData.basico = basico;
   mat.onBeforeCompile = (s) => {
@@ -23,8 +24,15 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false } = {}) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tinte; varying vec4 vTinte;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTinte = vec4(tinte.rgb * tinte.rgb, tinte.a);');
     }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPisoXZ;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 wq = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wq = instanceMatrix * wq;
+        #endif
+        vPisoXZ = (modelMatrix * wq).xz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${tinte ? 'varying vec4 vTinte;' : ''}\nuniform float uFlash, uGris, uRim, uRimG; uniform vec3 uFlashColor, uRimC;`)
+      .replace('#include <common>', `#include <common>\n${tinte ? 'varying vec4 vTinte;' : ''}\nvarying vec2 vPisoXZ; uniform float uFlash, uGris, uRim, uRimG, uDelMundo; uniform vec4 uMundo; uniform vec3 uFlashColor, uRimC;`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${tinte ? 'diffuseColor.rgb *= vTinte.rgb;' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${tinte ? 'roughnessFactor *= vTinte.a;' : ''}`)
       .replace('#include <opaque_fragment>', `
@@ -32,7 +40,9 @@ export function vestir(mat, { tinte = true, rim = 0.55, basico = false } = {}) {
           float up = 0.55 + 0.45 * normal.y;
           outgoingLight += uRimC * (fr * uRim * uRimG * up) * (0.25 + diffuseColor.rgb);`}
           float l = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-          outgoingLight = mix(outgoingLight, vec3(l) * vec3(0.96, 0.97, 1.0), uGris);
+          float gr = uGris;
+          if (uDelMundo * uMundo.w > 0.001) { vec2 q = vPisoXZ - uMundo.xy; float a = atan(q.y, q.x), R = uMundo.z * (1.0 + 0.07 * sin(a * 5.0 + 1.0) + 0.05 * sin(a * 11.0 + 2.7) + 0.03 * sin(a * 23.0)), d = length(q) - R; gr = max(gr, uMundo.w * smoothstep(-0.12, 0.22, d)); outgoingLight += vec3(0.62, 1.0, 0.05) * (exp(-d * d * 14.0) * 0.55 * step(0.01, uMundo.z)); }
+          outgoingLight = mix(outgoingLight, vec3(l) * vec3(0.96, 0.97, 1.0), gr);
           outgoingLight = mix(outgoingLight, uFlashColor * 1.6, uFlash); }
         #include <opaque_fragment>`);
   };

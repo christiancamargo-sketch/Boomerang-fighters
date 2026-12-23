@@ -233,7 +233,7 @@ function piensa(m, F, puede) {
         if (s.actT >= s.actDur) acto(F, 'ataca', D.chargeTime);
       } else {
         s.vx = Math.cos(F.ang) * D.charge; s.vz = Math.sin(F.ang) * D.charge;
-        atropella(m, F, D.r + 0.42, 'embestida');
+        atropella(m, F, D.r + TOCA, 'embestida');
         if (s.actT >= s.actDur) { acto(F, 'recupera', 0.65); descansa(); }
       }
       return;
@@ -280,7 +280,7 @@ function piensa(m, F, puede) {
         if (s.actT >= s.actDur) acto(F, 'ataca', D.lungeTime);
       } else {
         s.vx = Math.cos(F.ang) * D.lunge; s.vz = Math.sin(F.ang) * D.lunge; s.face = F.ang;
-        atropella(m, F, D.r + 0.45, 'zaz');
+        atropella(m, F, D.r + TOCA, 'zaz');
         if (s.actT >= s.actDur) { acto(F, 'recupera', 1.0); descansa(); }
       }
       return;
@@ -357,9 +357,14 @@ function lanzaGris(m, F, ang, vel, out) {
 }
 
 /** Contacto mortal de una embestida (jugadores y el objeto del nivel). */
+/** Radio de contacto al embestir: un pelito más que donde los cuerpos ya se separan solos (PT.radius + r). */
+export const TOCA = TUNING.player.radius + 0.07;
+/** Solo atropella lo que va adelante: tocarle la espalda al que pasa no es KO. */
+export const deFrente = (s, v) => (v.x - s.x) * s.vx + (v.z - s.z) * s.vz > 0;
+
 function atropella(m, F, r, causa) {
   const s = F.s;
-  for (const V of m.J) if (V.s.alive && dist2(V.s.x, V.s.z, s.x, s.z) < r * r) m.dano(V, s.id, causa, s.vx, s.vz);
+  for (const V of m.J) if (V.s.alive && dist2(V.s.x, V.s.z, s.x, s.z) < r * r && deFrente(s, V.s)) m.dano(V, s.id, causa, s.vx, s.vz);
   if (m.etapa) m.etapa.choqueGris(s.x, s.z, F.def.r, s.id);
 }
 

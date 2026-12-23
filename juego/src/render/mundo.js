@@ -51,14 +51,14 @@ export class Mundo {
     compartido.contornoColor.value.set(L.contorno.color); compartido.contorno.value = L.contorno.k;
     const sol = this.luzSol = new THREE.DirectionalLight(L.sol.color, L.sol.int); sol.position.set(...L.sol.pos); sol.castShadow = this.q.sombra > 0; sol.shadow.mapSize.set(this.q.sombra || 512, this.q.sombra || 512); sol.shadow.radius = 3.2; sol.shadow.normalBias = .03; sol.shadow.bias = -.0006; sol.shadow.intensity = L.sol.sombra ?? .85; Object.assign(sol.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, near: 1, far: 50 }); s.add(sol, sol.target, new THREE.HemisphereLight(L.cielo.arriba, L.cielo.abajo, L.cielo.int));
     const u = this.post.u, T = L.tono; u.bloom.value = T.bloom ?? .5; u.sat.value = T.sat ?? 1.1; u.con.value = T.contraste ?? .22; u.vin.value = T.vineta ?? .42; u.expo.value = T.expo ?? 1; u.tinte.value.set(T.tinte || '#ffffff'); u.sombra.value.set(T.sombra || '#000000'); this.r.toneMappingExposure = T.expo ?? 1;
-    this.taller = new Taller({ atlas: this.q.id === 'baja' ? 1024 : 2048, escala: this.q.id === 'baja' ? .5 : 1 }); this.dec = E.construir(this.taller, def, this.q, { mundo: this }) || {}; s.add(this.taller.listo());
+    this.taller = new Taller({ atlas: this.q.id === 'baja' ? 1024 : 2048, escala: this.q.id === 'baja' ? .5 : 1 }); this.dec = E.construir(this.taller, def, this.q, { mundo: this }) || {}; s.add(this.taller.listo()); s.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.userData?.u?.uDelMundo) m.userData.u.uDelMundo.value = 1; });
     this.fx = new Efectos(s, this.q); this.dec.fx = this.fx; this.fx.gotas.piso = (x, z) => !this.enVacio(x, z); this.aros = new Aros(); this.avisos = new Avisos(); this.estelas = new Estelas(); s.add(this.aros.malla, this.avisos.malla, this.estelas.malla);
     const piso = this.taller.raiz.getObjectByName('piso'); this.colores = Array.from({ length: 8 }, (_, i) => color?.[i] || jugadores.find((j) => j.i === i)?.color || COLORES[i].css); this.pintura = piso ? new Pintura(piso, def, opciones.equipos ? EQUIPOS.map((e) => e.css) : this.colores) : null; if (this.pintura) s.add(this.pintura.malla);
     this.jug = new Map(); this.capV = new Map(); this.lataV = new Map(); this.foeV = new Map(); this.propV = new Map(); this.tagV = new Map(); this.jefeV = null; this.ult = -1; this.C = this.colores.map((c) => new THREE.Color(c)); this.blanco = new THREE.Color('#f4f4f6'); this.grisC = new THREE.Color('#8d8f96');
     for (const j of jugadores) { const m = new Muneco({ char: j.char, playera: j.look?.playera, gorra: j.look?.gorra, lod: this.q.lod, res: this.q.tela }); m.root.scale.setScalar(ESC); s.add(m.root); const et = etiqueta(j.nombre || '', this.colores[j.i], j.local); s.add(et); this.jug.set(j.i, { m, j, et, prev: null, vivo: true, x: 0, z: 0, polvo: 0 }); }
     this._muros(); this.c = { x: 0, z: 0, d: 34, X: 0, Z: 0, D: 30 }; this.plano = null; this.lento = 0; this.r.compile(s, this.cam); this.vigia.reinicia(); return this;
   }
-  desmonta() { if (!this.escena) return; for (const v of this.jug.values()) { v.m.dispose(); v.et.material.map.dispose(); v.et.material.dispose(); } for (const v of [...this.foeV.values(), ...this.propV.values()]) v.o.dispose?.(); this.jefeV?.o.dispose?.(); this.dec.dispose?.(); this.taller.dispose(); this.escena.traverse((o) => { if (o.isMesh && !o.geometry?.userData.compartida && o.parent?.userData.id == null && !o.isSkinnedMesh) { /* geometrías compartidas se quedan en caché */ } }); this.luzSol.shadow.map?.dispose(); this.fx.limpia(); this.escena = null; olvidaTexturas((k) => k.endsWith(':2048')); }
+  desmonta() { compartido.mundo.value.set(0, 0, 0, 0); this.gris.v = 0; if (!this.escena) return; for (const v of this.jug.values()) { v.m.dispose(); v.et.material.map.dispose(); v.et.material.dispose(); } for (const v of [...this.foeV.values(), ...this.propV.values()]) v.o.dispose?.(); this.jefeV?.o.dispose?.(); this.dec.dispose?.(); this.taller.dispose(); this.escena.traverse((o) => { if (o.isMesh && !o.geometry?.userData.compartida && o.parent?.userData.id == null && !o.isSkinnedMesh) { /* geometrías compartidas se quedan en caché */ } }); this.luzSol.shadow.map?.dispose(); this.fx.limpia(); this.escena = null; olvidaTexturas((k) => k.endsWith(':2048')); }
   enVacio(x, z) { for (const v of this.def.voids) if (Math.abs(x - v.x) < v.w / 2 && Math.abs(z - v.z) < v.d / 2) return true; return false; }
   colorDe(i) { if (i === 99) return this.grisC; const j = this.jug.get(i); if (this.op.equipos && j) return this.eqC?.[j.j.team ?? 0] || (this.eqC = EQUIPOS.map((e) => new THREE.Color(e.css)))[j.j.team ?? 0]; return i >= 0 && i < 8 ? this.C[i] : this.grisC; }
 
@@ -88,7 +88,9 @@ export class Mundo {
   /** Toma especial: { x, z, d, incl, giro, y, dur, v } */
   toma(o) { this.plano = o ? { incl: .55, giro: 0, y: .8, v: 4, ...o, hasta: o.dur ? this.t + o.dur : 0 } : null; }
   /** 1 = sin color, 0 = a todo color. con {centro:[x,z]} el color regresa como mancha que crece. */
-  destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; if (v > 0) { g.v = v; g.r = 0; g.anim = 0; } else if (g.v > 0) { g.anim = dur; g.t = 0; g.c = centro || [0, 0]; } }
+destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g.c || [0, 0]; if (v > 0) { g.v = v; g.r = g.R = 0; g.anim = 0; } else if (g.v > 0) { g.anim = dur; g.t = 0; g.r0 = g.r; } }
+  /** Historia: el color regresa por partes. k = 0…1 de lo que ya se logró. */
+  avance(k) { const g = this.gris; if (g.v > 0 && !g.anim) g.R = Math.min(1, k) * Math.hypot(this.def.w, this.def.d) * .42; }
 
   // ── Cuadro ──
   dibuja(S, evs, dt, alfa = 1) {
@@ -97,7 +99,7 @@ export class Mundo {
     this.dec.update?.(dt, this.t, S, evs); this.pintura?.update(S.paint); this.estelas.update(dt); this.fx.update(dt, this.cam); this._camara(S, dt); this._post(dt);
     this.r.info.reset(); this.post.dibuja(this.escena, this.cam); this.vigia.cuadro(dt * 1000);
   }
-  _post(dt) { const u = this.post.u, g = this.gris; this.crom = damp(this.crom, 0, 6, dt); u.crom.value = this.crom; if (g.anim) { g.t += dt; const k = Math.min(1, g.t / g.anim), p = this.aPantalla(g.c[0], 0, g.c[1]); u.grisC.value.set(p.x / this.w, 1 - p.y / this.h); g.r = k * k * 1.9; if (k >= 1) { g.v = 0; g.anim = 0; } } u.gris.value = g.v; u.grisR.value = g.r; const css = !this.q.post && g.v > .01 ? `grayscale(${(g.v * (1 - Math.min(1, g.r))).toFixed(2)})` : ''; if (css !== this.css) { this.css = css; this.canvas.style.filter = css; } }
+  _post(dt) { const u = this.post.u, g = this.gris; this.crom = damp(this.crom, 0, 6, dt); u.crom.value = this.crom; const M = compartido.mundo.value; if (g.v > 0) { if (g.anim) { g.t += dt; const k = Math.min(1, g.t / g.anim); g.r = (g.r0 || 0) + k * k * 46; if (k >= 1) { g.v = 0; g.anim = 0; g.r = 0; } } else g.r = damp(g.r, g.R || 0, 2.2, dt); } M.set(g.c?.[0] || 0, g.c?.[1] || 0, g.r, g.v); u.gris.value = g.v * .16 * (g.anim ? 1 - g.t / g.anim : 1); u.grisR.value = 0; }
   _ronda(S) { this.fx.limpia(); this.estelas.limpia(); for (const v of this.jug.values()) { const p = S.players[v.j.i]; if (!p) continue; v.m.revive(); v.vivo = true; v.prev = null; v.x = p.x; v.z = p.z; v.m.yaw = rumbo(p.face); v.m.hacer(null); } for (const v of this.capV.values()) v.g.removeFromParent(); this.capV.clear(); this.dec.ronda?.(S); }
 
   _jugadores(S, dt, alfa, nuevo) {
@@ -153,7 +155,7 @@ export class Mundo {
   }
 
   _marcas(S, dt) {
-    const A = this.aros, V = this.avisos; A.empieza(); V.empieza(dt); for (const v of this.jug.values()) { const p = S.players[v.j.i]; if (!p || !p.alive || p.benched || !v.m.root.visible && p.invuln <= 0) continue; const c = this.colorDe(v.j.i); A.pon(v.x, v.z, 1, p.charging ? p.aim : p.face, clamp((p.dashCd || 0) / 1.6, 0, 1), v.j.local, c, this.t); if (p.charging && p.hasCap && (v.j.local || S.players.length <= 4)) V.mira(v.x, v.z, p.aim, 4 + p.charge * 6, c, v.j.local ? .9 : .35); }
+    const A = this.aros, V = this.avisos; A.empieza(); V.empieza(dt); for (const v of this.sinAros ? [] : this.jug.values()) { const p = S.players[v.j.i]; if (!p || !p.alive || p.benched || !v.m.root.visible && p.invuln <= 0) continue; const c = this.colorDe(v.j.i); A.pon(v.x, v.z, 1, p.charging ? p.aim : p.face, clamp((p.dashCd || 0) / 1.6, 0, 1), v.j.local, c, this.t); if (p.charging && p.hasCap && (v.j.local || S.players.length <= 4)) V.mira(v.x, v.z, p.aim, 4 + p.charge * 6, c, v.j.local ? .9 : .35); }
     for (const c of S.caps) if (c.st === 'ground') A.pon(c.x, c.z, .62 + Math.sin(this.t * 6) * .05, -Math.PI / 2, 0, false, this.colorDe(c.owner), this.t); if (S.drop) V.circulo(S.drop.x, S.drop.z, 1.1, 1 - clamp(S.drop.t / 1.5, 0, 1), _neon);
     for (const s of S.tele || []) { const k = clamp(1 - s.t / (s.dur || 1), 0, 1); if (s.kind === 'circle') V.circulo(s.x, s.z, s.r, k); else if (s.kind === 'line') V.linea(s.x, s.z, s.ang, s.len, s.w, k); else V.cono(s.x, s.z, s.ang, s.len || s.r, s.w, k); } this.dec.avisos?.(V, S, this.t); A.termina(); V.termina();
   }

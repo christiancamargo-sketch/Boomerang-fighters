@@ -236,3 +236,14 @@ test('setKind: un bot toma el lugar y lo devuelve', () => {
   assert.equal(m.state.players[0].kind, 'bot');
   m.setKind(0, 'human'); assert.equal(m.state.players[0].kind, 'human'); corre(m, 10);
 });
+
+test('Puras bandas (soloBanda): derecho empuja; después de rebotar noquea', () => {
+  const m = lista({ rules: { powerUps: false, soloBanda: true } }, [[-4, 0], [1, 0]]);
+  corre(m, 1, [der({ fire: true })]);
+  const x = m.state.players[1].x, ev = corre(m, 40, [der()]);
+  assert.equal(de(ev, 'ko').length, 0); assert.equal(de(ev, 'shove').filter((e) => e.what === 1 && e.v === 1).length, 1);
+  assert.ok(m.state.players[1].x - x > 1.1);
+  const k = lista({ rules: { powerUps: false, soloBanda: true } }, [[-4, 0], [1, 0]]);
+  corre(k, 1, [der({ fire: true })]); corre(k, 1, [der()]); k.state.caps[0].bounced = true;
+  assert.equal(de(corre(k, 40, [der()]), 'ko')[0].cause, 'deBanda');
+});

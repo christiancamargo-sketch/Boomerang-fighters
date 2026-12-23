@@ -11,7 +11,7 @@ const NADA = { mx: 0, mz: 0, ax: 0, az: 0, fire: false, dash: false, hit: false,
 export class Sesion {
   /** o: { cfg, jugadores:[{i,kind,dev,char,look,color,nombre,team,local}], tipo, sala, vel, alFin(res, sesion), alEvento(e,S) } */
   constructor(app, o) {
-    this.app = app; this.o = o; this.tipo = o.tipo || 'local'; this.jug = o.jugadores; this.sala = o.sala; this.acu = 0; this.t = 0; this.escalaT = 1; this.lentoT = 0; this.pausada = false; this.fin = false; this.vel = o.vel || 1; this.ev = []; this.cuenta = this.jug.map(() => ({ kos: 0, caidas: 0, desvios: 0, regresos: 0, bandas: 0 }));
+    this.app = app; this.o = o; this.tipo = o.tipo || 'local'; this.jug = o.jugadores; this.sala = o.sala; this.acu = 0; this.t = 0; this.escalaT = 1; this.lentoT = 0; this.pausada = false; this.quieta = false; this.fin = false; this.vel = o.vel || 1; this.ev = []; this.cuenta = this.jug.map(() => ({ kos: 0, caidas: 0, desvios: 0, regresos: 0, bandas: 0 }));
     if (this.tipo !== 'cliente') { this.m = createMatch(o.cfg); if (this.tipo === 'anfitrion') this.sala.attach(this.m); this.S = this.m.state; }
     this.humanos = this.jug.filter((j) => j.kind !== 'bot' && j.local); this.solo = this.humanos.length <= 1; this.espera = 0;
   }
@@ -23,12 +23,12 @@ export class Sesion {
     const { mundo } = this.app; let evs = this.ev; this.ev = []; this.t += dt;
     if (this.lentoT > 0) { this.lentoT -= dt; if (this.lentoT <= 0) this.escalaT = 1; }
     if (this.tipo === 'cliente') { if (!this.pausada) for (const j of this.humanos) this.sala.sendInput(this._entrada(j), j.sub || 0); const S = this.sala.stateAt(); if (S) { this.S = S; evs = evs.concat(this.sala.takeEvents()); } if (!this.S) return; }
-    else if (!this.pausada && !this.fin) {
+    else if (!this.pausada && !this.quieta && !this.fin) {
       this.acu += Math.min(.1, dt) * this.escalaT * this.vel; let n = 0;
       while (this.acu >= DT && n < 7) { this.acu -= DT; n++; const l = {}; for (const j of this.humanos) l[j.i] = this._entrada(j); this.m.step(this.tipo === 'anfitrion' ? this.sala.inputs(l) : this.jug.map((j) => l[j.i])); const e = this.m.takeEvents(); if (this.tipo === 'anfitrion') this.sala.sendState(this.S, e); if (e.length) evs.push(...e); if (this.S.phase === 'matchEnd') break; }
       if (n >= 7) this.acu = 0;
     }
-    const S = this.S; for (const e of evs) this._evento(e, S);
+    const S = this.S; for (const e of evs) this._evento(e, S); if (mundo.gris.v > 0) mundo.avance(S.boss ? 1 - S.boss.hp / S.boss.maxHp : S.objective?.need ? S.objective.have / S.objective.need : 0);
     const d = this.pausada ? 0 : dt * (this.escalaT < 1 ? Math.max(.35, this.escalaT) : 1); mundo.dibuja(S, evs, d, Math.min(1, this.acu / DT)); this.app.audio.onEvents(evs, S); this.app.hud.cuadro(S, evs, dt);
     if (S.phase === 'matchEnd' && !this.fin && this.tipo !== 'cliente') { this.fin = true; this.espera = this.o.esperaFin ?? .5; } if (this.fin && this.espera >= 0) { this.espera -= dt; if (this.espera < 0) this._termina(); }
   }

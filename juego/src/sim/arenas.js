@@ -263,6 +263,8 @@ export class Escenario {
     let any = this._muros(o, r);
     for (let pasada = 0; pasada < 3; pasada++) {
       let hit = false;
+      // los muros de Grafiti primero: si no cabe entre uno y un obstáculo, manda el obstáculo
+      for (let k = 0; k < this.tags.length; k++) if (this._sacarTag(o, r, this.tags[k])) hit = true;
       for (let k = 0; k < this.obs.length; k++) {
         const b = this.obs[k];
         if (b.fuera) continue;
@@ -272,7 +274,6 @@ export class Escenario {
         if (this._sacar(o, r, b)) hit = true;
       }
       if (solid) for (let k = 0; k < this.voids.length; k++) if (sacarRect(o, r, this.voids[k])) hit = true;
-      for (let k = 0; k < this.tags.length; k++) if (this._sacarTag(o, r, this.tags[k])) hit = true;
       if (!hit) break;
       any = true;
       if (!this._muros(o, r) && pasada > 0) break;

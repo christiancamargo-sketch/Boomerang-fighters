@@ -1,0 +1,20 @@
+// Arma GORRAZO: node build.mjs [--dev] [--ligero]
+//   dist/index.html    el juego completo en un archivo (sin internet)
+//   dist/control.html  el control para el celular
+import { build } from 'esbuild';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { recursos, loaders, fuentesCss, dataUri } from './plugin-recursos.mjs';
+import { armaControl } from './servidor/construir-control.mjs';
+const dev = process.argv.includes('--dev'), D = process.env.SALIDA || 'dist'; mkdirSync(D, { recursive: true });
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, minify: !dev, sourcemap: false, format: 'iife', target: ['safari15', 'chrome94'], charset: 'utf8', legalComments: 'none', loader: loaders, plugins: [recursos], logLevel: 'error', metafile: true });
+const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'), css = (await build({ stdin: { contents: readFileSync('src/ui/estilo.css', 'utf8'), loader: 'css' }, write: false, minify: !dev, target: ['safari15', 'chrome94'], logLevel: 'error' })).outputFiles[0].text;
+/** Audio incrustado: { archivo: base64 }. Se entrega con una función que imita fetch. */
+const A = 'recursos/audio', audio = {}; if (existsSync(join(A, 'manifiesto.json'))) { audio['manifiesto.json'] = readFileSync(join(A, 'manifiesto.json')).toString('base64'); const m = JSON.parse(readFileSync(join(A, 'manifiesto.json'), 'utf8')); const mete = (o) => { if (typeof o === 'string') { if (/\.(webm|ogg|m4a|mp3|wav|opus)$/.test(o) && existsSync(join(A, o)) && !audio[o]) audio[o] = readFileSync(join(A, o)).toString('base64'); } else if (o && typeof o === 'object') Object.values(o).forEach(mete); }; mete(m); }
+const cargador = `globalThis.GORRAZO_AUDIO=(()=>{const D=${JSON.stringify(audio)};return async(f)=>{const s=D[f];if(!s)throw new Error('audio '+f);const b=atob(s);if(f.endsWith('.json'))return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,(c)=>c.charCodeAt(0))));const u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);delete D[f];return u.buffer}})();`;
+const logo = readFileSync('recursos/ui/gorrazo.svg', 'utf8'), icono = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ccff00"/><path d="M9 41c0-15 10-25 22-25 11 0 19 8 20 20 6 .5 9 2.500 9 5 .500 2.500-2 3-4.500 2.500-4.700-1-9-1.500-14.500-1.500H12c-2 0-3 .500-3-1z" fill="#0b0b0d"/></svg>').toString('base64')}`;
+const html = `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>GORRAZO by INKCAP</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="description" content="Party brawler de INKCAP: avienta tu gorra, un golpe y pa' fuera."><meta name="theme-color" content="#0b0b0d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="${icono}"><style>${fuentesCss()}\n${css}</style></head><body><div id="juego"></div><div id="carga"><div class="logo">${logo}</div><div class="barra"><i></i></div><p>Agitando las latas…</p></div>${Object.keys(audio).length ? `<script>${cargador}</script>` : ''}<script>${js}</script></body></html>`;
+writeFileSync(join(D, 'index.html'), html); if (!process.argv.includes('--ligero')) writeFileSync(join(D, 'control.html'), await armaControl());
+const mb = (n) => `${(n / 1048576).toFixed(1)} MB`; console.log(`index.html ${mb(html.length)} (código y modelos ${mb(js.length)}, sonido ${mb(JSON.stringify(audio).length)})`);
+if (process.argv.includes('--pesos')) { const i = Object.entries(r.metafile.outputs)[0][1].inputs; console.log(Object.entries(i).sort((a, b) => b[1].bytesInOutput - a[1].bytesInOutput).slice(0, 25).map(([k, v]) => `${(v.bytesInOutput / 1024).toFixed(0).padStart(6)} KB ${k}`).join('\n')); }
+void readdirSync; void dataUri;

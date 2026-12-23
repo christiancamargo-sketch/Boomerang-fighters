@@ -6,9 +6,10 @@
 // ─────────────────────────────────────────────────────────────
 import { DT, PI, TAU, clamp, lerp, hyp, dist, dist2, angDelta, angHacia, angNorm, baja } from './mate.js';
 import { TUNING, BOSSES, BOSS_SCALE, JEFE_ID } from './datos.js';
-import { crearEnemigo } from './enemigos.js';
+import { crearEnemigo, TOCA, deFrente as adelante } from './enemigos.js';
 
 const PT = TUNING.player;
+const sonda = { x: 0, z: 0 }, SIN = [];
 
 export class Jefe {
   constructor(m, type, o = {}) {
@@ -56,13 +57,26 @@ export class Jefe {
     const act = s.act;
     if (this.A && this.A.tick) this.A.tick(this);
     if (s.hp <= 0) return;
+    const ax = s.x, az = s.z;
     s.x += s.vx * DT; s.z += s.vz * DT;
-    if (s.y < 0.5) this.choco = m.esc.resolve(s, s.r); else this.choco = false;
+    if (s.y < 0.5) {
+      const tags = m.esc.tags;
+      for (const w of tags) if (m.esc._vsTag(s.x, s.z, s.r * 0.9, w)) w.s.t = Math.min(w.s.t, DT); // un jefe tumba los muros de Grafiti
+      m.esc.tags = SIN;
+      this.choco = m.esc.resolve(s, s.r);
+      // un hueco donde no cabe (entre un mueble y la pared): no se mete ni poquito a poquito
+      if (this.choco) { const q = this.encajado(s.x, s.z); if (q > 0.0004 && q >= this.encajado(ax, az) - 1e-4 && dist2(ax, az, s.x, s.z) < 1) { s.x = ax; s.z = az; } }
+      m.esc.tags = tags;
+      this.traba = this.choco && dist2(ax, az, s.x, s.z) < (s.vx * s.vx + s.vz * s.vz) * DT * DT * 0.1 ? (this.traba || 0) + 1 : 0;
+    } else this.choco = false;
     if (this.A && this.A.choque && this.choco && s.act === act) this.A.choque(this);
     if (s.act === act && s.actT >= s.actDur) {
       if (this.A && this.A.fin) this.A.fin(this); else this.decide();
     }
   }
+
+  /** Qué tan metido quedaría en un muro (m²): 0 = cabe bien. */
+  encajado(x, z) { sonda.x = x; sonda.z = z; this.m.esc.resolve(sonda, this.s.r); return dist2(sonda.x, sonda.z, x, z); }
 
   decide() {
     this.t = this.presa();
@@ -120,7 +134,7 @@ export class Jefe {
 
   atropella(r) {
     const s = this.s, m = this.m;
-    for (const V of m.J) if (V.s.alive && dist2(V.s.x, V.s.z, s.x, s.z) < r * r) m.dano(V, JEFE_ID, 'jefe', s.vx, s.vz);
+    for (const V of m.J) if (V.s.alive && dist2(V.s.x, V.s.z, s.x, s.z) < r * r && adelante(s, V.s)) m.dano(V, JEFE_ID, 'jefe', s.vx, s.vz);
   }
 
   /** Avisos circulares sobre los jugadores (el resto cae al azar) con caída escalonada. */
@@ -280,6 +294,7 @@ function salto(r, dur, alto, luego) {
       b.x0 = s.x; b.z0 = s.z;
       const c = { x: clamp((t ? t.x + t.vx * 0.15 : s.x), -m.esc.hw + s.r, m.esc.hw - s.r), z: clamp((t ? t.z + t.vz * 0.15 : s.z), -m.esc.hd + s.r, m.esc.hd - s.r) };
       m.esc.resolve(c, s.r);
+      for (let k = 0; k < 6 && b.encajado(c.x, c.z) > 1e-4; k++) { c.x += (s.x - c.x) * 0.25; c.z += (s.z - c.z) * 0.25; m.esc.resolve(c, s.r); } // donde sí quepa
       b.x1 = c.x; b.z1 = c.z;
       s.face = Math.atan2(b.z1 - s.z, b.x1 - s.x);
       b.aviso({ kind: 'circle', x: b.x1, z: b.z1, r, dur: d });
@@ -322,14 +337,14 @@ function embestida(apunta, corre, o) {
         s.face = b.ang;
         s.vx = Math.cos(b.ang) * v; s.vz = Math.sin(b.ang) * v;
         b.vars.rec += v * DT;
-        b.atropella(s.r + 0.4);
+        b.atropella(s.r + TOCA);
         if (o.rastro) o.rastro(b);
       },
       choque: (b) => {
         const s = b.s;
         // rozar no es chocar: solo cuenta si de verdad lo frenó
         const c = Math.cos(b.ang), n = Math.sin(b.ang);
-        if (!b.m.esc.capHit(s.x + c * 0.35, s.z + n * 0.35, s.r * 0.75, -1, s.x, s.z)) return;
+        if (b.traba < 6 && !b.m.esc.capHit(s.x + c * 0.35, s.z + n * 0.35, s.r * 0.75, -1, s.x, s.z)) return;
         s.vx = s.vz = 0;
         o.choca(b);
       },
@@ -399,7 +414,7 @@ const REGLAS = {
       }),
       atorado: { tick: (b) => b.quieto() },
       barrido: {
-        ini: (b) => { b.s.actDur = b.wind(0.9); b.aviso({ kind: 'circle', x: b.s.x, z: b.s.z, r: 3.3, dur: b.s.actDur }); },
+        ini: (b) => { b.s.actDur = b.wind(1.0); b.aviso({ kind: 'circle', x: b.s.x, z: b.s.z, r: 3.1, dur: b.s.actDur }); },
         tick: (b) => b.quieto(20),
         fin: (b) => b.acto('mareado', b.resto(1.5)),
       },
@@ -668,7 +683,7 @@ const REGLAS = {
     decide(b) {
       const s = b.s;
       if (s.act !== 'espera') { b.acto('espera', b.resto(b.m.rng.range(0.8, 1.3))); return; }
-      const max = 1 + (s.phase > 1 ? 1 : 0) + (b.m.n > 2 ? 1 : 0);
+      const max = 1 + (s.phase > (b.m.n > 1 ? 1 : 2) ? 1 : 0) + (b.m.n > 2 ? 1 : 0); // sin compañeros, de a uno
       let a = ['imprime', 'hojas', 'escaneo'][b.k++ % 3];
       if (a === 'imprime' && vivosDe(b, 'clon') >= max) a = 'hojas';
       b.vars.max = max;
@@ -727,11 +742,11 @@ const REGLAS = {
       const a = L[b.k++ % L.length];
       if (a === 'avisaRueda') { b.cadena = f - 1; b.enCadena = false; }
       if (a === 'salto') b.cadena = f === 3 ? 2 : 1;
-      if (f === 3 && b.k % 4 === 0 && vivosDe(b, 'clon') < 1) llama(b, 'clon', 1, { of: b.m.rng.int(b.m.n), nivel: 1 });
+      if (f === 3 && b.m.n > 1 && b.k % 4 === 0 && vivosDe(b, 'clon') < 1) llama(b, 'clon', 1, { of: b.m.rng.int(b.m.n), nivel: 1 });
       b.acto(a, 1);
     },
     abierto: (b, x, z) => deFrente(b, x, z) > 1.5,
-    fase(b, f) { this.suelta(b); llama(b, 'clon', f - 1, (k) => ({ of: k % b.m.n, nivel: 1 })); },
+    fase(b, f) { this.suelta(b); llama(b, 'clon', b.m.n > 1 ? f - 1 : 1, (k) => ({ of: k % b.m.n, nivel: b.m.n > 1 ? 1 : 0.5 })); },
     suelta(b) {
       for (const i of b.robadas) {
         const J = b.m.J[i], C = J.cap;

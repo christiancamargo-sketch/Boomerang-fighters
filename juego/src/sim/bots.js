@@ -10,7 +10,7 @@
 //   5. seguro   → jamás camina hacia un vacío aunque el plan lo pida
 // Tiene su propio azar (rng), así que agregar o quitar bots no cambia el resto de la partida.
 // ─────────────────────────────────────────────────────────────
-import { DT, PI, TAU, clamp, lerp, hyp, dist, dist2, angDelta, angHacia } from './mate.js';
+import { DT, TAU, clamp, lerp, hyp, dist, dist2, angDelta, angHacia } from './mate.js';
 import { Rng, mezcla } from './rng.js';
 import { TUNING, JEFE_ID, dificultad } from './datos.js';
 import { ruta, caminable } from './navega.js';
@@ -52,6 +52,9 @@ export class Cerebro {
     this.duelo = false; this.tv = null; this.finta = 0; this.apuntado = false;
   }
 
+  /** Probabilidad de no fijarse en el hueco (menos en Lata Caliente: sus rondas duran el triple). */
+  get torpe() { return this.D.torpe * (this.m.state.hot ? 0.3 : 1); }
+
   // ── Entrada del tick ─────────────────────────────────────
   piensa() {
     const o = this.sal, S = this.m.state, s = this.s;
@@ -60,7 +63,7 @@ export class Cerebro {
     this.t += DT;
     if (this.lapso > 0) this.lapso -= DT;
     else if (this.D.lapse > 0 && this.rng.chance(this.D.lapse * DT)) {
-      this.lapso = this.rng.range(0.35, 0.9); this.torpeza = !this.m.stage && this.rng.chance(this.D.torpe);
+      this.lapso = this.rng.range(0.35, 0.9); this.torpeza = !this.m.stage && this.rng.chance(this.torpe);
       const l = hyp(this.wx, this.wz);
       // clavado viendo al otro: se va derecho a donde quería y no se fija en el hueco
       if (this.torpeza && l > 0.3) { this.ux = this.wx / l; this.uz = this.wz / l; this.espera = Math.max(this.espera, Math.round(this.lapso * 60)); this.zafa = this.lapso; }
@@ -352,6 +355,7 @@ export class Cerebro {
     }
     if (tip.x !== null && tip.tipo === 'cuida') { if (dist(tip.x, tip.z, s.x, s.z) > tip.lejos) this.meta = [tip.x, tip.z]; this.quiere = false; return; }
     if (tip.ataca) { // blancos y muñecos
+      if (tip.solo === 'vacio' && m.J.some((J) => J.brain && J.i < this.i && J.s.alive)) { this.meta = this._dentro(0, 1.5 * this.i - 3); this.quiere = false; return; } // uno empuja, los demás no estorban
       if (tip.solo === 'vacio') { this.meta = [tip.x, tip.z]; this.obj = { x: tip.px, z: tip.pz, vx: 0, vz: 0, prop: true, r: 0.5 }; this.pega = this.obj; this.quiere = false; return; }
       this.obj = { x: tip.px, z: tip.pz, vx: 0, vz: 0, prop: true, solo: tip.solo, r: 0.5 };
       if (tip.solo === 'zaz') { this.meta = [tip.px, tip.pz]; this.pega = this.obj; this.quiere = false; return; }
@@ -613,7 +617,7 @@ export class Cerebro {
     this._tira(o);
     if (this.finta > 0) { // quiebre: dash de lado cuando ya casi te tiran
       this.finta = 0;
-      const l = hyp(this.ux, this.uz), torpe = !m.stage && this.rng.chance(this.D.torpe);
+      const l = hyp(this.ux, this.uz), torpe = !m.stage && this.rng.chance(this.torpe);
       if (l > 0.5 && (this._dashSeguro(this.ux / l, this.uz / l) || torpe)) o.dash = true;
     }
     if ((this.correr || this.cazaVacio) && !this.carga && s.dashCd <= 0 && !o.dash) this._dashHacia(o);
@@ -663,7 +667,7 @@ export class Cerebro {
     // hacerse a un lado: perpendicular al vuelo, hacia donde ya se le va a ir
     const l = hyp(c.vx, c.vz) || 1; let nx = -c.vz / l, nz = c.vx / l;
     if (nx * A.lx + nz * A.lz < 0) { nx = -nx; nz = -nz; }
-    const e = this.m.esc, torpe = !this.m.stage && A.tt < 0.3 && this.rng.chance(D.torpe); // con el susto no se fijó en el hueco
+    const e = this.m.esc, torpe = !this.m.stage && A.tt < 0.3 && this.rng.chance(this.torpe); // con el susto no se fijó en el hueco
     if (!caminable(e, s.x, s.z, s.x + nx * 1.4, s.z + nz * 1.4, torpe)) {
       if (caminable(e, s.x, s.z, s.x - nx * 1.4, s.z - nz * 1.4)) { nx = -nx; nz = -nz; } else return false;
     }
@@ -724,7 +728,10 @@ export class Cerebro {
       if (this.paso === 'desviar' || this.paso === 'vacio' || this.paso === 'dash') return;
       if (this.libreTiro && this.tiroAng !== null) { this.carga = this.rng.range(0.7, 1); this._nuevoError(0.5); this.cargaT = 0; this.modoTiro = 'piso'; } else if (p && p.alive !== false && !(p.invuln > 0.5)) {
         const d = dist(p.x, p.z, s.x, s.z), ve = e.los(s.x, s.z, p.x, p.z, p.prop ? 0.4 : 0.3);
-        if (ve && !(this.libreTiro && p.solo === 'banda') && d < Cerebro.alcance(1) + 0.6) {
+        if (m.rules.soloBanda && !m.stage) { // Puras bandas: buscar el rebote; si no sale en un rato, empujarlo derecho
+          if (d < 9.5) this._buscaBanda(p, true);
+          if (this.carga) { this._nuevoError(0.5); this.sinBanda = 0; } else if (ve && d < 8 && (this.sinBanda = (this.sinBanda || 0) + DT) > 1.6) { this.sinBanda = 0; this.carga = clamp((d - 4.4) / 5.2, 0.08, 1); this._nuevoError(1); this.cargaT = 0; this.modoTiro = 'derecho'; }
+        } else if (ve && !(this.libreTiro && p.solo === 'banda') && d < Cerebro.alcance(1) + 0.6) {
           this.carga = clamp((d - 4.4) / 5.2 + this.rng.range(0, 0.18), 0.08, 1);
           this._nuevoError(1); this.cargaT = 0; this.modoTiro = 'derecho';
         } else if (this.libreTiro ? p.solo === 'banda' : D.bank > 0 && !ve && d < 9) this._buscaBanda(p, this.libreTiro);
@@ -817,7 +824,7 @@ export class Cerebro {
     this.sx = (this.sx || 0) + (this.ux * this.D.speed - (this.sx || 0)) * k;
     this.sz = (this.sz || 0) + (this.uz * this.D.speed - (this.sz || 0)) * k;
     let mx = this.sx, mz = this.sz;
-    if (o.dash && this.amen) { mx = this.ux; mz = this.uz; }
+    if (o.dash) { mx = this.sx = this.ux; mz = this.sz = this.uz; } // el dash sale justo hacia donde se revisó
     // bandas y mandala: compensar lo que el piso arrastra
     if (m.peligros.def.belts || m.peligros.def.mandala) {
       const p = m.peligros.piso(s.x, s.z, this.piso);

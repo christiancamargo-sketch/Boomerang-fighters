@@ -32,7 +32,7 @@ export const NIVELES = [
       { foes: [f('caja', 1, 'e', { meta: 'prop' }), f('copia', 2, 'o')] }, { foes: [f('caja', 2, 'lados', { meta: 'prop' }), f('copia', 2)] },
     ],
     extra: { type: 'intacto', value: 5 } },
-  { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 3, extra: { type: 'tiempo', value: 80 } },
+  { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 4, extra: { type: 'tiempo', value: 80 } },
 
   // ── 2 · Tatuaje: estudio Inkspiral ──
   { id: 'c2n1', cap: 2, arena: 'estudio', type: 'carrera', lives: 3, need: 18, time: 70, nuevo: 'mandala',
@@ -76,7 +76,7 @@ export const NIVELES = [
   // ── 5 · Bordado: el rodeo ──
   { id: 'c5n1', cap: 5, arena: 'rodeo', type: 'oleadas', lives: 3, nuevo: 'embestida',
     waves: [{ foes: [f('copia', 3, 'lados')] }, { foes: [f('caja', 3)] }, { foes: [f('escudo', 1, 'n'), f('dron', 1, 's'), f('copia', 2, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('rociador', 2), f('copia', 2)] }],
-    extra: { type: 'vacios', value: 2 } },
+    extra: { type: 'vacios', value: 1 } },
   { id: 'c5n2', cap: 5, arena: 'rodeo', type: 'escolta', lives: 3, hp: 8, vel: 1.25, path: [[-10.8, 0], [-6.4, 0], [-1, 0.2], [0.4, 4.6], [6.4, 4.7], [6.6, 0], [10.6, 0]], spawns: [[-11.4, -2], [-11.4, 2], [-7.6, 0], [-9, -4.6]],
     waves: [{ at: 0.05, foes: [f('copia', 2, 'e')] }, { at: 0.25, foes: [f('caja', 2, 'lados', { meta: 'prop' })] }, { at: 0.5, foes: [f('dron', 1, 'n', { meta: 'prop' }), f('copia', 2, 'e')] }, { at: 0.75, foes: [f('escudo', 1, 'e', { meta: 'prop' }), f('caja', 1, 'o', { meta: 'prop' })] }],
     extra: { type: 'intacto', value: 5 } },
@@ -99,9 +99,9 @@ export const NIVELES = [
       { foes: [f('copia', 3, 'lados'), f('caja', 1, 'n')] }, { foes: [f('dron', 2), f('rociador', 1)] }, { foes: [f('escudo', 2, 'lados'), f('copia', 2)] },
       { foes: [f('clon', 1, 'e', { nivel: 1 }), f('caja', 2)] }, { foes: [f('escudo', 1), f('dron', 1), f('rociador', 1), f('copia', 3)] },
     ],
-    extra: { type: 'vacios', value: 3 } },
+    extra: { type: 'vacios', value: 2 } },
   { id: 'c6n3', cap: 6, arena: 'fabrica', type: 'duelo', lives: 4, need: 6, nivel: 1.1, simul: 2, extra: { type: 'desvios', value: 2 } },
-  { id: 'c6j', cap: 6, arena: 'fabrica', type: 'jefe', boss: 'copiadora', boss2: 'generico', lives: 4, extra: { type: 'tiempo', value: 130 } },
+  { id: 'c6j', cap: 6, arena: 'fabrica', type: 'jefe', boss: 'copiadora', boss2: 'generico', lives: 5, extra: { type: 'tiempo', value: 130 } },
 ];
 
 export const nivel = (id) => NIVELES.find((n) => n.id === id) || null;

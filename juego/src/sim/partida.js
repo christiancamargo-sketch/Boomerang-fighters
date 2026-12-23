@@ -3,7 +3,7 @@
 // `state` son datos planos (JSON). Todo lo privado (temporizadores internos, flancos de
 // botones, crédito de KO…) vive en objetos aparte: J = jugador, C = gorra, F = enemigo.
 // ─────────────────────────────────────────────────────────────
-import { DT, PI, clamp, lerp, hyp, dist, dist2, angDelta, baja } from './mate.js';
+import { DT, clamp, lerp, hyp, dist, dist2, angDelta, baja } from './mate.js';
 import { Rng, mezcla } from './rng.js';
 import { TUNING, MODES, RULES, POWERUPS, JEFE_ID, FOE_ID0, STORY_DIFFICULTY } from './datos.js';
 import { ARENAS, Escenario } from './arenas.js';
@@ -517,7 +517,7 @@ export class Partida {
   _nuevaGorra(owner, ghost, id = 0) {
     return {
       s: { id: id || this.nextCap++, owner, x: 0, z: 0, y: CT.y, vx: 0, vz: 0, st: 'ground', ghost, r: CT.radius, power: null, by: -1, bounced: false },
-      viva: false, t: 0, v0: 0, out: 0, ret: 0, defT: 0, defTo: -1, fade: 0, mark: -1, trail: 0, portal: 0, kills: 0, llamada: false, propia: owner < JEFE_ID && !ghost,
+      viva: false, t: 0, v0: 0, out: 0, ret: 0, defT: 0, defTo: -1, fade: 0, mark: -1, trail: 0, portal: 0, kills: 0, toco: 0, llamada: false, propia: owner < JEFE_ID && !ghost,
     };
   }
 
@@ -525,7 +525,7 @@ export class Partida {
     const s = C.s;
     s.x = x; s.z = z; s.vx = vx; s.vz = vz; s.st = 'out'; s.y = CT.y; s.power = power; s.by = -1; s.bounced = false;
     s.r = CT.radius * (power === 'sticker' ? WT.stickerScale : 1);
-    C.t = 0; C.v0 = hyp(vx, vz); C.out = out; C.ret = 0; C.defT = 0; C.fade = 0; C.trail = 0; C.portal = 0; C.kills = 0; C.llamada = false;
+    C.t = 0; C.v0 = hyp(vx, vz); C.out = out; C.ret = 0; C.defT = 0; C.fade = 0; C.trail = 0; C.portal = 0; C.kills = 0; C.toco = 0; C.llamada = false;
     this._marca(C, -1);
     if (!C.viva) { C.viva = true; this.C.push(C); this.state.caps.push(s); }
   }
@@ -730,6 +730,14 @@ export class Partida {
           continue;
         }
         if (s.power === 'tinta') { this._charco(C); break; }
+        if (this.rules.soloBanda && !this.stage && !desv && !s.bounced) { // Puras bandas: derecho solo empuja
+          if (C.toco & (1 << i)) continue;
+          C.toco |= 1 << i;
+          const l = hyp(s.vx, s.vz) || 1;
+          this.empujar(V, s.vx / l, s.vz / l, 1.4, att);
+          this.emit('shove', { i: att, v: i, x: v.x, z: v.z, what: 1, ang: Math.atan2(s.vz, s.vx) });
+          continue;
+        }
         const fuerza = this.dano(V, att, this._causa(C), s.vx, s.vz);
         if (fuerza === 'escudo') {
           if (s.owner >= JEFE_ID) { C.defT = 0; s.st = 'ground'; C.fade = 99; break; }
@@ -1279,7 +1287,7 @@ export class Partida {
     if (vivos.length < 2) { S.hot = null; return; }
     const cand = vivos.filter((p) => p.i !== evita);
     const h = this.rng.pick(cand.length ? cand : vivos), L = TUNING.lata;
-    const max = this.rng.range(L.min, L.max);
+    const max = this.rng.range(L.min, L.max) * (vivos.length > 3 ? L.muchos : 1);
     S.hot = { holder: h.i, t: max, max };
     h.hot = true;
     this.hotImmune = -1; this.hotImmuneT = 0;
@@ -1464,7 +1472,7 @@ export class Partida {
       id: this.nextId++, kind: o.kind, x: o.x, z: o.z, r: o.r || 0, ang: o.ang || 0, len: o.len || 0, w: o.w || 0,
       t: 0, dur: o.dur, on: false, by: o.by ?? -1,
     };
-    const T = { s, act: o.on || 0, by: o.by ?? -1, causa: o.causa || 'jefe', letal: o.letal !== false, fn: o.fn || null, fin: o.fin || null, sigue: o.sigue || null, tocados: 0 };
+    const T = { s, act: o.on || 0, by: o.by ?? -1, causa: o.causa || 'jefe', letal: o.letal !== false, fn: o.fn || null, fin: o.fin || null, sigue: o.sigue || null };
     this.state.tele.push(s); this.T.push(T);
     this.emit('tele', { id: s.id, kind: s.kind, x: s.x, z: s.z, r: s.r, ang: s.ang, len: s.len, w: s.w, dur: s.dur, by: s.by });
     return T;
