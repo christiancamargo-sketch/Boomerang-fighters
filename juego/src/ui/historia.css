@@ -21,6 +21,10 @@
 [data-paso=lanzar] .tb.lanza,[data-paso=dash] .tb.dash,[data-paso=golpe] .tb.golpe,[data-paso=mover] .tz.izq .base{outline:3px solid var(--papel);outline-offset:3px;border-radius:50%;animation:aqui .8s infinite alternate ease-in-out}@keyframes aqui{to{outline-offset:9px;outline-color:var(--neon)}}.quieto .tb,.quieto .base{animation:none!important}
 /* Niveles con carta fija: la ficha va debajo del objetivo, no encima */
 #hud:has(.obj) ~ #cartas .cl-ficha{top:calc(var(--u)*12.4 + var(--sa));left:calc(var(--u)*2.4 + var(--si))}
+/* en pantalla grande la ficha vive abajo a la izquierda: sin este «top:auto» quedaba amarrada arriba y abajo y se estiraba en un cajón negro */
+@media (min-width:901px) and (min-height:521px) and (orientation:landscape){#hud:has(.obj) ~ #cartas .cl-ficha.suelo{top:auto;left:calc(var(--u)*1.8 + var(--si))}}
+/* celular acostado, jugando a solas: va en el hueco de arriba, junto al objetivo; abajo de él te tapaba la cabeza al arrancar */
+@media (min-width:740px) and (max-height:480px) and (orientation:landscape){#hud:has(.obj):not(:has(.vidas .jg:nth-child(2))) ~ #cartas .cl-ficha{top:calc(var(--u)*1.3 + var(--sa));left:calc(var(--u)*31.5 + var(--si))}}
 .obj .num{white-space:nowrap;flex:none}@media (orientation:portrait){.obj{max-width:56vw}.obj .x{flex-wrap:wrap}.obj .x .num{width:100%}.obj .x span{flex:1}#hud:has(.obj) ~ #cartas .cl-ficha{top:calc(var(--u)*15 + var(--sa))}}
 .obj .barra{background:rgba(246,244,238,.2);max-width:100%}
 #tactil:has(~ #ui .p-dialogo),#tactil:has(~ #ui .p-jefe),#tactil:has(~ #ui .p-vineta){visibility:hidden}
@@ -54,6 +58,8 @@
 @media (max-width:560px) and (orientation:portrait){#hud:has(~ #tactil.ve) .bjefe{left:calc(14px + var(--si));right:calc(98px + var(--sd));width:auto;translate:none;bottom:calc(186px + var(--sb))}#hud:has(~ #tactil.ve) .bjefe b{font-size:calc(var(--u)*2.2)}}
 /* Celular parado: quién tumbó a quién va debajo de la carta y del aviso, no detrás */
 @media (max-width:560px) and (orientation:portrait){#hud:has(~ #cartas .cl-ficha):not(:has(.vidas)):not(.fut) .feed{top:calc(var(--u)*16.7 + var(--sa))}#hud:has(~ #cartas):has(.letrero.arriba):not(.fut) .feed{top:calc(var(--u)*24.8 + var(--sa))}#hud:has(~ #cartas .cl-ficha) .letrero.arriba{top:calc(var(--u)*18 + var(--sa))}.letrero.arriba~.cuentac{top:36%}}
+/* celular parado con objetivo y carta: el aviso de oleada va debajo de la ficha, y la bitácora debajo del aviso */
+@media (max-width:560px) and (orientation:portrait){#hud:has(.obj):has(~ #cartas .cl-ficha) .letrero.arriba{top:calc(var(--u)*20.6 + var(--sa))}#hud:has(.obj):has(~ #cartas .cl-ficha):has(.letrero.arriba):not(.fut) .feed{top:calc(var(--u)*28 + var(--sa))}}
 /* Celular acostado: el nombre del modo cabe en un renglón, debajo del sello y no detrás */
 @media (max-height:480px) and (orientation:landscape){.p-modos .modo .postal h2{font-size:calc(var(--u)*3.35)}}
 /* Celular parado: modo, escenario, marcador y tiempo caben en un renglón sobre el resultado */
