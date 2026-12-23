@@ -28,5 +28,5 @@ if (faltan.length) registerHooks({
 
 const idx = await import('../../src/sim/index.js');
 export const createMatch = idx.createMatch;
-export const { encodeState, decodeState } = await import('../../src/sim/foto.js');
-export const codec = { encodeState, decodeState };
+export const { encodeState, decodeState, fotoCompleta } = await import('../../src/sim/foto.js');
+export const codec = { encodeState, decodeState, fotoCompleta };

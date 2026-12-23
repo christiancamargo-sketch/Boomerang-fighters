@@ -24,6 +24,7 @@ export class Conexion extends Emisor {
     this.abierta = false;
     this.parada = true;
     this.oido = 0;
+    this.miro = 0;          // última vez que corrió el vigía
     this.desdeCorte = 0;
     this.intento = 0;
     this.n = 0;
@@ -32,7 +33,7 @@ export class Conexion extends Emisor {
   }
 
   arranca() {
-    this.parada = false; this.intento = 0; this.desdeCorte = Date.now();
+    this.parada = false; this.intento = 0; this.desdeCorte = this.miro = Date.now();
     this._abre();
     clearInterval(this._vigia);
     this._vigia = setInterval(() => this._mira(), 1000);
@@ -96,8 +97,11 @@ export class Conexion extends Emisor {
   firme() { this.intento = 0; }
 
   _mira() {
+    const ya = Date.now(), tarde = ya - this.miro; this.miro = ya;
     if (!this.abierta) return;
-    const callado = Date.now() - this.oido;
+    // La que se congeló fue esta página (cargó la arena, estaba bloqueada): lo que llegó sigue formado sin leer. Se le da chance.
+    if (tarde > 2500) { this.oido = Math.max(this.oido, ya - 2500); this.json({ s: 'ping', n: ++this.n }); return; }
+    const callado = ya - this.oido;
     if (callado > 5000) { const ws = this.ws; this.ws = null; try { ws?.close(); } catch { /* ya */ } this._corto(1006); }
     else if (callado > 1800) this.json({ s: 'ping', n: ++this.n });
   }

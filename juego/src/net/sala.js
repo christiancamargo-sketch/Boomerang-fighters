@@ -8,6 +8,7 @@ import { Emisor } from './emisor.js';
 import { Conexion, Memoria, urlDelServidor } from './conexion.js';
 import { ColaEntradas } from './entradas.js';
 import { LineaTiempo } from './interpolacion.js';
+import { empacaJugada, desempacaJugada } from './repeticion.js';
 import {
   VERSION, LIMITES, BIN, PARA, PAPEL, EMOTES, GRITOS, ERRORES, empacaEntrada, desempacaEntrada, redondeaEntrada, botonesDe, entradaVacia,
   empacaFoto, desempacaFoto, diferencia, aplicaDiferencia, limpiaNombre, limpiaPerfil, limpiaCodigo, limpiaLook,
@@ -20,6 +21,8 @@ const MAX = LIMITES.jugadores;
 const TICKS_FOTO = 2;        // una foto cada 2 ticks = 30 por segundo
 const CLAVE_CADA = 1000;     // ms entre fotos completas
 const MUDO = 120;            // ticks sin entradas para prestarle un bot
+const PEDAZO = 40 * 1024;    // bytes por pedazo de la jugada
+const MASHEO = 1200;         // ms en los que todavía no cuentan los votos para saltarla: vienen apretando botones desde la partida
 
 /** Error con texto para la persona (`message`) y clave para el código (`codigo`). */
 export class ErrorSala extends Error {
@@ -59,10 +62,13 @@ class RelojTicks {
 // ═════════════════════════════════════════════════════════════
 export class SalaHost extends Emisor {
   /**
-   * @param {object} [o] { url, codec:{encodeState,decodeState}, WebSocket, ahora }
+   * @param {object} [o] { url, codec:{encodeState,decodeState}, WebSocket, ahora, version, huella, revisa }
+   *   revisa(perfil) → perfil: para que la interfaz cambie personajes o ropa que no existen antes de sentarlos.
+   *   huella: resumen de lo que trae este juego; si un invitado trae otra, se le avisa en vez de romperse.
    */
-  constructor({ url, codec, WebSocket, ahora = ahoraMs } = {}) {
+  constructor({ url, codec, WebSocket, ahora = ahoraMs, version = VERSION, huella = '', revisa = null } = {}) {
     super();
+    this.version = version; this.huella = huella; this.revisa = revisa;
     this.url = url || urlDelServidor();
     this.codec = codec || codecDeLaSim || codecJSON;
     this.match = null;                     // partida conectada con attach(): le presta un bot a quien se desconecta
@@ -71,7 +77,9 @@ export class SalaHost extends Emisor {
     this.codigo = null; this.nombre = 'Sala'; this.publica = true; this.token = null;
     this.direcciones = []; this.puerto = 0;
     this.fase = 'cerrada';                 // cerrada | sala | partida | fin
-    this.pausada = false;
+    this.pausada = false; this._quien = '';
+    this.resultado = null; this.extra = null;
+    this.rep = null;                       // la jugada que se está repitiendo: { partes, desde, votos }
     this.slots = new Array(MAX).fill(null);
     this.max = MAX;
     this.config = {};                      // lo que se ve en la sala: modo, arena, puntos…
@@ -87,7 +95,7 @@ export class SalaHost extends Emisor {
     this._hud = new Map(); this._hudMs = -1e9;
     this._listaT = null; this._rev = 0;
     this.datos = { fotos: 0, claves: 0, bytesFotos: 0, bytesCrudos: 0, eventos: 0 };
-    this.con.on('abre', () => this.con.json({ s: 'crear', v: VERSION, nombre: this.nombre, publica: this.publica, token: this.token || undefined, soloRegreso: !!this.token }));
+    this.con.on('abre', () => this.con.json({ s: 'crear', v: this.version, nombre: this.nombre, publica: this.publica, token: this.token || undefined, soloRegreso: !!this.token }));
     this.con.on('mensaje', (m) => this._mensaje(m));
     this.con.on('binario', (b) => this._binario(b));
     this.con.on('corta', () => this.emit('red', { conectado: false }));
@@ -115,6 +123,11 @@ export class SalaHost extends Emisor {
     });
   }
 
+  /** Lo necesario para recuperar esta sala si se recarga la página (ver retoma). */
+  get ficha() { return this.token ? { token: this.token, codigo: this.codigo, nombre: this.nombre } : null; }
+  /** Vuelve a tomar una sala que sigue abierta en el servidor. Quienes ya estaban adentro se quedan. Falla si ya cerró. */
+  retoma({ token, nombre = 'Sala', ...o } = {}) { this.token = String(token || ''); this._deRegreso = true; return this.create({ nombre, ...o }); }
+
   /** Cierra la sala para todos. */
   close() {
     if (this.con.abierta) this.con.json({ s: 'cerrar' });
@@ -122,7 +135,7 @@ export class SalaHost extends Emisor {
     setTimeout(() => this.con.para(4000), 60);
   }
   _apaga() { clearInterval(this._ping); clearTimeout(this._listaT); this._listaT = null; this.fase = 'cerrada'; }
-  _muere(motivo) { this._pend?.mal(new ErrorSala('sinServidor')); this._apaga(); this.con.para(); this.emit('cerrada', { motivo, texto: 'Se perdió la conexión con el servidor de la sala.' }); }
+  _muere(motivo, texto = 'Se perdió la conexión con el programa de GORRAZO y la sala se cerró.') { this._pend?.mal(new ErrorSala('sinServidor')); this._apaga(); this.con.para(); this.emit('cerrada', { motivo, texto }); }
 
   /** Dirección para el QR: abre la pantalla donde cada quien elige cómo jugar. */
   get enlace() { return this.enlaces[0]?.url ?? null; }
@@ -152,6 +165,7 @@ export class SalaHost extends Emisor {
     while (usados.has(n.toLowerCase())) n = `${Array.from(nombre).slice(0, LIMITES.nombre - 2).join('')} ${k++}`;
     return n;
   }
+  _perfil(p, antes) { const q = limpiaPerfil(p, antes); return this.revisa ? { ...q, ...this.revisa(q) } : q; }
   _sienta(tipo, perfil, extra = {}) {
     let i = this._libre();
     if (i < 0 && tipo === 'remoto' && this.fase === 'sala') { // un amigo vale más que un bot
@@ -159,7 +173,7 @@ export class SalaHost extends Emisor {
       if (b) { this.slots[b.i] = null; i = b.i; }
     }
     if (i < 0) return -1;
-    const p = limpiaPerfil(perfil, { name: tipo === 'bot' ? `Bot ${i + 1}` : `Jugador ${i + 1}`, char: i, team: i % 2 });
+    const p = this._perfil(perfil, { name: tipo === 'bot' ? `Bot ${i + 1}` : `Jugador ${i + 1}`, char: i, team: i % 2 });
     this.slots[i] = { i, tipo, peer: 0, sub: 0, ...p, name: this._unico(p.name, i), listo: tipo === 'bot', conectado: true, latencia: 0, papel: tipo, espera: this.fase === 'partida', ...extra };
     this._cambio();
     return i;
@@ -172,7 +186,7 @@ export class SalaHost extends Emisor {
   setSlot(i, cambio = {}) {
     const s = this.slots[i];
     if (!s) return false;
-    const p = limpiaPerfil(cambio, s);
+    const p = this._perfil(cambio, s);
     Object.assign(s, p, { name: this._unico(p.name, i) });
     if ('listo' in cambio) s.listo = !!cambio.listo;
     if (s.tipo === 'bot' && typeof cambio.difficulty === 'string') s.difficulty = cambio.difficulty;
@@ -184,7 +198,7 @@ export class SalaHost extends Emisor {
     const s = this.slots[i];
     if (!s) return;
     if (s.tipo === 'remoto') return this.kick(i);
-    if (this.fase === 'partida' && !s.espera) { s.tipo = 'bot'; s.papel = 'bot'; s.fuera = true; this._presta(s, true); } else this.slots[i] = null;
+    if (this.fase === 'partida' && !s.espera) { s.tipo = 'bot'; s.papel = 'bot'; s.fuera = true; this._presta(s, true); } else this._vacia(i);
     this._cambio();
   }
   /** Saca de la sala al aparato de ese asiento. `vetar` impide que vuelva a entrar. */
@@ -193,6 +207,17 @@ export class SalaHost extends Emisor {
     if (s?.tipo !== 'remoto') return this.removeSlot(i);
     this.con.json({ s: 'echar', id: s.peer, vetar });
     this._salio(s.peer, 'echado');
+  }
+  _vacia(i) { this.slots[i] = null; this._junta(); this._sientaEspera(); }
+  /** Fuera de la partida no quedan huecos: el asiento i siempre es el jugador i de la lista. */
+  _junta() {
+    if (this.fase === 'partida' || this.fase === 'fin') return;
+    const l = this.players; this.slots.fill(null); l.forEach((s, i) => { s.i = i; this.slots[i] = s; });
+  }
+  /** Se desocupó un lugar: pasa quien estaba mirando porque la sala estaba llena. */
+  _sientaEspera() {
+    if (this.fase !== 'sala') return;
+    for (const a of this.aparatos.values()) while (a.conectado && a.quiere?.length && (this._libre() >= 0 || this.players.some((s) => s.tipo === 'bot'))) this._masJugador(a, a.quiere.shift());
   }
   /** Tabla de personajes, gorras y playeras que ven los celulares al elegir. */
   setCatalogo(c) { this.catalogo = c; this._a('todos', { t: 'catalogo', d: c }); }
@@ -219,7 +244,7 @@ export class SalaHost extends Emisor {
       ...cfg, seed, teams,
       slots: juegan.map((s) => ({ name: s.name, kind: s.tipo === 'bot' ? 'bot' : 'human', char: s.char, look: s.look, ...(teams ? { team: s.team } : {}), ...(s.tipo === 'bot' ? { difficulty: s.difficulty } : {}) })),
     };
-    this.fase = 'partida'; this.pausada = false; this.resultado = null;
+    this.fase = 'partida'; this.pausada = false; this._quien = ''; this.resultado = this.extra = this.rep = null;
     this._ev.length = 0; this._clave = null; this._claveMs = -1e9; this._ultTick = -1; this._ultMs = -1e9;
     this._reloj = new RelojTicks(); this.estado = null; this._hud.clear();
     this._entradasLocales.fill(null); this.match = null;
@@ -228,7 +253,7 @@ export class SalaHost extends Emisor {
     this._info(); this._cambio();
     return this.cfg;
   }
-  _msjInicio() { return { t: 'inicio', cfg: this.cfg, duenos: this.slots.map((s) => (s ? [s.peer, s.sub] : null)), pausa: this.pausada }; }
+  _msjInicio() { return { t: 'inicio', cfg: this.cfg, duenos: this.slots.map((s) => (s && !s.espera ? [s.peer, s.sub] : null)), pausa: this.pausada, quien: this._quien }; }
 
   /** Conecta la partida para que un bot maneje a quien pierda el Wi-Fi (usa match.setKind). */
   attach(match) {
@@ -276,6 +301,7 @@ export class SalaHost extends Emisor {
   sendState(state, events = []) {
     this.estado = state;
     if (this.fase !== 'partida') return;
+    if (state.phase !== this._faseAnt) { this._faseAnt = state.phase; if (state.phase === 'matchEnd') this._ultTick = -1; } // el último cuadro llega siempre
     if (events.length) { this._ev.push([state.tick, events]); this.datos.eventos += events.length; }
     const ya = this.ahora();
     const ms = this._reloj.ms(state.tick, ya);
@@ -334,28 +360,54 @@ export class SalaHost extends Emisor {
   /** Pausa o sigue. `quien` es el nombre que verán los demás. */
   pausar(si = true, quien = '') {
     if (this.fase !== 'partida' || this.pausada === !!si) return;
-    this.pausada = !!si;
+    this.pausada = !!si; this._quien = si ? limpiaNombre(quien, '') : '';
     if (si && this.estado) { this._ultTick = -1; this._foto(this.estado, this._reloj.t ?? this.ahora(), this.ahora()); }
-    this._a('todos', { t: 'pausa', si: this.pausada, quien: limpiaNombre(quien, '') });
+    this._a('todos', { t: 'pausa', si: this.pausada, quien: this._quien });
     this.emit('pausa', { si: this.pausada, quien });
   }
+  // ── La jugada ──────────────────────────────────────────────
+
+  /**
+   * Va a pasar la jugada (`p` de Cinta.mejor(), o null si no hubo): cada pantalla recibe la misma y cada control, el aviso.
+   * Aquí se salta al instante; quienes entraron por Wi-Fi votan y con la mitad de las personas basta → aviso 'salta'.
+   */
+  jugada(p) {
+    if (this.fase !== 'partida' || !p) return;
+    const b = empacaJugada(p, this.codec), n = Math.ceil(b.length / PEDAZO);
+    this.rep = { desde: this.ahora(), votos: new Set(), partes: Array.from({ length: n }, (_, k) => b.subarray(k * PEDAZO, (k + 1) * PEDAZO)) };
+    this._mandaJugada(PARA.PANTALLAS); this._a('todos', this._msjJugada());
+  }
+  /** Alguien de esta computadora la saltó: se acaba para todos. */
+  cortaJugada() { if (this.rep) this.rep.corte = true; }
+  _mandaJugada(para) { const l = this.rep.partes; this._repN = ((this._repN || 0) + 1) & 0xff; l.forEach((d, k) => { const b = new Uint8Array(5 + d.length); b.set([para, BIN.JUGADA, this._repN, k, l.length]); b.set(d, 5); this.con.manda(b); }); }
+  _msjJugada() { const n = this._votan(); return { t: 'jugada', van: this.rep.votos.size, de: Math.ceil(n / 2) }; }
+  /** Personas que cuentan para saltarla: las de aquí más cada aparato conectado que juega. */
+  _votan() { return this.players.filter((s) => !s.fuera && !s.espera && (s.tipo === 'local' || (s.tipo === 'remoto' && s.conectado && s.sub === 0))).length; }
+  _vota(a) {
+    const R = this.rep;
+    if (!R || this.ahora() - R.desde < MASHEO || !this.players.some((s) => s.peer === a.id && !s.espera && !s.fuera)) return;
+    R.votos.add(a.id); const m = this._msjJugada(); this._a('todos', m);
+    if (m.van >= m.de && !R.ya) { R.ya = true; this.emit('salta', { votos: m.van }); }
+  }
+
   /** Terminó la partida: todos ven los resultados. `extra` es libre (tabla de la copa, premios…). */
   finish(result, extra = null) {
     if (this.fase !== 'partida') return;
     if (this.estado) { this._ultTick = -1; this._foto(this.estado, this._reloj.t ?? this.ahora(), this.ahora()); }
     this._mandaEventos();
-    this.resultado = result; this.fase = 'fin'; this.pausada = false;
+    this.resultado = result; this.extra = extra; this.fase = 'fin'; this.pausada = false;
+    const salto = !!this.rep && (!!this.rep.ya || !!this.rep.corte); this.rep = null;
     this._limpiaFuera();
-    this._a('todos', { t: 'fin', resultado: result, extra });
+    this._a('todos', { t: 'fin', resultado: result, extra, ...(salto ? { salto } : {}) });
     this._info(); this._cambio();
   }
   /** Regresa a todos a la sala. */
   backToLobby() {
-    this.fase = 'sala'; this.pausada = false; this.cfg = null; this.estado = null; this.match = null;
-    this._limpiaFuera();
+    this.fase = 'sala'; this.pausada = false; this.cfg = null; this.estado = null; this.match = null; this.resultado = this.extra = this.rep = null;
+    this._limpiaFuera(); this._junta();
     for (const s of this.players) { s.espera = false; s.listo = s.tipo === 'bot'; }
     this._a('todos', { t: 'sala' });
-    this._info(); this._cambio();
+    this._sientaEspera(); this._info(); this._cambio();
   }
   _limpiaFuera() { this.slots.forEach((s, i) => { if (s?.fuera) this.slots[i] = null; }); }
 
@@ -378,7 +430,7 @@ export class SalaHost extends Emisor {
   }
   _msjLista() {
     return {
-      t: 'lista', rev: ++this._rev, fase: this.fase, nombre: this.nombre, codigo: this.codigo, max: this.max, config: this.config, pausa: this.pausada,
+      t: 'lista', rev: ++this._rev, h: this.huella, fase: this.fase, nombre: this.nombre, codigo: this.codigo, max: this.max, config: this.config, pausa: this.pausada,
       l: this.players.map((s) => ({ i: s.i, p: s.peer, s: s.sub, k: s.tipo, name: s.name, char: s.char, look: s.look, team: s.team, listo: s.listo, con: s.conectado, lat: s.latencia, papel: s.papel, espera: !!s.espera, ...(s.difficulty ? { dif: s.difficulty } : {}) })),
     };
   }
@@ -408,7 +460,7 @@ export class SalaHost extends Emisor {
   _mensaje(m) {
     if (m.s) return this._servicio(m);
     const a = this.aparatos.get(m.p);
-    if (!a) return;
+    if (!a || !this._pasa(a)) return;
     const mio = (sub) => this.players.find((s) => s.peer === a.id && s.sub === (sub | 0));
     switch (m.t) {
       case 'hola': return this._saluda(a, m);
@@ -422,12 +474,20 @@ export class SalaHost extends Emisor {
       case 'listo': { const s = mio(m.sub); if (s) { s.listo = !!m.si; this._cambio(); this.emit('listo', { i: s.i, si: s.listo }); } return; }
       case 'mas': if (a.papel !== PAPEL.PUBLICO) this._masJugador(a, m.d); return;
       case 'menos': { const s = mio(m.sub); if (s) this._dejaAsiento(s); return; }
+      case 'salta': return this._vota(a);
       case 'emote': { const s = mio(m.sub), y = this.ahora(); if (s && y - (a.emo || -1e9) > 700) { a.emo = y; this.emote(s.i, m.id); } return; }
-      case 'pausa': { const s = mio(0); this.emit('pidePausa', { si: !!m.si, i: s?.i ?? -1, nombre: s?.name ?? '' }); return; }
+      case 'pausa': { const s = mio(0); if (s && !s.espera && !s.fuera && this.fase === 'partida') this.emit('pidePausa', { si: !!m.si, i: s.i, nombre: s.name }); return; } // quien solo está viendo no detiene a los demás
       case 'app': if (typeof m.n === 'string' && m.n.length < 40) this.emit('app', { nombre: m.n, dato: limpiaLook(m.d), aparato: a.id, i: mio(0)?.i ?? -1 }); return;
       case 'clave': { const y = this.ahora(); if (y - (a.pidio || -1e9) > 300) { a.pidio = y; this._forzar = true; } return; }
       default:
     }
+  }
+
+  /** Ritmo de mensajes: un celular descompuesto (o alguien jugando a inundar) no puede atascar a quien simula. */
+  _pasa(a) {
+    const y = this.ahora(); a.v = Math.min(LIMITES.textosDeGolpe, (a.v ?? LIMITES.textosDeGolpe) + ((y - (a.u ?? y)) / 1000) * LIMITES.textosPorSeg); a.u = y;
+    if (a.v < 1) { this.datos.tirados = (this.datos.tirados || 0) + 1; return false; }
+    a.v--; return true;
   }
 
   _servicio(m) {
@@ -436,13 +496,14 @@ export class SalaHost extends Emisor {
         this.codigo = m.codigo; this.token = m.token; this.puerto = m.puerto; this.direcciones = m.direcciones || [];
         this.con.firme();
         if (!m.regreso) { this.fase = 'sala'; } else {
+          if (this.fase === 'cerrada') this.fase = 'sala'; // se recargó la página: la partida se perdió, la gente sigue aquí
           for (const a of this.aparatos.values()) a.conectado = false; // el servidor dirá quién sigue
           this.emit('red', { conectado: true });
         }
         this._infoAnt = null; this._info(); this._pend?.ok(); this._cambio();
         return;
       case 'error':
-        if (this._pend) { const p = this._pend; this.con.para(); this._apaga(); p.mal(new ErrorSala(m.c, m.m)); } else if (m.c === 'noSala') this._muere('tiempo');
+        if (this._pend) { const p = this._pend; this.con.para(); this._apaga(); p.mal(new ErrorSala(m.c, m.m)); } else if (m.c === 'noSala') this._muere('tiempo', 'La sala se cerró porque esta computadora tardó en volver.'); else if (m.c === 'version') this._muere('version', 'El programa de GORRAZO cambió de versión. Recarga la página y vuelve a crear la sala.');
         return;
       case 'entra': {
         let a = this.aparatos.get(m.id);
@@ -452,9 +513,10 @@ export class SalaHost extends Emisor {
         if (a.papel !== m.papel) { a.papel = m.papel; a.colas.clear(); }
         for (const c of a.colas.values()) c.olvida();
         this._hud.delete(a.id);
+        if (!a.saludo && m.regreso && a.conectado) { this._a(a.id, { t: 'presentate' }); return; } // esta página se recargó y no sabe quién es: que se presente otra vez
         if (!nuevo && a.conectado) {
           for (const s of this.players) if (s.peer === a.id) { s.conectado = true; s.papel = a.papel; this._presta(s, false); this.emit('vuelve', { i: s.i, nombre: s.name }); }
-          this._pon(a); this._cambio();
+          this._pon(a); this._sientaEspera(); this._cambio();
         }
         return;
       }
@@ -485,23 +547,23 @@ export class SalaHost extends Emisor {
   }
   _masJugador(a, perfil) {
     const mios = this.players.filter((s) => s.peer === a.id);
-    if (mios.length >= 4) return;
+    if (mios.length + (a.quiere?.length || 0) >= 4) return;
     let sub = 0;
     while (mios.some((s) => s.sub === sub)) sub++;
     const i = this._sienta('remoto', perfil, { peer: a.id, sub, papel: a.papel });
-    if (i < 0) return this._a(a.id, { t: 'lleno' });
+    if (i < 0) { (a.quiere ||= []).push(perfil); return this._a(a.id, { t: 'lleno' }); } // en cuanto haya lugar se sienta solo
     this.emit('entra', { i, nombre: this.slots[i].name, papel: a.papel });
   }
   /** Pone al corriente a un aparato que acaba de entrar o volver. */
   _pon(a) {
     if (this.catalogo) this._a(a.id, { t: 'catalogo', d: this.catalogo });
     this._a(a.id, this._msjLista());
-    if (this.fase === 'partida') { this._a(a.id, this._msjInicio()); this._forzar = true; if (this.pausada && this.estado) this._foto(this.estado, this._reloj.t ?? this.ahora(), this.ahora()); }
-    else if (this.fase === 'fin') this._a(a.id, { t: 'fin', resultado: this.resultado, extra: null });
+    if (this.fase === 'partida') { this._a(a.id, this._msjInicio()); this._forzar = true; if ((this.pausada || this.rep) && this.estado) { this._ultTick = -1; this._foto(this.estado, this._reloj.t ?? this.ahora(), this.ahora()); } if (this.rep) { if (a.papel !== PAPEL.CONTROL) this._mandaJugada(a.id); this._a(a.id, this._msjJugada()); } }
+    else if (this.fase === 'fin') this._a(a.id, { t: 'fin', resultado: this.resultado, extra: this.extra });
   }
 
   _dejaAsiento(s) {
-    if (this.fase === 'partida' && !s.espera) { s.fuera = true; s.conectado = false; this._presta(s, true); } else this.slots[s.i] = null;
+    if (this.fase === 'partida' && !s.espera) { s.fuera = true; s.conectado = false; this._presta(s, true); } else this._vacia(s.i);
     this._cambio();
   }
   _salio(id, motivo) {
@@ -592,10 +654,13 @@ export function senalPara(e, i, team = i) {
 // ═════════════════════════════════════════════════════════════
 export class SalaCliente extends Emisor {
   /**
-   * @param {object} [o] { url, codec, WebSocket, ahora, memoria, predice: (cfg, i) → Prediccion }
+   * @param {object} [o] { url, codec, WebSocket, ahora, memoria, version, huella, predice: (cfg, i) → Prediccion }
    */
-  constructor({ url, codec, WebSocket, ahora = ahoraMs, memoria, predice = null } = {}) {
+  constructor({ url, codec, WebSocket, ahora = ahoraMs, memoria, predice = null, version = VERSION, huella = '' } = {}) {
     super();
+    this.version = version; this.huella = huella;
+    this.rep = null;                        // la jugada que mandó el anfitrión, lista para verse
+    this.votos = null;                      // { van, de } personas que quieren saltarla
     this.url = url || urlDelServidor();
     this.codec = codec || codecDeLaSim || codecJSON;
     this.ahora = ahora;
@@ -604,7 +669,7 @@ export class SalaCliente extends Emisor {
     this.con = new Conexion({ url: this.url, WebSocket });
     this.id = 0; this.codigo = null; this.papel = PAPEL.PANTALLA; this.token = null;
     this.fase = 'cerrada';                  // cerrada | sala | partida | fin
-    this.conectado = false; this.pausada = false; this.anfitrion = true;
+    this.conectado = false; this.pausada = false; this.quienPausa = ''; this.anfitrion = true;
     this.players = []; this.config = {}; this.catalogo = null; this.cfg = null; this.nombre = ''; this.max = MAX;
     this.linea = new LineaTiempo();
     this.latencia = 0;
@@ -641,9 +706,9 @@ export class SalaCliente extends Emisor {
   lugarGuardado() { const m = this.memoria.busca(); return m ? { codigo: m.codigo, papel: m.papel } : null; }
 
   _presenta() {
-    if (this.token) { this.con.json({ s: 'entrar', v: VERSION, papel: this.papel, token: this.token, codigo: this.codigo, soloRegreso: true }); return; }
+    if (this.token) { this.con.json({ s: 'entrar', v: this.version, papel: this.papel, token: this.token, codigo: this.codigo, soloRegreso: true }); return; }
     const m = this.memoria.busca(limpiaCodigo(this._pide || ''));
-    this.con.json({ s: 'entrar', v: VERSION, papel: this.papel, codigo: this._pide, ...(m ? { token: m.token, respaldo: m.respaldo } : {}) });
+    this.con.json({ s: 'entrar', v: this.version, papel: this.papel, codigo: this._pide, ...(m ? { token: m.token, respaldo: m.respaldo } : {}) });
   }
 
   leave() {
@@ -668,6 +733,8 @@ export class SalaCliente extends Emisor {
   removeLocal(sub) { return this._t({ t: 'menos', sub }); }
   emote(id, sub = 0) { return this._t({ t: 'emote', sub, id }); }
   pedirPausa(si = true) { return this._t({ t: 'pausa', si: !!si }); }
+  /** Voto para saltar la jugada. */
+  pedirSalto() { return this._t({ t: 'salta' }); }
   /** Mensaje libre para la interfaz del anfitrión (lo recibe en 'app'). */
   pedir(nombre, dato = null) { return this._t({ t: 'app', n: nombre, d: limpiaLook(dato) }); }
 
@@ -675,12 +742,12 @@ export class SalaCliente extends Emisor {
 
   /**
    * Manda la entrada de un tick (llámalo a 60 por segundo en pantalla propia).
-   * `sub` = cuál de los jugadores de este aparato.
+   * `sub` = cuál de los jugadores de este aparato · `t` = momento que le toca a ese tick.
    */
-  sendInput(input, sub = 0) {
+  sendInput(input, sub = 0, t = this.ahora()) {
     const e = redondeaEntrada(input || entradaVacia());
     const seq = (this._seq[sub] = (this._seq[sub] + 1) & 0xffff);
-    this._pred.get(sub)?.entrada(seq, e);
+    this._pred.get(sub)?.entrada(seq, e, t);
     if (this.fase !== 'partida') return false;
     const ok = this.con.manda(empacaEntrada(sub, seq, e));
     if (ok) this.datos.entradas++;
@@ -743,10 +810,14 @@ export class SalaCliente extends Emisor {
     if (m.s) return this._servicio(m);
     switch (m.t) {
       case 'lista': {
+        if (this.huella && m.h && m.h !== this.huella) return this._termina('version', ERRORES.version);
         this.players = (m.l || []).map((p) => ({ ...p, tipo: p.k, conectado: p.con, latencia: p.lat, mio: p.p === this.id }));
         this.config = m.config || {}; this.nombre = m.nombre || ''; this.max = m.max || MAX;
-        if (this.fase !== m.fase && !(m.fase === 'partida' && !this.cfg)) this.fase = m.fase;
+        // La sala ya va en otra cosa (se recargó el juego anfitrión, o el aviso se perdió en un corte): hay que ir para allá.
+        const aSala = m.fase === 'sala' && (this.fase === 'partida' || this.fase === 'fin');
+        if (this.fase !== m.fase && !(m.fase === 'partida' && !this.cfg) && !aSala) this.fase = m.fase;
         this._pend?.ok();
+        if (aSala) this._aSala();
         this.emit('cambio', this);
         return;
       }
@@ -754,9 +825,11 @@ export class SalaCliente extends Emisor {
       case 'inicio': return this._inicia(m);
       case 'ev': for (const x of m.l || []) if (Array.isArray(x) && Array.isArray(x[1])) this._ev.push(x); return;
       case 'hud': this.emit('hud', m); return;
-      case 'pausa': this.pausada = !!m.si; this.linea.congelada = this.pausada; this.emit('pausa', { si: this.pausada, quien: m.quien || '' }); return;
-      case 'fin': this.fase = 'fin'; this.pausada = false; this.linea.congelada = true; this._pred.clear(); this.emit('fin', { resultado: m.resultado, extra: m.extra }); return;
-      case 'sala': this.fase = 'sala'; this.cfg = null; this.pausada = false; this._pred.clear(); this._ev = []; this.emit('sala', {}); return;
+      case 'pausa': this.pausada = !!m.si; this.quienPausa = this.pausada ? limpiaNombre(m.quien, '') : ''; this.linea.congelada = this.pausada; this.emit('pausa', { si: this.pausada, quien: this.quienPausa }); return;
+      case 'fin': this.fase = 'fin'; this.pausada = false; this.linea.congelada = true; this._pred.clear(); this.emit('fin', { resultado: m.resultado, extra: m.extra, ...(m.salto ? { salto: true } : {}) }); return;
+      case 'sala': return this._aSala();
+      case 'jugada': this.votos = { van: m.van | 0, de: m.de | 0 }; this.emit('jugada', this.votos); return;
+      case 'presentate': this._t({ t: 'hola', jugadores: this._perfiles, aparato: this._aparato }); return;
       case 'emote': this.emit('emote', { i: m.i, id: m.id }); return;
       case 'lleno': this.emit('lleno', { texto: 'La sala está llena: puedes mirar mientras se libera un lugar.' }); return;
       case 'app': this.emit('app', { nombre: m.n, dato: m.d }); return;
@@ -764,11 +837,13 @@ export class SalaCliente extends Emisor {
     }
   }
 
+  _aSala() { this.fase = 'sala'; this.cfg = null; this.pausada = false; this.quienPausa = ''; this.rep = this.votos = null; this._pred.clear(); this._ev = []; this.emit('sala', {}); }
+
   _inicia(m) {
     const misma = this.cfg && this.cfg.seed === m.cfg.seed && this.fase === 'partida';
-    this.cfg = m.cfg; this.duenos = m.duenos || []; this.fase = 'partida'; this.pausada = !!m.pausa;
+    this.cfg = m.cfg; this.duenos = m.duenos || []; this.fase = 'partida'; this.pausada = !!m.pausa; this.quienPausa = this.pausada ? limpiaNombre(m.quien, '') : '';
     this.linea.congelada = this.pausada;
-    if (!misma) { this.linea.reinicia(); this._ev = []; this._claves.clear(); }
+    if (!misma) { this.linea.reinicia(); this._ev = []; this._claves.clear(); this.rep = this.votos = null; }
     this._pred.clear();
     this.duenos.forEach((d, i) => { if (d && d[0] === this.id && this.papel === PAPEL.PANTALLA && this.predice) { const p = this.predice(m.cfg, i); if (p) this._pred.set(d[1], p); } });
     if (!misma) this.emit('inicio', { cfg: m.cfg, misAsientos: this.duenos.flatMap((d, i) => (d && d[0] === this.id ? [i] : [])) });
@@ -788,6 +863,7 @@ export class SalaCliente extends Emisor {
       }
       case 'error':
         if (m.c === 'formato' || m.c === 'ocupado') { this.datos.malas++; return; }
+        if (m.c === 'version') return this._termina('version', ERRORES.version);
         return this._termina(m.c, m.m);
       case 'anfitrion': this.anfitrion = !!m.presente; this.emit('anfitrion', { presente: this.anfitrion }); return;
       case 'cerrada': return this._termina('cerrada', m.motivo === 'servidor' ? 'Se cerró el juego en la computadora.' : 'Quien creó la sala se fue. La partida terminó.');
@@ -801,6 +877,7 @@ export class SalaCliente extends Emisor {
       const r = b.slice(); r[0] = BIN.PONG; this.con.manda(r);
       return;
     }
+    if (b[0] === BIN.JUGADA && b.length > 4) return this._pedazo(b);
     const f = desempacaFoto(b);
     if (!f || !this.cfg) return;
     this.datos.fotos++; this.datos.bytesFotos += b.length;
@@ -826,6 +903,17 @@ export class SalaCliente extends Emisor {
       }
       this.latencia = this.yo?.latencia ?? 0;
     } catch { this.datos.malas++; this._pideClave(); }
+  }
+  _pedazo(b) {
+    const [, num, k, n] = b;
+    if (!this._ped || this._ped.num !== num) this._ped = { num, l: [] };
+    this._ped.l[k] = b.slice(4);
+    if (this._ped.l.filter(Boolean).length < n) return;
+    const l = this._ped.l, t = new Uint8Array(l.reduce((a, q) => a + q.length, 0)); let o = 0;
+    for (const q of l) { t.set(q, o); o += q.length; }
+    this._ped = null;
+    if (this.cfg && this.fase === 'partida') this.rep = desempacaJugada(t, this.codec);
+    if (!this.rep) this.datos.malas++;
   }
   _pideClave() { const y = this.ahora(); if (y - (this._pideMs || -1e9) > 400) { this._pideMs = y; this._t({ t: 'clave' }); } }
 }

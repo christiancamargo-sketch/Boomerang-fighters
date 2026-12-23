@@ -12,7 +12,7 @@ import { NEUTRO, modsDe } from '../sim/cartas.js';
 import { baja } from '../sim/mate.js'; // la misma de la simulación: con otra cuenta el dash duraba un cuadro de más y al soltar se veía un jalón
 
 const P = TUNING.player, DT = 1 / 60;
-const SUAVE = 0.09;   // s: constante de tiempo con la que se disuelve el error
+const SUAVE = 0.13;   // s: constante de tiempo con la que se disuelve el error (más corto se ve como tirón con Wi-Fi disparejo)
 const SALTO = 2.2;    // m: más que esto no se disuelve, se coloca
 
 export class Prediccion {
@@ -31,11 +31,11 @@ export class Prediccion {
     this.errores = []; this.colocadas = 0; this.fotos = 0;
   }
 
-  /** Un tick local (lo llama sendInput). */
-  entrada(seq, input) {
+  /** Un tick local (lo llama sendInput). `t` = momento que le toca a ese tick, no cuándo se dibujó. */
+  entrada(seq, input, t = performance.now()) {
     this.pend.push({ seq, input });
     if (this.pend.length > 90) this.pend.shift();
-    this.tIn = performance.now();
+    this.tIn = t;
     this.ultima = input;
     if (this.activo) this._paso(this.e, input);
   }
@@ -90,7 +90,7 @@ export class Prediccion {
     this.fotos++;
     // entradas ya usadas: fuera (se recuerda la última para saber si el dash venía apretado)
     while (this.pend.length && ((this.pend[0].seq - ack - 1) & 0xffff) >= 0x7fff) this.ultAck = this.pend.shift().input;
-    const movible = p.alive && !p.benched && !(p.push > 0) && !(p.stun > 0) && (estado.phase === 'play' || estado.phase === 'roundEnd');
+    const movible = p.alive && !p.benched && !(p.push > 0) && !(p.stun > 0) && estado.phase === 'play'; // al final de la ronda el anfitrión va en cámara lenta: adelantarse ahí se ve como tirón
     if (!movible) { this.activo = false; return; }
     this.K = modsDe(estado);
     const w = estado.walls;
@@ -137,7 +137,7 @@ export class Prediccion {
       return { x: this.vx, z: this.vz };
     }
     this.manda = 'yo';
-    const e = this.e, ad = pausada ? 0 : Math.min(20, Math.max(0, t - this.tIn)) / 1000;
+    const e = this.e, ad = pausada ? 0 : Math.min(20, Math.max(-20, t - this.tIn)) / 1000;
     this.vx = e.x + e.vx * ad + this.ex; this.vz = e.z + e.vz * ad + this.ez;
     return { x: this.vx, z: this.vz, vx: e.vx, vz: e.vz, face: s.hit > 0 ? s.face : e.face, aim: e.aim, dash: Math.max(e.dash, 0), dashCd: e.dashCd, charging: e.charging, charge: e.charge };
   }

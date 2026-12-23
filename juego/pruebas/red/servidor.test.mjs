@@ -7,11 +7,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { creaServidor, yaEstaAbierto } from '../../servidor/servidor.mjs';
+import { creaServidor, yaEstaAbierto, dondeEstaAbierto } from '../../servidor/servidor.mjs';
 import { Carpeta, rutaLimpia } from '../../servidor/estaticos.mjs';
 import { ordenaDirecciones, hostPermitido, tipoDeRango } from '../../servidor/red.mjs';
 import { ordenParaAbrir } from '../../servidor/abrir.mjs';
 import { Crudo, hasta, espera } from './ayuda.mjs';
+import { VERSION } from '../../src/net/protocolo.js';
 
 let srv, puerto, dir;
 before(async () => {
@@ -99,13 +100,13 @@ test('la página no puede hablar con internet (CSP)', async () => {
 
 const crea = async () => {
   const h = await Crudo.abre(puerto);
-  h.json({ s: 'crear', v: 1, nombre: 'Prueba' });
+  h.json({ s: 'crear', v: VERSION, nombre: 'Prueba' });
   const m = await hasta(() => h.mensajes().find((x) => x.s === 'creada'));
   return { h, codigo: m.codigo, token: m.token };
 };
 const entra = async (codigo, extra = {}) => {
   const c = await Crudo.abre(puerto);
-  c.json({ s: 'entrar', v: 1, codigo, papel: 'pantalla', ...extra });
+  c.json({ s: 'entrar', v: VERSION, codigo, papel: 'pantalla', ...extra });
   await hasta(() => c.mensajes().length);
   return { c, m: c.mensajes()[0] };
 };
@@ -158,7 +159,7 @@ test('basura al azar: 300 conexiones con bytes locos y el servidor sigue en pie'
     const c = await Crudo.abre(puerto);
     if (k % 3 === 0) c.s.write(randomBytes(1 + (k * 37) % 3000));
     else if (k % 3 === 1) c.marco(1 + (k & 1), randomBytes((k * 13) % 500));
-    else c.json([{ s: 'entrar', v: 1, codigo: { a: 1 } }, { s: 'crear', v: 'x' }, { s: 'echar', id: 1 }, { t: 'lista' }, { s: '__proto__' }, { s: 'entrar', v: 1, codigo: 'ZZZZ', token: 'x'.repeat(32) }][(k / 3 | 0) % 6]);
+    else c.json([{ s: 'entrar', v: VERSION, codigo: { a: 1 } }, { s: 'crear', v: 'x' }, { s: 'echar', id: 1 }, { t: 'lista' }, { s: '__proto__' }, { s: 'entrar', v: VERSION, codigo: 'ZZZZ', token: 'x'.repeat(32) }][(k / 3 | 0) % 6]);
     if (k % 10 === 9) await espera(3);
     c.fin();
   }
@@ -186,7 +187,7 @@ test('límites: ritmo de mensajes, conexiones por aparato y salas', async () => 
   const falsas = Array.from({ length: L.lim.porIp }, () => ({ ip: '192.168.1.9', ws: { ultimo: Date.now(), cierra() {}, corta() {}, ping() {} }, desde: Date.now() }));
   falsas.forEach((f) => L.con.add(f)); assert.equal(L.cabe('192.168.1.9', false), false); assert.equal(L.cabe('192.168.1.10', false), true); falsas.forEach((f) => L.con.delete(f));
   const abiertas = []; for (let i = 0; i < 8; i++) abiertas.push(await crea());
-  const x = await Crudo.abre(puerto); x.json({ s: 'crear', v: 1 }); await hasta(() => x.mensajes().some((q) => q.c === 'muchasSalas'));
+  const x = await Crudo.abre(puerto); x.json({ s: 'crear', v: VERSION }); await hasta(() => x.mensajes().some((q) => q.c === 'muchasSalas'));
   for (const a of abiertas) a.h.json({ s: 'cerrar' }); await hasta(() => srv.salas.salas.size === 0);
 });
 
@@ -225,4 +226,9 @@ test('puerto ocupado: usa el siguiente', async () => {
   const a = creaServidor({}), b = creaServidor({});
   const p = await a.escucha(39777, '127.0.0.1'), q = await b.escucha(39777, '127.0.0.1');
   assert.ok(q > p && q <= p + 11); await a.cierra(); await b.cierra();
+});
+test('doble clic dos veces con el puerto ocupado por otro programa: encuentra el GORRAZO que ya estaba abierto', async () => {
+  const otro = http.createServer((q, r) => r.end('impresora')); await new Promise((k) => otro.listen(39800, '127.0.0.1', k));
+  assert.equal(await dondeEstaAbierto(39800), 0, 'otro programa no es GORRAZO'); const a = creaServidor({}), p = await a.escucha(39800, '127.0.0.1'); assert.equal(p, 39801);
+  assert.equal(await dondeEstaAbierto(39800), p); await a.cierra(); otro.closeAllConnections?.(); otro.close(); assert.equal(await dondeEstaAbierto(39800), 0);
 });

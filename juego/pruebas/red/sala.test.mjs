@@ -54,7 +54,7 @@ test('sala: entrar, perfiles, nombres repetidos, listo, sacar, vetar y sala llen
   await espera(100); assert.equal(d.yo, null); assert.equal(h.players.length, 4);
   let fin = null; b.on('cerrada', (e) => { fin = e; }); h.kick(3, { vetar: true });
   await hasta(() => fin); assert.equal(fin.motivo, 'echado'); assert.match(fin.texto, /sacó/);
-  await hasta(() => h.players.length === 3); // (vetar es por dirección y nunca aplica a la propia compu del anfitrión)
+  await hasta(() => d.yo); assert.equal(d.yo.i, 3, 'quien esperaba lugar se sienta solo'); assert.deepEqual(h.players.map((p) => p.name).slice(2), ['Ana 2', 'Dani']); // (vetar es por dirección y nunca aplica a la propia compu del anfitrión)
   await assert.rejects(cliente({ codigo: 'ZZZZ' }), (e) => e.codigo === 'noSala' && /sala/i.test(e.message));
   h.close();
 });

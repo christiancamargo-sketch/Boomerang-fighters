@@ -19,6 +19,7 @@ import { qrTexto } from '../src/net/qr.js';
 import { VERSION, RUTA_WS } from '../src/net/protocolo.js';
 
 export const PUERTO = 7777;
+const PUERTOS = 11; // si 7777 está ocupado se prueba hasta 7787
 const MARCA = 'gorrazo';
 
 const PAGINA = (titulo, texto) => `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GORRAZO</title>
@@ -71,7 +72,8 @@ export function creaServidor({ archivos = null, controlHtml = null, bitacora = (
     // Un celular ya sabe por cuál dirección entró: esa es la buena para invitar a otros.
     const h = String(req.headers.host || '').replace(/:\d+$/, '');
     const principal = !propia && /^\d+(\.\d+){3}$/.test(h) ? `http://${h}:${puerto}` : dirs[0]?.url ?? `http://localhost:${puerto}`;
-    return { juego: MARCA, v: VERSION, version, equipo: hostname(), propia, puerto, principal, direcciones: dirs, salas: salas.info() };
+    return { juego: MARCA, v: VERSION, version, ...(propia ? { equipo: hostname() } : {}), propia, // el nombre de la compu no se le cuenta a los demás
+      puerto, principal, direcciones: dirs, salas: salas.info() };
   }
 
   async function atiende(req, res) {
@@ -144,7 +146,7 @@ export function creaServidor({ archivos = null, controlHtml = null, bitacora = (
     get puerto() { return puerto; },
     /** Escucha en el puerto pedido o en los siguientes si está ocupado. */
     async escucha(p = PUERTO, dir = '0.0.0.0') {
-      const lista = p === 0 ? [0] : [...Array.from({ length: 11 }, (_, i) => p + i), 0];
+      const lista = p === 0 ? [0] : [...Array.from({ length: PUERTOS }, (_, i) => p + i), 0];
       for (const x of lista) {
         try { puerto = await intenta(x, dir); return puerto; }
         catch (e) { if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e; }
@@ -173,6 +175,15 @@ export function yaEstaAbierto(puerto) {
     r.on('timeout', () => { r.destroy(); ok(false); });
     r.on('error', () => ok(false));
   });
+}
+
+/**
+ * Puerto donde ya hay un GORRAZO, o 0. Si 7777 lo tenía otro programa, el juego se abrió en uno de los siguientes:
+ * buscar solo en el primero dejaba abrir dos, cada uno con sus salas.
+ */
+export async function dondeEstaAbierto(p = PUERTO) {
+  const r = await Promise.all(Array.from({ length: PUERTOS }, (_, i) => (p + i < 65536 ? yaEstaAbierto(p + i) : false)));
+  const i = r.indexOf(true); return i < 0 ? 0 : p + i;
 }
 
 // ── Arranque con doble clic ──────────────────────────────────
@@ -229,9 +240,10 @@ export async function principal(argv = process.argv.slice(2)) {
     };
   }
 
-  if (o.puerto && await yaEstaAbierto(o.puerto)) {
+  const abierto = o.puerto ? await dondeEstaAbierto(o.puerto) : 0;
+  if (abierto) {
     escribe(`\n  ${neon('GORRAZO')} ya estaba abierto en esta computadora. Te llevo ahí.\n`);
-    if (o.navegador) await abreNavegador(`http://localhost:${o.puerto}/`);
+    if (o.navegador) await abreNavegador(`http://localhost:${abierto}/`);
     setTimeout(() => process.exit(0), 2500);
     return null;
   }

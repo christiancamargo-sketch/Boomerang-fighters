@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// PROTOCOLO DE LA SALA WI-FI (versión 1)
+// PROTOCOLO DE LA SALA WI-FI (versión 2)
 // Lo comparten el servidor, quien crea la sala, los celulares y las pruebas.
 // No toca el DOM ni depende de Node: solo bytes y texto.
 //
@@ -12,7 +12,8 @@
 //          Anfitrión→servidor: [destino][tipo][…]; el servidor quita el destino y lo reparte.
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION = 1;
+/** Súbela cuando cambie lo que viaja por la red (mensajes, entradas o la foto del estado): quien traiga otra ve un aviso, no una pantalla rota. */
+export const VERSION = 2;
 export const RUTA_WS = '/ws';
 
 export const LIMITES = {
@@ -25,7 +26,9 @@ export const LIMITES = {
   binAnfitrion: 48 * 1024,
   nombre: 14,
   gracia: 60_000,          // ms que se le guarda el lugar a quien se desconecta
-  graciaAnfitrion: 15_000, // ms que se espera al anfitrión antes de cerrar la sala
+  graciaAnfitrion: 30_000, // ms que se espera al anfitrión antes de cerrar la sala (recargar el juego tarda unos segundos)
+  textosPorSeg: 15,        // mensajes por segundo que se le aceptan a un celular…
+  textosDeGolpe: 45,       // …y cuántos seguidos
 };
 
 /** Tipos de mensaje binario. */
@@ -35,6 +38,7 @@ export const BIN = {
   DELTA: 3,   // foto en diferencias contra la última clave (se puede tirar si la red se atora)
   PING: 4,
   PONG: 5,
+  JUGADA: 6,  // la jugada en pedazos: [tipo][número][pedazo][de cuántos][datos]
 };
 
 /** Destinos especiales del anfitrión (los ids de aparato van de 1 a 250). */
@@ -48,7 +52,7 @@ export const EMOTES = Object.keys(GRITOS);
 
 /** Textos de error que puede ver una persona. */
 export const ERRORES = {
-  version: 'Tu juego es de otra versión. Recarga la página.',
+  version: 'Este aparato trae otra versión del juego. Vuelve a cargar la página.',
   noSala: 'No hay ninguna sala abierta con ese código.',
   variasSalas: 'Hay varias salas abiertas: elige una o escribe el código.',
   llena: 'La sala está llena.',
