@@ -13,7 +13,7 @@ const SPLAT = (() => { let d = ''; const n = 22; for (let i = 0; i < n * 2; i++)
 
 export class CartasUI {
   constructor(app, hud) { this.app = app; this.hud = hud; this.r = nodo('<div id="cartas"></div>'); app.raiz.insertBefore(this.r, app.raiz.querySelector('#ui')); this.mesa = null; this.ficha = null; this.banca = null; }
-  quita() { this.r.innerHTML = ''; this.mesa = this.ficha = this.banca = null; this.k = {}; clearTimeout(this.ft); this.r.classList.remove('no'); this.tac().classList.remove('banca', 'carga', 'carta'); }
+  quita() { this.r.innerHTML = ''; this.mesa = this.ficha = this.banca = this.fid = null; this.k = {}; clearTimeout(this.ft); this.r.classList.remove('no'); this.tac().classList.remove('banca', 'carga', 'carta'); }
   tac() { return this.app.raiz.querySelector('#tactil'); }
   _dev(j) { return j?.local && j.kind !== 'bot' ? j.dev : null; }
 
