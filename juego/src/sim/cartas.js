@@ -10,6 +10,8 @@
 //
 // Cada carta son números sobre NEUTRO. La partida los lee de `this.K`; no hay reglas escondidas.
 // ─────────────────────────────────────────────────────────────
+/** Si quien escogió va a media partida o más del primero, además sale con un parche Bordado: escoger carta, solita, no le ayudaba. */
+export const MUY_ATRAS = 0.5;
 export const CARTAS_T = {
   entra: 0.45,     // s: caen las tres; los botones todavía no cuentan
   tiempo: 5,       // s para escoger
@@ -78,6 +80,14 @@ export class Cartas {
     const m = this.m, S = m.state;
     if (this.fija) S.carta = { quien: -1, ops: [], sel: 0, id: this.fija };
     m.K = modsDe(S);
+  }
+
+  /** Ya con todos en su lugar: el empujoncito de quien escogió yendo muy atrás (en Lata no hay de qué parar). */
+  apoya() {
+    const m = this.m, S = m.state, c = S.carta;
+    if (!c || c.quien < 0 || !c.id || m.modo.id === 'lata') return;
+    const v = (p) => (m.porEquipos ? S.teamScore[p.team] : p.score), s = S.players[c.quien];
+    if (Math.max(...S.players.map(v)) - v(s) >= S.points * MUY_ATRAS) s.shield = true;
   }
 
   /** Hasta abajo de la tabla. Si hay empate: a quien menos le ha tocado, luego una persona antes que un bot, luego al azar. */

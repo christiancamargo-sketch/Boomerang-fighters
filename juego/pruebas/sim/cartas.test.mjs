@@ -170,3 +170,14 @@ test('misma semilla, mismas cartas', () => {
   const f = () => { const m = createMatch({ mode: 'gorrazo', arena: 'museo', seed: 77, points: 4, slots: bots(4), rules: { cartas: true, banqueta: true } }); const l = []; for (let k = 0; k < 60 * 80; k++) { m.step(null); for (const e of m.takeEvents()) if (e.e === 'cartaElige') l.push(e.id); } return [l.join(), m.hash()]; };
   const a = f(); assert.deepEqual(a, f()); assert.ok(a[0].includes(','));
 });
+
+test('quien escoge yendo a media partida o más del primero sale además con un parche; si va cerquita, no', () => {
+  const ronda2 = (mode, puntos, mas = {}) => {
+    const m = lista(con({}, { mode, n: 3, points: 5, ...mas }), []), S = m.state; if (S.teamScore && mode === 'equipos') S.teamScore[0] = puntos; else S.players[0].score = puntos;
+    m.cartas.abre(); S.carta.ops[1] = 'hielo'; for (let k = 0; S.phase !== 'play' && k < 900; k++) m.step([1, 2, 3].map((q) => (k > 40 ? inp({ hit: k % 20 > 10 }) : inp())));
+    assert.equal(S.carta.id, 'hielo'); return [S.carta.quien, S.players.filter((p) => p.shield).map((p) => p.i)];
+  };
+  const [q, con3] = ronda2('gorrazo', 3); assert.deepEqual(con3, [q]); assert.notEqual(q, 0);
+  assert.deepEqual(ronda2('gorrazo', 2)[1], []);
+  assert.deepEqual(ronda2('lata', 4)[1], [], 'en Lata Caliente no hay de qué parar');
+});

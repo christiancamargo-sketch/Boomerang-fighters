@@ -33,7 +33,8 @@ export const TUNING = {
     shoveCd: 0.8,
     shoveKick: 4,         // m que patea una gorra ajena caída
     slowMult: 0.5,
-    spawnInvuln: 0.6,
+    spawnInvuln: 2,       // desde el «¡ya!»; se pierde en cuanto ataca
+    lejosDeDos: 20,       // m: con solo dos jugadores salen por lo menos a esto
     respawnInvuln: 1.5,   // se pierde en cuanto ataca
     hitBody: 0.85,        // fracción del radio del cuerpo que cuenta contra gorras
     buffer: ticks(7),     // botón apretado hasta ~0.11 s antes: sí cuenta
@@ -132,8 +133,8 @@ export const KO_CAUSES = [
 export const DIFFICULTY = {
   facil:   { id: 'facil',   reaction: 0.48, aimError: 0.4,  dodge: 0.4,  deflect: 0.08, rate: 0.36, lead: 0.2,  dist: 7.8, pit: 5, pitChance: 0.35, torpe: 0.75, lapse: 0.18, turn: 6,  bank: 0,    speed: 0.92, plan: 0.24 },
   normal:  { id: 'normal',  reaction: 0.32, aimError: 0.29, dodge: 0.68, deflect: 0.2,  rate: 0.45, lead: 0.45,  dist: 7.6, pit: 8, pitChance: 0.8,  torpe: 0.7,  lapse: 0.09, turn: 9,  bank: 0.1,  speed: 1,    plan: 0.16 },
-  dificil: { id: 'dificil', reaction: 0.22, aimError: 0.19, dodge: 0.64, deflect: 0.33, rate: 0.68, lead: 0.7,  dist: 7.3, pit: 9, pitChance: 1,    torpe: 0.45, lapse: 0.04, turn: 13, bank: 0.3,  speed: 1,    plan: 0.12 },
-  experto: { id: 'experto', reaction: 0.14, aimError: 0.12, dodge: 0.52, deflect: 0.48, rate: 1.0,  lead: 0.95,   dist: 7,   pit: 9, pitChance: 1,    torpe: 0.08, lapse: 0,    turn: 18, bank: 0.5,  speed: 1,    plan: 0.1 },
+  dificil: { id: 'dificil', reaction: 0.25, aimError: 0.19, dodge: 0.64, deflect: 0.33, rate: 0.68, lead: 0.7,  dist: 7.3, pit: 9, pitChance: 1,    torpe: 0.45, lapse: 0.04, turn: 13, bank: 0.3,  speed: 1,    plan: 0.12 },
+  experto: { id: 'experto', reaction: 0.2,  aimError: 0.12, dodge: 0.52, deflect: 0.48, rate: 1.0,  lead: 0.95,   dist: 7,   pit: 9, pitChance: 1,    torpe: 0.08, lapse: 0,    turn: 18, bank: 0.5,  speed: 1,    plan: 0.1 },
 };
 const ALIAS = { easy: 'facil', hard: 'dificil', expert: 'experto', medio: 'normal' };
 export const dificultad = (id) => DIFFICULTY[id] || DIFFICULTY[ALIAS[id]] || DIFFICULTY.normal;

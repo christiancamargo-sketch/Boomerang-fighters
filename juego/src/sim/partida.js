@@ -181,8 +181,8 @@ export class Partida {
       }
       const [x, z] = lugares[J.i];
       this._coloca(J, x, z);
-      s.invuln = PT.spawnInvuln;
     }
+    this.cartas.apoya();
     if (this.modo.id === 'dorada' && !S.gold) this._gorraDorada();
     if (this.fut) this.fut.ronda();
     if (S.round === 1 && (this.cfg.intro ?? RT.intro) > 0) { S.phase = 'intro'; S.phaseT = this.cfg.intro ?? RT.intro; } else this._cuenta();
@@ -220,6 +220,11 @@ export class Partida {
         out[i] = l[(usados[t]++ + giro[t]) % l.length];
       }
       return out;
+    }
+    if (n === 2 && this.modo.id !== 'dorada') { // solo dos: siempre de punta a punta, para que haya acercamiento antes del primer tiro
+      const par = [];
+      for (const a of sp) for (const b of sp) if (dist(a[0], a[1], b[0], b[1]) >= PT.lejosDeDos) par.push([a, b]);
+      if (par.length) return rng.pick(par);
     }
     // el más lejano a los ya puestos (con tantito azar para que no sea siempre igual)
     const libres = [...sp], puestos = [];
@@ -324,6 +329,7 @@ export class Partida {
     S.phase = 'play'; S.phaseT = 0; S.playT = 0;
     this.emit('go', { round: S.round });
     if (this.modo.id === 'lata') this._pegaLata(-1);
+    else for (const J of this.J) if (J.s.alive) J.s.invuln = PT.spawnInvuln; // corre desde el «¡ya!»: nadie cae sin haber podido moverse
   }
 
   /** Normaliza la entrada y detecta flancos (también con el juego congelado). */
@@ -460,8 +466,8 @@ export class Partida {
     }
   }
 
-  /** Atacar quita la protección de haber reaparecido. */
-  _ataco(J) { if (J.s.invuln > 0 && this.state.playT > 0.3) J.s.invuln = 0; }
+  /** Atacar quita la protección de salir o de haber reaparecido. */
+  _ataco(J) { J.s.invuln = 0; }
 
   /** Sin puntería explícita, el golpe se encara solo al rival más cercano que esté casi enfrente. */
   _encara(J) {

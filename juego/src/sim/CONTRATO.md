@@ -248,15 +248,20 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 | cuerpo que cuenta contra gorras | 0.85 | igual, ×0.72 en dash | el quiebre se siente justo |
 | perdón de orilla | 0 | 5 ticks (2 empujado) | menos caídas «yo ni pisé» |
 | protección al reaparecer | — | 1.5 s | modos con reaparición |
+| protección de salida | 0.6 s, gastada en el 3-2-1 | 2 s desde el «¡ya!» (no en Lata Caliente) | con 8, en 48 % de las rondas alguien caía antes de 2 s; ahora 14 % |
+| perder la protección | al atacar, pasado 0.3 s | al atacar, siempre | nadie tira y se queda protegido |
+| salida de dos personas | a 13 m o más | a 20 m o más (`lejosDeDos`), como La Reta | las rondas de menos de 3 s bajan de 16 a 10 % |
 | salir de una cripta | — | 0.35 s de protección | nadie te caza en la boca |
 | Gorra Dorada con mucha gente | cada segundo vale 1 | desde 0:50 vale 2 y desde 1:30 vale 3 (`dorada.prisa`, `valeDorada(playT)`) | con 8 siempre se acababan los 3 min sin que nadie llegara a 30 |
 | Lata Caliente: mecha | 10–20 s | según cuántos quedan en pie: 4–6 s con 7–8, 5.5–9 con 4, 7–12 con 2 (`lata.mecha`) | la ronda de 8 baja de 73 a 46 s |
 | Lata Caliente: puntos | 1 a quien queda en pie | **1** a quien se la dejó a quien le tronó (o lo sacó: `ko.by`), **2** a quien queda en pie; se revisa la meta al acabar la ronda y gana quien lleve más (si empata quien quedó en pie, es suya) | con 8 la partida duraba 8–15 min a 3 puntos y quien tronaba se quedaba mirando sin nada; ahora 2–4.5 min a 8 puntos |
 | latas a la vez | 2 | 3 con 6+ jugadores | alcanza para todos |
 
+Antes de mover un número: `node pruebas/sim/ritmo.mjs [todo|ritmo|justo|tension|parejo|bots|novato|copa] [modos] [gente] [partidas por cancha]`, antes y después. Marca con ⚠ lo que se sale de sus metas.
+
 ## 11. Bots (`bots.js`)
 
-`Cerebro.piensa()` devuelve un `Input` normal; no toca la física. `DIFFICULTY`: `facil, normal, dificil, experto` (también `easy, medio, hard, expert`). Tiempo de reacción 0.48 / 0.32 / 0.22 / 0.14 s (la mitad si ya vio que le apuntaban). Se distraen, dudan, a veces no se fijan dónde cae su dash. No le tiran todos al mismo.
+`Cerebro.piensa()` devuelve un `Input` normal; no toca la física. `DIFFICULTY`: `facil, normal, dificil, experto` (también `easy, medio, hard, expert`). Tiempo de reacción 0.48 / 0.32 / 0.25 / 0.2 s (la mitad si ya vio que le apuntaban, pero nunca menos de 0.17: el límite de una persona atenta). Fijarse en quién trae protección también depende del nivel: el fácil ni cuenta se da. Se distraen, dudan, a veces no se fijan dónde cae su dash. No le tiran todos al mismo.
 
 ## 12. Cartas locas (`cartas.js`)
 
@@ -265,6 +270,7 @@ Con `rules.cartas` en gorrazo, equipos y lata, al acabar cada ronda (menos la ú
 - **Quién:** menos puntos; si empatan, a quien menos le ha tocado, luego una persona antes que un bot, luego al azar. En equipos, alguien del equipo que va perdiendo.
 - **Cómo:** por `inputs`, como todo. `mx` a los lados cambia de carta (sostenerla repite), `fire`, `dash` o `hit` escoge; con `ax/az` se señala directo (izquierda, arriba o abajo = la de en medio, derecha): así llega el toque sobre una carta. El botón que ya venía apretado no cuenta.
 - **Tiempos** (`CARTAS_T`): 0.45 s para que caigan, 5 s para escoger, 0.85 s de estampa. Si no contesta vale la que alcanzó a señalar, o una al azar. Los bots se deciden en 1.1–1.9 s. A cambio, el festejo de la ronda baja de 2.6 a 1.9 s.
+- **Empujoncito** (`MUY_ATRAS`, `Cartas.apoya`): si quien escogió va a media partida o más del primero (3 de 5, 2 de 3), sale además con un parche Bordado (`shield`). Escoger, solito, no ayudaba: ganaba esa ronda 0.94 veces lo que le tocaba; ahora 1.18 (con niveles mezclados, 0.60 → 0.81). En Lata Caliente no.
 - **Mazo:** con solo dos jugadores no salen `metiche` ni `turbo` (acababan la ronda en un parpadeo); en lata no salen `escudo`, `latas` ni `truena`, y `latas` tampoco sale con `powerUps` apagado.
 - `carta.id` es `null` mientras escoge; luego, la carta puesta hasta que acaba su ronda. `phaseT` = lo que falta.
 - **Efectos:** cada carta son números sobre `NEUTRO`; la partida los lee de `this.K`, la pantalla y la predicción del celular con `modsDe(state)`. `rules.carta: 'hielo'` deja una fija toda la partida y sin fase de escoger (pruebas y retos).

@@ -53,6 +53,8 @@ function sala({ red, cps, seg = 20, semilla = 7, tira = null, sinAdelanto = fals
   c.con.manda = (b) => { const q = new Uint8Array(b.length + 1); q[0] = 1; q.set(b, 1); sube.manda(t, () => h._binario(q)); return true; };
   h.fase = 'sala'; h.addLocal({ name: 'Compu' }); h._servicio({ s: 'entra', id: 1, papel: 'pantalla' }); c.id = 1; c.token = 'x'; h._mensaje({ t: 'hola', p: 1, jugadores: [{ name: 'Ana' }] });
   const m = createMatch(h.start({ mode: 'gorrazo', arena: 'popup', points: 20, seed: 5, intro: 0, rules: { cartas: false, banqueta: false, powerUps: false } })); h.attach(m); const S = m.state;
+  // Salen siempre de aquí, reparta como reparta la simulación: junto a una pared el muñeco frena de verdad y eso contaría como tirón de la red.
+  [[9.5, 5.5], [-10, 0]].forEach(([x, z], i) => { const p = S.players[i]; p.x = x; p.z = z; p.face = p.aim = Math.atan2(-z, -x); });
   const tiros = new Tiros();
   const orden = { ax: 0, az: 0, dash: false, hit: false, call: false }, r = { cuadros: 0, feos: 0, gorras: 0, gorrasFeas: 0, brincos: 0, tarda: [], colas: [], pred: null, kbs: 0 };
   let tick = t, cuadro = t + 3, n = 0, ant = null, antG = new Map(), prev = null, act = null, ult = -1; const verdad = [];

@@ -154,7 +154,11 @@ test('los poderes: cada lata hace lo suyo', () => {
 });
 
 test('latas: aparecen, se recogen y duran un tiro', () => {
-  const m = createMatch({ mode: 'gorrazo', arena: 'callejon', seed: 3, points: 9, slots: bots(4) });
-  const ev = corre(m, 60 * 60);
-  assert.ok(de(ev, 'canSpawn').length > 3 && de(ev, 'canTake').length > 2);
+  // por minuto, en promedio de cinco partidas: con una sola, 1 de cada 20 semillas fallaba por pura suerte
+  let salen = 0, toman = 0;
+  for (const seed of [3, 4, 5, 6, 7]) {
+    const ev = corre(createMatch({ mode: 'gorrazo', arena: 'callejon', seed, points: 9, slots: bots(4) }), 60 * 60);
+    salen += de(ev, 'canSpawn').length / 5; toman += de(ev, 'canTake').length / 5;
+  }
+  assert.ok(salen > 3 && toman > 2, `por minuto salen ${salen} y toman ${toman}`);
 });

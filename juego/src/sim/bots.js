@@ -19,6 +19,7 @@ import { BURLA } from './burla.js';
 import { planFut, tiraBalon, dashFut, paraMiPorteria } from './cascarita_bots.js';
 
 const PT = TUNING.player, CT = TUNING.cap, N = 16;
+const HUMANO = 0.17; // s: ni el más bueno reacciona antes que una persona atenta
 const DX = [], DZ = [];
 for (let k = 0; k < N; k++) { DX.push(Math.cos(k / N * TAU)); DZ.push(Math.sin(k / N * TAU)); }
 
@@ -137,7 +138,7 @@ export class Cerebro {
       let q = this.visto.get(clave);
       if (!q) {
         const r = this.rng.next();
-        q = { t: this.t + this.D.reaction * this.rng.range(0.75, 1.25) * (this.apuntado || vuelve ? 0.55 : 1), que: // si ya lo veía venir reacciona antes
+        q = { t: this.t + Math.max(HUMANO, this.D.reaction * this.rng.range(0.75, 1.25) * (this.apuntado || vuelve ? 0.55 : 1)), que: // si ya lo veía venir reacciona antes
           r < this.D.deflect || this.paso === 'desviar' ? 'desvia' : r < this.D.deflect + this.D.dodge + (this.duelo ? 0.12 : 0) ? 'esquiva' : 'nada' };
         if (this.visto.size > 24) this.visto.clear();
         this.visto.set(clave, q);
@@ -186,7 +187,7 @@ export class Cerebro {
     for (const p of P) {
       if (!p.alive || !m.rival(this.i, p.i)) continue;
       const d = dist(p.x, p.z, s.x, s.z);
-      let sc = d - (p.hasCap ? 0 : 1.6) - (p === this.obj ? 1.8 : 0) + (p.invuln > 0.5 ? 4 : 0);
+      let sc = d - (p.hasCap ? 0 : 1.6) - (p === this.obj ? 1.8 : 0) + (p.invuln > 0.5 ? 4 * this.D.lead : 0); // fijarse en quién sigue protegido es de los buenos
       if (!m.esc.los(s.x, s.z, p.x, p.z)) sc += 2.5;
       for (const J of m.J) if (J.brain && J.brain !== this && J.brain.obj === p && J.s.alive) sc += 1.1; // que no todos le caigan al mismo
       if (p.gold) sc -= 7;
@@ -728,7 +729,7 @@ export class Cerebro {
     const alcance = PT.hitRange - 0.12;
     if (d > alcance) { this.cercaT = 0; return false; }
     if (!m.esc.los(s.x, s.z, p.x, p.z, 0)) return false;
-    if (!this.cercaT) this.cercaT = this.t + D.reaction * this.rng.range(0.35, 0.95) + (m.K.golpe ? this.rng.range(0, 0.45) : 0); // a mano limpia nadie es de piedra: todos dudan parejo
+    if (!this.cercaT) this.cercaT = this.t + Math.max(HUMANO * 0.75, D.reaction * this.rng.range(0.35, 0.95)) + (m.K.golpe ? this.rng.range(0, 0.45) : 0); // a mano limpia nadie es de piedra: todos dudan parejo
     if (this.t < this.cercaT) return false;
     if (m.stage && p.type === 'escudo' && this._deFrente(p) && s.hasCap) return false;
     const a = Math.atan2(p.z - s.z, p.x - s.x);
@@ -768,7 +769,7 @@ export class Cerebro {
     if (!this.carga) {
       if (!this.quiere || this.soloGolpe || this.t < this.sigTiro) return;
       if (this.paso === 'desviar' || this.paso === 'vacio' || this.paso === 'dash') return;
-      if (this.libreTiro && this.tiroAng !== null) { this.carga = this.rng.range(0.7, 1); this._nuevoError(0.5); this.cargaT = 0; this.modoTiro = 'piso'; } else if (p && p.alive !== false && !(p.invuln > 0.5)) {
+      if (this.libreTiro && this.tiroAng !== null) { this.carga = this.rng.range(0.7, 1); this._nuevoError(0.5); this.cargaT = 0; this.modoTiro = 'piso'; } else if (p && p.alive !== false && !(p.invuln > 0.5 && D.lead > 0.3)) {
         const d = dist(p.x, p.z, s.x, s.z), ve = e.los(s.x, s.z, p.x, p.z, p.prop ? 0.4 : 0.3);
         if (m.rules.soloBanda && !m.stage) { // Puras bandas: buscar el rebote; si no sale en un rato, empujarlo derecho
           if (d < 9.5) this._buscaBanda(p, true);
@@ -804,7 +805,7 @@ export class Cerebro {
     if (!listo || (!bien && this.cargaT < 1.4)) return;
     if (this.modoTiro === 'derecho' && this.cargaT < 1.5) {
       const d = dist(p.x, p.z, s.x, s.z);
-      if (!e.los(s.x, s.z, p.x, p.z, 0.25) || d > this._alcance(Math.max(CT.tapCharge, s.charge)) + 0.7 || p.invuln > 0.25) return; // se tapó: aguanta la carga
+      if (!e.los(s.x, s.z, p.x, p.z, 0.25) || d > this._alcance(Math.max(CT.tapCharge, s.charge)) + 0.7 || (p.invuln > 0.25 && D.lead > 0.3)) return; // se tapó: aguanta la carga
     }
     o.fire = false; // suelta
     this.carga = 0; this.banda = null; this.tiroAng = null; this.tv = null; this.antojo = this.bandero && this.rng.chance(this.bandero) ? 26 : 0;
