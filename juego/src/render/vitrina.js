@@ -29,7 +29,7 @@
 // Si cambia la calidad o se gira el teléfono, se vuelve a montar sola con el estado que tenía.
 // ─────────────────────────────────────────────────────────────
 import * as THREE from 'three';
-import { compartido, vestir } from './materiales.js';
+import { compartido, vestir, sueltaTodo } from './materiales.js';
 import { Muneco, hacerGorra, PACK_GORRA } from './muneco.js';
 import { Efectos, PACK_OBJ } from './fx.js';
 import { Estelas } from './marcas.js';
@@ -96,7 +96,7 @@ export class Vitrina {
     this[`_${modo}`](this.op); this._camara(0, true); this.r.compile(s, this.cam); M.vigia?.reinicia(); return this;
   }
   desmonta() {
-    if (!this.escena) return; for (const a of this.actores) this._quita(a); this.actores = []; this.taller?.dispose(); this.taller = null; for (const g of this.sueltas || []) { g.children.forEach((m) => m.material.dispose()); } this.sueltas = []; this.fx.limpia(); this.escena.traverse((o) => { if (o.userData.mia) { o.geometry?.dispose(); o.material?.map?.dispose?.(); o.material?.dispose?.(); } }); this.desecha.forEach((d) => d.dispose()); this.sol.shadow.map?.dispose(); this.espejo?.rt?.dispose(); this.espejo = null; this.escena = null; this.rot = null; this.grada = null; this.gk = ''; this.sujeto = this.heroe = this.ganador = this.nodos = this.letras = this.giro = this.cambio = this._apagado = null;
+    if (!this.escena) return; for (const a of this.actores) this._quita(a); this.actores = []; this.taller?.dispose(); this.taller = null; for (const g of this.sueltas || []) { g.children.forEach((m) => m.material.dispose()); } this.sueltas = []; this.fx.limpia(); this.escena.traverse((o) => { if (o.userData.mia) { o.geometry?.dispose(); o.material?.map?.dispose?.(); o.material?.dispose?.(); } }); this.desecha.forEach((d) => d.dispose()); sueltaTodo(this.escena); this.escena.background?.dispose?.(); this.sol.dispose(); this.espejo?.rt?.dispose(); this.espejo = null; this.escena = null; this.rot = null; this.grada = null; this.gk = ''; this.sujeto = this.heroe = this.ganador = this.nodos = this.letras = this.giro = this.cambio = this._apagado = null;
     const u = this.mundo.post.u; u.desenf.value = 0; u.gris.value = 0; u.crom.value = 0; if (this.css) { this.css = ''; this.mundo.canvas.style.filter = ''; this.mundo.css = ''; } olvidaTexturas((k) => k.endsWith(':2048'));
   }
 

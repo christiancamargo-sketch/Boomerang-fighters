@@ -76,3 +76,11 @@ export function entornoEstudio(renderer, { calido = 1, tinte = 0xffffff, fondo =
   pm.dispose(); s.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
   return t;
 }
+
+/** Suelta de la tarjeta de video todo lo que cuelga de una escena. Lo compartido se vuelve a subir solo cuando alguien lo usa. */
+export function sueltaTodo(raiz) {
+  raiz.traverse((o) => {
+    if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); return; } if (!o.isMesh && !o.isPoints && !o.isLine) return; o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton?.dispose();
+    for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'bumpMap', 'normalMap', 'roughnessMap', 'alphaMap']) m[k]?.dispose?.();
+  });
+}

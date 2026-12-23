@@ -82,8 +82,8 @@ class Particulas {
 // ── Letreros que saltan ──────────────────────────────────────
 const letras = new Map();
 function letrero(txt, c, borde) {
-  const k = txt + c + borde; if (letras.has(k)) return letras.get(k); const H = 150, x0 = document.createElement('canvas').getContext('2d'), F = `italic 900 ${H * .78}px "Barlow Condensed", Impact, sans-serif`; x0.font = F; const w = x0.measureText(txt).width + 70, cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = H; const x = cv.getContext('2d'); x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 30; x.strokeStyle = borde; x.strokeText(txt, w / 2, H / 2 + 4); x.fillStyle = c; x.fillText(txt, w / 2, H / 2 + 4);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); return o;
+  const k = txt + c + borde; if (letras.has(k)) { const q = letras.get(k); letras.delete(k); letras.set(k, q); return q; } const H = 150, x0 = document.createElement('canvas').getContext('2d'), F = `italic 900 ${H * .78}px "Barlow Condensed", Impact, sans-serif`; x0.font = F; const w = x0.measureText(txt).width + 70, cv = document.createElement('canvas'); cv.width = Math.ceil(w); cv.height = H; const x = cv.getContext('2d'); x.font = F; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 30; x.strokeStyle = borde; x.strokeText(txt, w / 2, H / 2 + 4); x.fillStyle = c; x.fillText(txt, w / 2, H / 2 + 4);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); /* los más viejos se tiran; el que siga en pantalla se vuelve a subir solo */ if (letras.size > 40) { const [v, q] = letras.entries().next().value; q.t.dispose(); letras.delete(v); } return o;
 }
 class Letreros {
   constructor(grupo) { this.g = grupo; this.v = []; }
