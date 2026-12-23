@@ -13,9 +13,10 @@ export const compartido = {
 };
 
 /** Agrega al material: tinte por vértice, contorno, destello y desteñido. */
-export function vestir(mat, { tinte = true, rim = 0.55 } = {}) {
+export function vestir(mat, { tinte = true, rim = 0.55, basico = false } = {}) {
   const u = { uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uGris: { value: 0 }, uRim: { value: rim }, uRimG: compartido.contorno, uRimC: compartido.contornoColor };
   mat.userData.u = u;
+  mat.userData.basico = basico;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     if (tinte) {
@@ -27,15 +28,15 @@ export function vestir(mat, { tinte = true, rim = 0.55 } = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>\n${tinte ? 'diffuseColor.rgb *= vTinte.rgb;' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${tinte ? 'roughnessFactor *= vTinte.a;' : ''}`)
       .replace('#include <opaque_fragment>', `
-        { float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+        { ${basico ? '' : `float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
           float up = 0.55 + 0.45 * normal.y;
-          outgoingLight += uRimC * (fr * uRim * uRimG * up) * (0.25 + diffuseColor.rgb);
+          outgoingLight += uRimC * (fr * uRim * uRimG * up) * (0.25 + diffuseColor.rgb);`}
           float l = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
           outgoingLight = mix(outgoingLight, vec3(l) * vec3(0.96, 0.97, 1.0), uGris);
           outgoingLight = mix(outgoingLight, uFlashColor * 1.6, uFlash); }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `vestir${tinte ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `vestir${tinte ? 1 : 0}${basico ? 'b' : ''}`;
   return mat;
 }
 

@@ -115,9 +115,13 @@ export class Muneco {
     this.muerto = { t: 0, piezas: [mk('head', 6.6, 5), mk('footL', 4.8, 4), mk('footR', 5.4, 3), mk('hips', 3.4, 6.2)] };
     this.gorra.visible = this.gorraEn; this.setCara(EXPR.ko);
   }
-  revive() { this.muerto = null; this.bones.forEach((b, i) => { b.position.copy(this.pos0[i]); b.rotation.set(0, 0, 0); b.scale.setScalar(1); }); this.eje.scale.setScalar(1); this.root.visible = true; this.sq = .5; this.sqv = 0; this.emote = null; }
+  revive() { this.muerto = null; this.bones.forEach((b, i) => { b.position.copy(this.pos0[i]); b.rotation.set(0, 0, 0); b.scale.setScalar(1); }); this.eje.scale.setScalar(1); this.eje.position.set(0, 0, 0); this.eje.rotation.set(0, 0, 0); this.root.visible = true; this.sq = .5; this.sqv = 0; this.emote = null; }
+
+  /** Se va por un hueco: gira, se encoge y desaparece. */
+  cae() { this.muerto = { t: 0, vacio: true, vy: 1.6, y: 0 }; this.setCara(EXPR.sorpresa); }
 
   _muerto(dt) {
+    if (this.muerto.vacio) { const m = this.muerto; m.t += dt; m.vy -= 24 * dt; m.y += m.vy * dt; this.eje.position.y = m.y; this.eje.rotation.x += dt * 5; this.eje.rotation.z += dt * 3; const a = this.B('armL'), b = this.B('armR'); a.rotation.set(Math.sin(m.t * 40) * .6, 0, 1.6); b.rotation.set(-Math.sin(m.t * 40) * .6, 0, -1.6); if (m.t > .75) this.root.visible = false; return; }
     const m = this.muerto; m.t += dt; const piso = { head: .42, hips: .30, footL: .12, footR: .12 };
     for (const q of m.piezas) {
       q.v.y -= 22 * dt; q.b.position.addScaledVector(q.v, dt); q.r.x += q.w.x * dt; q.r.y += q.w.y * dt; q.r.z += q.w.z * dt; q.b.rotation.copy(q.r);
