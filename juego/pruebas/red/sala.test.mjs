@@ -107,8 +107,16 @@ test('partida: 8 aparatos con retraso, variación y cortes', { timeout: 60_000 }
   }
   // Los eventos llegan completos y en orden
   const mando = ciclo.eventos.map((e) => JSON.stringify(e)); assert.ok(mando.length > 20);
-  await hasta(() => { cs.forEach((c, i) => { c.stateAt(); med[i].lista.push(...c.takeEvents()); }); return med.every((q) => q.lista.length >= mando.length); }, 2000, 'últimos eventos');
-  for (const q of med) { assert.deepEqual(q.lista.map((e) => JSON.stringify(e)), mando); }
+  // Tu propio tiro y tu dash salen en tu pantalla al apretar, antes de que conteste el anfitrión (adelanto.js): ésos se cuentan aparte.
+  const mio = (e, i) => e.i === i && (e.e === 'throw' || e.e === 'dash'), ajenos = (l, i) => l.filter((e) => !mio(e, i)).map((e) => JSON.stringify(e)), cuantos = (l, i, k) => l.filter((e) => mio(e, i) && e.e === k).length;
+  await hasta(() => { cs.forEach((c, i) => { c.stateAt(); med[i].lista.push(...c.takeEvents()); }); return med.every((q, i) => ajenos(q.lista, i).length >= ajenos(ciclo.eventos, i).length); }, 2000, 'últimos eventos');
+  med.forEach((q, i) => {
+    assert.deepEqual(ajenos(q.lista, i), ajenos(ciclo.eventos, i));
+    for (const k of ['throw', 'dash']) {
+      const hubo = cuantos(ciclo.eventos, i, k), vio = cuantos(q.lista, i, k); if (vio !== hubo) t.diagnostic(`J${i}: ${k} suyos ${vio} en su pantalla, ${hubo} en la anfitriona`);
+      assert.ok(vio >= hubo, `J${i}: no se pierde ningún ${k} suyo (${vio} de ${hubo})`); assert.ok(vio <= hubo + 2 + hubo * 0.15, `J${i}: ni salen de más (${vio} de ${hubo})`);
+    }
+  });
   h.close();
 });
 

@@ -58,8 +58,11 @@ export function conRed(App) {
     async jugar(o) {
       const s = this.sala, W = this.mesa;
       if (s && W && !o.stage) {
-        W._sala(); const [min, max] = limites(o.modo), n = W.lista.length;
-        if (n > max) { this.ui.aviso(`${MODOS[o.modo].n} es para ${max} y ya son ${n}. Escojan otro modo.`, { icono: 'persona', color: '#ff9f1a', dur: 5000 }); this.copa = null; if (s.fase !== 'sala') s.backToLobby(); this.ui.ir('modos'); return undefined; }
+        W._sala(); const [min, max] = limites(o.modo);
+        if (W.lista.length > max && s.fase !== 'sala') { s.backToLobby(); W._sala(); }
+        for (let b, k = 8; k-- && W.lista.length > max && (b = [...W.lista].reverse().find((a) => a.tipo === 'bot'));) { s.removeSlot(b.i); W._sala(); } // primero salen los bots de relleno
+        const n = W.lista.length;
+        if (n > max) { this.ui.aviso(`${MODOS[o.modo].n} es para ${max} y ya son ${n}. Escojan otro modo.`, { icono: 'persona', color: '#ff9f1a', dur: 5000 }); this.copa = null; this.ui.ir('modos'); return undefined; }
         while (W.lista.length < min) W.bot();
         if ((o.modo === 'equipos' || o.modo === 'cascarita') && new Set(W.lista.map((a) => (a.team ? 1 : 0))).size < 2) W.equilibra();
         o = { ...o, jugadores: W.jugadores() };

@@ -3,12 +3,13 @@
 // Usa los mismos números y la misma geometría que la simulación. Cuando llega la foto del
 // anfitrión se corrige: se parte de la posición oficial, se repiten las entradas que el
 // anfitrión aún no había visto y la diferencia se disuelve en ~100 ms (no se ve el jalón).
-// Solo predice movimiento, dash y puntería. Los golpes, gorras y KOs siempre los decide el anfitrión.
+// Predice movimiento, dash, puntería y cómo sale tu tiro (adelanto.js). Los golpes y KOs siempre los decide el anfitrión.
 // ─────────────────────────────────────────────────────────────
 import { TUNING } from '../sim/datos.js';
 import { ARENAS, Escenario } from '../sim/arenas.js';
 import { defDe } from '../sim/cascarita.js';
 import { NEUTRO, modsDe } from '../sim/cartas.js';
+import { Adelanto } from './adelanto.js';
 import { baja } from '../sim/mate.js'; // la misma de la simulación: con otra cuenta el dash duraba un cuadro de más y al soltar se veía un jalón
 
 const P = TUNING.player, DT = 1 / 60;
@@ -29,6 +30,7 @@ export class Prediccion {
     this.ultDash = false;
     this.peligro = null;
     this.errores = []; this.colocadas = 0; this.fotos = 0;
+    this.adelanto = new Adelanto(i, this.esc); this.estado = null; this.aimT = 0; // aimT: la puntería aguanta tantito al soltar, igual que en la simulación
   }
 
   /** Un tick local (lo llama sendInput). `t` = momento que le toca a ese tick, no cuándo se dibujó. */
@@ -37,7 +39,11 @@ export class Prediccion {
     if (this.pend.length > 90) this.pend.shift();
     this.tIn = t;
     this.ultima = input;
-    if (this.activo) this._paso(this.e, input);
+    if (!this.activo) return;
+    const e = this.e, dash = e.dash, tiene = e.hasCap, carga = e.charge;
+    this._paso(e, input);
+    if (tiene && !e.hasCap) this.adelanto.tira(t, seq, e, carga, e.aimT > 0, this.estado, this.K);
+    if (e.dash > dash) this.adelanto.dash(t, e);
   }
 
   _paso(s, I) {
@@ -46,9 +52,9 @@ export class Prediccion {
     if (ml > 1) { mx /= ml; mz /= ml; ml = 1; }
     if (ml < 0.08) mx = mz = ml = 0;
     const apunta = I.ax * I.ax + I.az * I.az > 0.04;
-    if (apunta) s.aim = Math.atan2(I.az, I.ax); else if (ml > 0.2) s.aim = Math.atan2(mz, mx);
+    if (apunta) { s.aim = Math.atan2(I.az, I.ax); s.aimT = P.aimKeep; } else { s.aimT = baja(s.aimT); if (s.aimT <= 0 && ml > 0.2) s.aim = Math.atan2(mz, mx); }
     s.dashCd = baja(s.dashCd); s.slow = baja(s.slow); s.slip = baja(s.slip); s.hit = baja(s.hit);
-    if ((apunta || ml > 0.2) && s.hit <= 0) s.face = s.aim;
+    if ((s.aimT > 0 || ml > 0.2) && s.hit <= 0) s.face = s.aim;
     if (I.dash && !s.pDash) s.buf = P.buffer;
     s.pDash = I.dash;
     if (s.juega && s.buf > 0 && s.dashCd <= 0) {
@@ -58,8 +64,9 @@ export class Prediccion {
     s.buf = baja(s.buf);
     // carga: se ve al instante aunque el tiro lo decida el anfitrión
     if (I.fire && s.hasCap && s.juega && !s.gold && (s.charging || !s.pFire)) { s.charging = true; s.charge = Math.min(1, s.charge + DT / (TUNING.cap.chargeTime * K.carga)); }
-    else if (!I.fire) { s.charging = false; s.charge = 0; }
-    s.pFire = I.fire;
+    else if (!I.fire) { if (s.charging && s.hasCap && s.juega && !s.gold && !K.doble) s.hasCap = false; s.charging = false; s.charge = 0; }
+    if (I.hit && !s.pHit && s.charging) { s.charging = false; s.charge = 0; } // el golpe cancela la carga
+    s.pFire = I.fire; s.pHit = I.hit;
 
     if (s.dash > 0) {
       s.vx = s.dx * P.dashSpeed * K.dashV; s.vz = s.dz * P.dashSpeed * K.dashV; s.dash = baja(s.dash); s.resbala = 0.12;
@@ -89,10 +96,11 @@ export class Prediccion {
   foto(p, ack, estado) {
     this.fotos++;
     // entradas ya usadas: fuera (se recuerda la última para saber si el dash venía apretado)
-    while (this.pend.length && ((this.pend[0].seq - ack - 1) & 0xffff) >= 0x7fff) this.ultAck = this.pend.shift().input;
+    while (this.pend.length && ((this.pend[0].seq - ack - 1) & 0xffff) >= 0x7fff) { const q = this.ultAck = this.pend.shift().input; this.aimT = q.ax * q.ax + q.az * q.az > 0.04 ? P.aimKeep : baja(this.aimT); }
+    this.adelanto.foto(p, ack, estado);
     const movible = p.alive && !p.benched && !(p.push > 0) && !(p.stun > 0) && estado.phase === 'play'; // al final de la ronda el anfitrión va en cámara lenta: adelantarse ahí se ve como tirón
     if (!movible) { this.activo = false; return; }
-    this.K = modsDe(estado);
+    this.K = modsDe(estado); this.estado = estado;
     const w = estado.walls;
     if (w) this.esc.setInset(Math.max(0, this.esc.hw0 - w.x1));
     this.esc.tags = (estado.tags || []).map((t) => ({ s: t, ux: Math.cos(t.ang), uz: Math.sin(t.ang), hl: t.len / 2, ht: TUNING.power.tagThick / 2 }));
@@ -102,7 +110,7 @@ export class Prediccion {
     const n = {
       x: p.x, z: p.z, vx: p.vx, vz: p.vz, face: p.face, aim: p.aim, dash: p.dash || 0, dashCd: p.dashCd || 0, slow: p.slow || 0, slip: p.slip || 0, hit: p.hit || 0,
       hasCap: p.hasCap, gold: p.gold, charging: p.charging, charge: p.charge || 0, juega: estado.phase === 'play',
-      pDash: !!q.dash, pFire: !!q.fire, buf: 0, dx: 0, dz: 0, resbala: 0,
+      pDash: !!q.dash, pFire: !!q.fire, pHit: !!q.hit, aimT: this.aimT, buf: 0, dx: 0, dz: 0, resbala: 0,
     };
     if (n.dash > 0) { const l = Math.hypot(p.vx, p.vz) || 1; n.dx = p.vx / l; n.dz = p.vz / l; }
     else if (n.dashCd > 0) n.resbala = Math.max(0, Math.min(0.12, n.dashCd - (P.dashCd * this.K.dashCd - P.dashTime * this.K.dashT - 0.12)));

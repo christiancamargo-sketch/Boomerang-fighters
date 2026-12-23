@@ -25,6 +25,7 @@ const pon = (k, v) => { try { localStorage.setItem(`gorrazo.${k}`, JSON.stringif
 const params = new URLSearchParams(location.search);
 let codigo = limpiaCodigo(params.get('sala') || '');
 const despierto = new Despierto();
+const CUENTA = { pinta: '% pintado', dorada: 'Segundos', reta: 'Racha' }; // qué cuenta el marcador en cada modo
 let c = null;          // SalaCliente
 let perfil = { char: null, gorra: null, name: '', ...lee('perfil', {}) };
 if (!Object.hasOwn(PERSONAJE, perfil.char || '')) { // la primera vez toca al azar: si no, todos llegan de Osote
@@ -476,7 +477,7 @@ function pantallaMando() {
       for (const [sub, k, ...d] of m.g || []) if (sub === 0) SENAL[k]?.(d);
       const l = m.l?.[0]; if (!l) return;
       const antes = h; h = l;
-      dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Puntadas' : (c.cfg || c.config)?.mode === 'cascarita' ? 'Goles' : 'Puntos';
+      dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Puntadas' : (c.cfg || c.config)?.mode === 'cascarita' ? 'Goles' : CUENTA[(c.cfg || c.config)?.mode] || 'Puntos';
       dato('.kos', l.kos);
       if (l.orilla !== antes?.orilla || l.carta !== antes?.carta || l.gorra !== antes?.gorra) { $('.guia', el).textContent = l.carta ? 'Mueve y toca' : l.orilla ? 'Avienta globos' : l.gorra !== 'puesta' ? 'Toca para que regrese' : 'Arrastra y suelta'; el.classList.toggle('orilla', !!l.orilla); el.classList.toggle('escoge', !!l.carta); }
       if (l.gorra !== antes?.gorra) {

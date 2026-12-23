@@ -600,8 +600,10 @@ function lugarDe(state, p) {
     if (r.winner < 0) return 0;
     const k = r.order?.indexOf(p.i) ?? -1; if (k >= 0) return k + 1;
   }
-  return 1 + state.players.filter((x) => x.i !== p.i && (x.score || 0) > (p.score || 0)).length;
+  const mio = cuenta(state, p); return 1 + state.players.filter((x) => x.i !== p.i && cuenta(state, x) > mio).length;
 }
+/** El número que enseña el marcador de la pantalla: en Pinta es el porcentaje y en La reta los que llevas al hilo. */
+const cuenta = (state, p) => (state.mode === 'pinta' ? Math.round(state.share?.[p.i] || 0) : state.mode === 'reta' ? p.streak || 0 : Math.floor(p.score || 0));
 
 /** Lo que necesita saber un mando sobre su jugador. */
 export function resumenJugador(state, i) {
@@ -615,7 +617,7 @@ export function resumenJugador(state, i) {
   const activo = !!p.alive && !p.benched, orilla = !activo && !!state.banqueta?.some((b) => b.i === i);
   if (orilla) gorra = 'puesta'; // en la banqueta siempre hay globo que aventar
   return {
-    i, vivo: activo, banca: !!p.benched, gorra, score: Math.floor(p.score || 0), kos: p.kos || 0, vidas: p.lives ?? null, poder: p.power || null, escudo: !!p.shield,
+    i, vivo: activo, banca: !!p.benched, gorra, score: cuenta(state, p), kos: p.kos || 0, vidas: p.lives ?? null, poder: p.power || null, escudo: !!p.shield,
     dash: p.dashCd > 0.02 ? 1 : 0, atur: p.stun > 0 ? 1 : 0, oro: !!p.gold, lata: !!p.hot, team: p.team ?? 0, rev: activo ? 0 : Math.ceil(p.respawnT || 0), orilla,
     carta: state.phase === 'carta' && state.carta?.quien === i && !state.carta.id ? 1 : 0,
     lugar: lugarDe(state, p), de: state.players.length, eq: state.teamScore || state.stage ? 1 : 0,
@@ -769,19 +771,20 @@ export class SalaCliente extends Emisor {
     for (const [sub, pr] of this._pred) {
       const k = s.players.findIndex((p) => p.i === pr.i);
       if (k < 0) continue;
-      const m = pr.en(t, s.players[k], this.pausada);
-      if (!m) continue;
+      const m = pr.en(t, s.players[k], this.pausada), g = pr.adelanto?.gorra(t, s, this.pausada);
+      if (!m && !g) continue;
       if (r === s) r = { ...s, players: s.players.slice() };
       r.players[k] = { ...s.players[k], ...m };
+      if (g) { r.players[k].hasCap = false; r.caps = [...r.caps.filter((c) => c.id !== g.id), g]; }
     }
     return r;
   }
 
   /** Eventos cuyo momento ya se está dibujando. Llámalo después de stateAt(). */
   takeEvents() {
-    if (!this._ev.length) return [];
-    const tick = this.linea.tick, r = [];
-    while (this._ev.length && (this._ev[0][0] <= tick || this._ev.length > 400)) r.push(...this._ev.shift()[1]);
+    const tick = this.linea.tick, r = [], l = [...this._pred.values()].map((p) => p.adelanto).filter(Boolean), t = l.length ? this.ahora() : 0;
+    for (const a of l) r.push(...a.saca()); // lo tuyo suena y se ve al apretar; cuando llega el aviso del anfitrión, ya no se repite
+    while (this._ev.length && (this._ev[0][0] <= tick || this._ev.length > 400)) for (const e of this._ev.shift()[1]) if (!l.some((a) => a.yaSeVio(e, t))) r.push(e);
     this.datos.eventos += r.length;
     return r;
   }
