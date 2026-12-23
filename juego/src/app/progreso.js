@@ -50,7 +50,7 @@ export const sellosDe = (id) => G.d.historia.niveles[id]?.sellos || [false, fals
 export const totalSellos = () => Object.values(G.d.historia.niveles).reduce((a, n) => a + n.sellos.filter(Boolean).length, 0);
 export const pasado = (id) => !!G.d.historia.niveles[id]?.sellos[0];
 export function abierto(id) { const i = NIVELES.findIndex((n) => n.id === id); return i <= 0 || pasado(NIVELES[i - 1].id) || pasado(id) || (i === 1 && G.d.historia.visto.saltoTutorial); }
-export const siguiente = () => NIVELES.find((n) => !pasado(n.id) && abierto(n.id)) || null;
+export const siguiente = () => NIVELES.find((n) => !pasado(n.id) && abierto(n.id) && !(n.id === 'c0' && G.d.historia.visto.saltoTutorial)) || null;
 export function guardaNivel(id, sellos) { const H = G.d.historia.niveles, a = H[id]?.sellos || [false, false, false], n = a.map((v, i) => v || !!sellos[i]), nuevos = n.filter((v, i) => v && !a[i]).length, primera = !a[0] && n[0]; H[id] = { sellos: n }; const premios = []; if (primera) for (const [t, x] of PREMIOS_JEFE[id] || []) if (G.da(t, x)) premios.push({ tipo: t, id: x }); const tot = totalSellos(); for (const [q, t, x] of PREMIOS_SELLOS) if (tot >= q && G.da(t, x)) premios.push({ tipo: t, id: x }); G.d.perfil.gotas += nuevos * 15; if (id === 'c6j' && n[0]) G.d.historia.fin = true; G.guarda(); return { nuevos, primera, premios, gotas: nuevos * 15 }; }
 
 // ── Logros ──

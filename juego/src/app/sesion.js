@@ -20,10 +20,23 @@ export class Sesion {
   }
   monta() { const { mundo, audio } = this.app; mundo.monta({ arena: this.o.cfg.arena, jugadores: this.jug, semilla: this.o.cfg.mode === 'historia' ? undefined : this.o.cfg.seed, opciones: { modo: this.o.cfg.mode, equipos: this.o.cfg.mode === 'equipos' || this.o.cfg.mode === 'cascarita', solo: this.solo && this.humanos.length === 1, banqueta: !!this.o.cfg.rules?.banqueta && this.jug.length > 2, retrato: (j, listo) => { const im = new Image(); im.onload = () => listo(im); this.app.retratos.pon(im, () => this.app.retratos.crew(j.char, j.look, 'risa')); } } }); audio.setPlayers(this.jug.map((j) => ({ char: j.char, local: j.local }))); }
 
-  _entrada(j) { const t = this.toqueCarta; if (t && t.i === j.i) { if (this.S.phase !== 'carta' || performance.now() > t.hasta) this.toqueCarta = null; else return { ...NADA, ax: t.k - 1, az: t.k === 1 ? -1 : 0, fire: true }; } const p = this.S?.banqueta?.find((b) => b.i === j.i) || this.S?.players[j.i], E = this.app.entrada; if (!j.dev) return NADA; return E.lee(j.dev, { solo: this.solo, aPiso: this.aPiso || (this.aPiso = (x, y) => this.app.aPiso(x, y)), yo: p }); }
+  _entrada(j) { const t = this.toqueCarta; if (t && t.i === j.i) { if (this.S.phase !== 'carta' || performance.now() > t.hasta) this.toqueCarta = null; else return { ...NADA, ax: t.k - 1, az: t.k === 1 ? -1 : 0, fire: true }; } const p = this.S?.banqueta?.find((b) => b.i === j.i) || this.S?.players[j.i], E = this.app.entrada; if (!j.dev) return NADA; const o = E.lee(j.dev, { solo: this.solo, aPiso: this.aPiso || (this.aPiso = (x, y) => this.app.aPiso(x, y)), yo: p }); if (o.hit && !o.ax && !o.az) this._encara(o, j.i, p); return o; }
+  /** GOLPE sin apuntar: te volteas solo hacia la gorra que ya casi te pega. Nadie voltea la palanca a tiempo la primera vez. */
+  _encara(o, i, p) {
+    let m = .42, g = null; for (const c of this.S?.caps || []) { if (c.st === 'ground' || (c.st === 'deflect' ? c.by : c.owner) === i) continue; const q = this.S.players[c.st === 'deflect' ? c.by : c.owner]; if (q && q.team === this.S.players[i]?.team) continue; const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz), v = Math.hypot(c.vx, c.vz); if (v < 1 || d < .1 || -(dx * c.vx + dz * c.vz) < d * v * .8) continue; if (d / v < m) { m = d / v; g = [dx / d, dz / d]; } }
+    if (g) [o.ax, o.az] = g;
+  }
 
+  /** Entre rondas, el que ya quiere la que sigue aprieta lanzar o dash y el festejo, la carta que escoge un bot y la estampa pasan más rápido. El golpe final y los goles se ven completos. */
+  _deUna(dt) {
+    const S = this.S, F = S.phase, c = S.carta, k = `${F}|${c?.id || ''}|${S.round}`; if (k !== this.uk) { this.uk = k; this.uT = 0; if (this.uya) { this.uya = false; this.prisa = 1; } } this.uT += dt;
+    if (this.tipo !== 'local' || !RONDAS.has(this.o.cfg.mode) || (F !== 'roundEnd' && F !== 'carta')) return false;
+    const b = this.humanos.some((j) => { const e = this._entrada(j); return e.fire || e.dash; }), si = F === 'roundEnd' ? this.m.finPartida == null && this.uT > 1.1 : c.id ? this.uT > .5 : this.jug[c.quien].kind === 'bot' && this.uT > 1;
+    if (si && b && !this.uB) { this.uya = true; this.prisa = 2.5; } this.uB = b; return this.uya;
+  }
   /** Ya cayeron (o están en la banca) todas las personas y solo pelean bots: la ronda corre al doble, y al cuádruple con un botón apretado. */
   _apura(dt) {
+    if (this._deUna(dt)) return;
     const S = this.S, si = this.tipo === 'local' && RONDAS.has(this.o.cfg.mode) && this.humanos.length > 0 && S.phase === 'play' && this.humanos.every((j) => !S.players[j.i].alive || S.players[j.i].benched);
     if (!si) { if (this.prisa !== 1 || this.caidoT) { this.prisa = 1; this.caidoT = 0; this.app.hud.apura(0); } return; }
     this.caidoT += dt; if (this.caidoT < 1.5) return; // primero se ve cómo te sacaron

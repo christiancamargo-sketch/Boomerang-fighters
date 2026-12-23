@@ -27,7 +27,9 @@
 /* Puntadas en celular parado: varias personas en columna bajo la pausa, y de cuatro en adelante en dos renglones */
 .vidas .v{line-height:1}@media (orientation:portrait){.vidas{flex-direction:column;align-items:flex-end;gap:calc(var(--u)*.45)}.vidas .v:has(.ico:nth-child(4)){display:grid;grid-template-columns:repeat(3,auto);font-size:calc(var(--u)*1.2)}.vidas .v:has(.ico:nth-child(7)){grid-template-columns:repeat(4,auto)}.vidas:has(.jg:nth-child(3)) .f{width:calc(var(--u)*2.9);height:calc(var(--u)*2.9)}}
 /* Vida del jefe y ficha de Osote en celular acostado: entre la palanca y los botones, no debajo de ellos */
-@media (max-height:480px) and (orientation:landscape){#hud:has(~ #tactil.ve) .bjefe,#hud:has(~ #tactil.ve) .tuto{left:calc(148px + var(--si));right:calc(216px + var(--sd));width:auto;translate:none;max-width:none}#hud:has(~ #tactil.ve) .tuto>div:nth-child(2){flex:1}}
+@media (max-height:480px) and (orientation:landscape){#hud:has(~ #tactil.ve) .bjefe,#hud:has(~ #tactil.ve) .tuto{left:calc(148px + var(--si));right:calc(216px + var(--sd));width:auto;translate:none;max-width:none}#hud:has(~ #tactil.ve) .tuto>div:nth-child(2){flex:1}#hud:has(~ #tactil.ve) .tuto{bottom:calc(8px + var(--sb));padding-block:.35em}#hud:has(~ #tactil.ve) .tuto img{width:44px;height:44px}#hud:has(~ #tactil.ve) .tuto b{font-size:20px}#hud:has(~ #tactil.ve) .tuto p{font-size:13.5px;line-height:1.2;max-width:none}}
+/* Con el dedo no hace falta repetir el botón en la ficha: ya brilla el de verdad */
+#hud:has(~ #tactil.ve) .tuto .tk{display:none}
 .obj .barra i{background:var(--neon)}
 /* Avisos de latas y golpes en celular parado: debajo del objetivo, de las puntadas y de la carta */
 @media (orientation:portrait){#hud:has(.vidas) .feed{top:calc(var(--u)*15 + var(--sa))}#hud:has(.vidas .jg:nth-child(2)) .feed{top:calc(var(--u)*17.8 + var(--sa))}#hud:has(~ #cartas .cl-ficha):has(.vidas) .feed{top:calc(var(--u)*20.2 + var(--sa))}#hud:has(.vidas .jg:nth-child(3)) .feed{top:calc(var(--u)*24.4 + var(--sa))}}

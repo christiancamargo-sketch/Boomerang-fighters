@@ -23,10 +23,13 @@ export class Hud {
     // recorte de personajes sin cambiar la ropa de quien juega
     this.r.querySelectorAll('.jg img[data-j]').forEach((im) => { const j = J[im.dataset.j]; if (j) this.app.retratos.pon(im, () => this.app.retratos.crew(j.char, { playera: PERSONAJE[j.char].playera, gorra: PERSONAJE[j.char].gorra, ...j.look })); });
   }
-  teclas() { const u = this.app.entrada.ultimo; if (u === 'mando') return { mover: ['Palanca'], lanzar: ['X', 'RT'], dash: ['A'], golpe: ['B'], burla: ['Y'] }; if (u === 'tactil') return { mover: ['Palanca izquierda'], lanzar: ['LANZA'], dash: ['DASH'], golpe: ['GOLPE'], burla: ['BURLA'] }; const A = TECLAS.t1.ayuda; return { mover: [A.mover, '←↑↓→'], lanzar: ['Clic', A.lanzar], dash: [A.dash, 'Q'], golpe: ['Clic der.', A.golpe], burla: [A.burla] }; }
-  pistas(ses) { if (!ses.humanos.length || this.app.entrada.ultimo === 'tactil' || this.nivel?.type === 'tutorial') return; if ((this.app.G.d.stats.partidas || 0) > 4 && ses.solo) return; const k = this.teclas(), K = (l) => l.map((x) => `<kbd>${x}</kbd>`).join(''); const n = nodo(`<div class="pista"><span>${K(k.mover)} Mover</span><span>${K(k.lanzar)} Lanzar</span><span>${K(k.golpe)} Golpe</span><span>${K(k.dash)} Dash</span><span>${K(k.burla)} Burla</span></div>`); this.r.appendChild(n); this.pistaT = 9; this.pi = n; }
+  /** dev: con qué juega esa persona cuando hay varias en esta pantalla; sin él, lo último que se usó. */
+  teclas(dev) { const u = dev && !this.s?.solo ? (dev[0] === 'm' ? 'mando' : dev) : this.app.entrada.ultimo; if (TECLAS[u]) { const A = TECLAS[u].ayuda; return { mover: [A.mover], lanzar: [A.lanzar], dash: [A.dash], golpe: [A.golpe], burla: [A.burla] }; } if (u === 'mando') return { mover: ['Palanca'], lanzar: ['X', 'RT'], dash: ['A'], golpe: ['B'], burla: ['Y'] }; if (u === 'tactil') return { mover: ['Palanca izquierda'], lanzar: ['LANZA'], dash: ['DASH'], golpe: ['GOLPE'], burla: ['BURLA'] }; const A = TECLAS.t1.ayuda; return { mover: [A.mover, '←↑↓→'], lanzar: ['Clic', A.lanzar], dash: [A.dash, 'Q'], golpe: ['Clic der.', A.golpe], burla: [A.burla] }; }
+  pistas(ses) { if (!ses.humanos.length || this.app.entrada.ultimo === 'tactil' || this.nivel?.type === 'tutorial') return; if ((this.app.G.d.stats.partidas || 0) > 4 && ses.solo) return; const K = (l) => l.map((x) => `<kbd>${x}</kbd>`).join(''), fila = (k) => `<span>${K(k.mover)} Mover</span><span>${K(k.lanzar)} Lanzar</span><span>${K(k.golpe)} Golpe</span><span>${K(k.dash)} Dash</span><span>${K(k.burla)} Burla</span>`, H = ses.humanos, tec = ses.solo ? [] : H.filter((j) => TECLAS[j.dev]), hay = H.find((j) => j.dev?.[0] === 'm');
+    // Dos en un teclado: cada quien con sus teclas, y si además hay controles, un renglón para todos ellos.
+    const n = nodo(tec.length ? `<div class="pista filas">${tec.map((j) => `<div><em style="--c:${this.col(j.i)}">${this.nom(j.i)}</em>${fila(this.teclas(j.dev))}</div>`).join('')}${hay ? `<div><em>Controles</em>${fila(this.teclas(hay.dev))}</div>` : ''}</div>` : `<div class="pista">${fila(this.teclas())}</div>`); this.r.appendChild(n); this.pistaT = 9; this.pi = n; }
   oculta(si) { this.r.classList.toggle('no', si); this.cartas.r.classList.toggle('no', si); }
-  quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; delete this.app.raiz.dataset.paso; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; }
+  quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; delete this.app.raiz.dataset.paso; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; this.tk = ''; this.app.mundo.techo = null; }
 
   /** Letrero de lo que pasa MIENTRAS se juega: arriba, chico, para no tapar la pelea. */
   avisa(txt, sub = '', color = '', dur = 1.2) { this.grita(txt, sub, color, dur, 'arriba'); }
@@ -40,7 +43,7 @@ export class Hud {
   evento(e, S) {
     const J = this.s.jug, loc = (i) => J[i]?.local && J[i].kind !== 'bot'; if (this.fut?.evento(e, S)) return;
     switch (e.e) {
-      case 'countdown': this._cuenta(e.n); if (e.n === 3) this._casi(S); break;
+      case 'countdown': if (e.n === 3) { if (this.let?.classList.contains('abajo')) this.let.remove(); this._casi(S); } this._cuenta(e.n); break;
       case 'go': this._cuenta('¡Gorrazo!', true); break;
       case 'ko': { const c = CAUSA[e.cause] || CAUSA.gorrazo; if (!this.coop) { const a = e.by >= 0 && e.by !== e.v; if (this.modo === 'lata' && a) { this.noticia(`<em style="--a:${this.col(e.by)}">${this.nom(e.by)}</em><span>${e.cause === 'lata' ? 'se la dejó a' : 'sacó a'}</span><em style="--b:${this.col(e.v)}">${this.nom(e.v)}</em><b>+1</b>`); if (this.s.solo && loc(e.by)) this.avisa(e.cause === 'lata' ? '¡Se la dejaste!' : '¡Pa’ fuera!', '+1 punto', this.col(e.by), 1.2); break; } this.noticia(a ? `<em style="--a:${this.col(e.by)}">${this.nom(e.by)}</em><span>${c.replace(/[¡!]/g, '').toLowerCase()}</span><em style="--b:${this.col(e.v)}">${this.nom(e.v)}</em>` : `<em style="--a:${this.col(e.v)}">${this.nom(e.v)}</em><span>${c.replace(/[¡!]/g, '').toLowerCase()}</span>`); } break; }
       case 'canTake': if (loc(e.i) && this.s.solo) this.noticia(`<em style="--a:#ccff00">${LATA[e.type]?.n}</em><span>${LATA[e.type]?.d}</span>`); break;
@@ -59,7 +62,7 @@ export class Hud {
       case 'bossHit': if (this.jefe) { this.jefe.classList.remove('dano'); void this.jefe.offsetWidth; if (!e.block) this.jefe.classList.add('dano'); } break;
       case 'bossKo': this.grita('¡Listo!', JEFES[e.type]?.nombre || '', '#ccff00', 1); break;
       case 'objective': if (e.type === 'tutorial') this._tutorial(e, S); else if (e.type === 'infinito') this.grita(`Oleada ${e.have} limpia`, '', '#ccff00', 1.2); break;
-      case 'oops': if (this.modo === 'historia') this.grita('¡Uy!', 'Aquí no pasa nada. Otra vez.', '#f6f4ee', .9); break;
+      case 'oops': if (this.modo === 'historia') this.avisa('¡Uy!', 'Aquí no pasa nada. Otra vez.', '#f6f4ee', .9); break;
       default:
     }
   }
@@ -80,13 +83,22 @@ export class Hud {
   }
 
   cuadro(S, evs, dt) {
-    if (!this.s) return; this.t += dt; for (const e of evs) this.evento(e, S); this.fut?.cuadro(S, dt); if (this.pi && S.phase === 'play' && (this.pistaT -= dt) < 0) { this.pi.classList.add('sale'); const n = this.pi; this.pi = null; setTimeout(() => n.remove(), 500); }
+    if (!this.s) return; this.t += dt; this._techo(); for (const e of evs) this.evento(e, S); this.fut?.cuadro(S, dt); if (this.pi && S.phase === 'play' && (this.pistaT -= dt) < 0) { this.pi.classList.add('sale'); const n = this.pi; this.pi = null; setTimeout(() => n.remove(), 500); }
     if (this.coop) this._coop(S); else this._marcador(S); this._jefe(S); this._orillas(S); this.cartas.cuadro(S, evs, dt);
   }
+  /** Hasta dónde baja el marcador, para que los letreros de los jugadores no queden debajo. */
+  _techo() { const k = `${innerWidth}|${innerHeight}|${this.t > .6}`; if (k === this.tk) return; this.tk = k; const R = [...this.r.querySelectorAll('.marcador>*,.share')].map((n) => n.getBoundingClientRect()).filter((r) => r.width); this.app.mundo.techo = R.length ? { y: Math.max(...R.map((r) => r.bottom)) + 5, x0: Math.min(...R.map((r) => r.left)), x1: Math.max(...R.map((r) => r.right)) } : null; }
   /** Celular parado: no cabe toda la arena, así que en las orillas se asoma la ficha de quien está fuera de cuadro. */
   _orillas(S) {
+    if (S.objective?.type === 'tutorial') this._faro(S);
     const M = this.app.mundo, yo = this.s.solo && this.s.jug.filter((j) => j.local && j.kind !== 'bot').length === 1, si = yo && !this.fut && M.cam.aspect < 1 && (S.phase === 'play' || S.phase === 'countdown'), W = M.w, H = M.h;
     for (const j of this.s.jug) { const p = S.players[j.i]; let n = this.or.get(j.i); if (!si || !p?.alive || p.benched || j.local) { n?.classList.add('no'); continue; } const q = M.aPantalla(p.x, 1, p.z, _q), fuera = q.x < 4 || q.x > W - 4; if (!fuera) { n?.classList.add('no'); continue; } if (!n) { n = nodo(`<div class="orilla" data-l="${esc((j.nombre || '?')[0])}" style="--c:${this.eq ? EQUIPOS[j.team].css : j.color}"></div>`); this.r.appendChild(n); this.or.set(j.i, n); } if (!n.firstChild) { const f = this.r.querySelector(`.jg img[data-j="${j.i}"]`); if (f?.naturalWidth) { const im = new Image(); im.alt = ''; im.className = 'ya'; im.src = f.src; n.appendChild(im); } } /* la foto entra ya cargada: mientras, su color y su inicial */ const iz = q.x < W / 2; n.classList.remove('no'); n.classList.toggle('iz', iz); n.style.transform = `translate(${iz ? 0 : W}px,${Math.max(H * .2, Math.min(H * .74, q.y)).toFixed(1)}px)`; }
+  }
+  /** Práctica: si lo que pide Osote quedó fuera de cuadro, una flecha en la orilla dice para dónde. */
+  _faro(S) {
+    const M = this.app.mundo, W = M.w, H = M.h; let m = null, d = 1e9; if (S.phase === 'play') for (const q of [...S.props, ...S.cans, ...S.foes.filter((f) => f.alive)]) { if (q.hp === 0 && q.type === 'muneco') continue; const p = M.aPantalla(q.x, .8, q.z, _q), f = Math.max(-p.x, p.x - W); if (f < d) { d = f; m = { iz: p.x < W / 2, y: p.y }; } }
+    if (!m || d < -14) { this.faro?.classList.add('no'); return; } if (!this.faro?.isConnected) { this.faro = nodo(`<div class="orilla" style="--c:#ccff00;color:#0b0b0d;display:grid;place-items:center">${ico('diana')}</div>`); this.r.appendChild(this.faro); }
+    this.faro.classList.remove('no'); this.faro.classList.toggle('iz', m.iz); this.faro.style.transform = `translate(${m.iz ? 0 : W}px,${Math.max(H * .22, Math.min(H * .6, m.y)).toFixed(1)}px)`;
   }
   _pon(k, v, f) { if (this.cap[k] !== v) { this.cap[k] = v; f(v); } }
   _marcador(S) {
@@ -98,7 +110,7 @@ export class Hud {
   _num(g, k, v, u) { this._pon(k, v, () => { const a = g.querySelector('.p'), an = +a.dataset.v || 0; a.textContent = v + u; a.dataset.v = v; g.querySelectorAll('.pip i').forEach((x, i) => x.classList.toggle('si', i < v)); if (v > an && !['pinta', 'dorada'].includes(this.modo)) { g.classList.remove('sube'); void g.offsetWidth; g.classList.add('sube'); } }); }
   _coop(S) {
     const o = S.objective, st = this.nivel; if (this.obj && o) {
-      const N = NIVEL[st?.id]; let t = N?.meta || (this.modo === 'aguante' ? `Oleada ${S.wave?.n || 1}` : 'Práctica libre'), d = ''; if (S.timeLeft != null) d = tiempo(S.timeLeft); else if (o.type === 'oleadas' || o.type === 'duelo' || o.type === 'blancos') d = `${o.have}/${o.need}`; else if (o.type === 'defensa' && S.wave) d = `Oleada ${Math.max(1, S.wave.n)}/${S.wave.total}`; else if (o.type === 'escolta') d = `${Math.floor(o.have)}%`; if (S.timeLeft != null && o.need > 0) d = `${o.have}/${o.need} · ${d}`; const val = S.props.find((p) => p.type === 'carrito' || p.type === 'tinta'); if (val) d += ` · Vida ${val.hp}`; const pr = S.timeLeft != null && S.timeLeft < 10;
+      const N = NIVEL[st?.id]; let t = N?.meta || (this.modo === 'aguante' ? `Oleada ${S.wave?.n || 1}` : 'Práctica libre'), d = ''; if (o.type === 'tutorial') t = `Paso ${Math.min(o.total, (o.idx || 0) + 1)} de ${o.total}`; if (S.timeLeft != null) d = tiempo(S.timeLeft); else if (o.type === 'oleadas' || o.type === 'duelo' || o.type === 'blancos') d = `${o.have}/${o.need}`; else if (o.type === 'defensa' && S.wave) d = `Oleada ${Math.max(1, S.wave.n)}/${S.wave.total}`; else if (o.type === 'escolta') d = `${Math.floor(o.have)}%`; if (S.timeLeft != null && o.need > 0) d = `${o.have}/${o.need} · ${d}`; const val = S.props.find((p) => p.type === 'carrito' || p.type === 'tinta'); if (val) d += ` · Vida ${val.hp}`; const pr = S.timeLeft != null && S.timeLeft < 10;
       this._pon('ob', t, () => { this.obj.querySelector('b').textContent = t; }); this._pon('ov', o.need ? Math.min(1, o.have / o.need) : 0, (v) => { this.obj.querySelector('.barra i').style.setProperty('--v', v.toFixed(3)); }); this.obj.querySelector('.barra').classList.toggle('oculto', !o.need || o.type === 'tutorial' || o.type === 'jefe'); const x = o.extra, tx = x ? EXTRA[x.type]?.(x.value) : ''; let xv = ''; if (x && !['tiempo', 'intacto'].includes(x.type)) xv = ` (${x.have}/${x.value})`; else if (x?.type === 'tiempo') xv = ` · ${Math.max(0, x.value - x.have)}s`; this._pon('ox', `${d}|${tx}${xv}|${x?.done}|${pr}`, () => { this.obj.querySelector('.x').innerHTML = `${d ? `<b class="num" style="font-style:normal;font-size:1.35em;${pr ? 'color:#ff6a5a' : ''}">${d}</b>` : ''}${tx ? `${ico('sello')}<span>${tx}${xv}</span>` : ''}`; this.obj.querySelector('.x').classList.toggle('si', !!x?.done && x.type !== 'tiempo' && x.type !== 'intacto'); });
       if (this.hv && o.type === 'tutorial') this._pon('hv', `${o.have}/${o.need}`, (v) => { this.hv.textContent = v; });
     } else if (this.obj) this.obj.classList.add('oculto');

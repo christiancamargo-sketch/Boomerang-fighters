@@ -51,7 +51,7 @@ export const capituloDe = (id) => CAPITULOS[+id[1]];
 const L = 'lienzo', O = 'osote', M = 'michi', G = 'gotita', D = 'don';
 export const NIVEL = {
   c0: { nombre: 'Primera noche', meta: 'Aprende lo básico con Osote',
-    antes: [[O, 'normal', '¿Estás bien? Se fue la luz… y el color también.'], [L, 'susto', 'Yo ya estaba en blanco. A mí no se me nota.'], [O, 'normal', 'Mira arriba de tu cabeza. ¿Qué traes?'], [L, 'normal', '¿Una gorra?'], [O, 'feliz', 'Una gorra que siempre regresa. Ven, te enseño antes de que nos caigan encima.']],
+    antes: [[O, 'normal', '¿Estás bien? Se fue la luz… y el color también.'], [L, 'susto', 'Yo ya estaba en blanco. A mí no se me nota.'], [O, 'feliz', 'Pero traes gorra, y esa siempre regresa. Ven, te enseño antes de que nos caigan encima.']],
     despues: [[O, 'feliz', 'Nada mal para tu primera noche.'], [G, 'susto', '¡Se están llevando las bardas! ¡Bueno, el color de las bardas!'], [O, 'enojo', 'Al callejón. Y no suelten la gorra.']] },
 
   c1n1: { nombre: 'Copias en la banqueta', meta: 'Vence a todas las copias', pista: 'Las copias se alistan antes de tirar. Hazte a un lado y contesta.',
@@ -138,10 +138,10 @@ export const NIVEL = {
  * tactil / mando: { d, k } cuando ahí se hace distinto (k = lo que dice el botón en ese momento).
  */
 export const TUTORIAL = {
-  mover: { t: 'Muévete', d: 'Pisa las marcas del piso.', ayuda: '{mover}', tactil: { d: 'Pon el pulgar izquierdo donde quieras y arrastra. Pisa las marcas.' } },
-  lanzar: { t: 'Lanza la gorra', d: 'Apunta con el ratón. Déjalo apretado y sale más fuerte.', ayuda: '{lanzar}', tactil: { d: 'Un toque y sale. Arrastra el botón para apuntar; déjalo apretado para más fuerza.' }, mando: { d: 'Apunta con la palanca. Déjalo apretado y sale más fuerte.' } },
-  atrapar: { t: 'Atrápala', d: 'La gorra regresa sola. Recíbela dos veces.', ayuda: '{lanzar}' },
-  llamar: { t: 'Llámala', d: '¿Se quedó tirada? Aprieta lanzar otra vez y vuelve a tu mano.', ayuda: '{lanzar}', tactil: { d: '¿Se quedó tirada? El botón ahora dice LLAMA. Tócalo y vuelve.', k: ['LLAMA'] } },
+  mover: { t: 'Muévete', d: 'Pisa las marcas del piso.', ayuda: '{mover}', tactil: { d: 'Arrastra el pulgar izquierdo y pisa las marcas.' } },
+  lanzar: { t: 'Lanza la gorra', d: 'Apunta con el ratón. Déjalo apretado y sale más fuerte.', ayuda: '{lanzar}', tactil: { d: 'Toca LANZA. Si lo arrastras, apuntas.' }, mando: { d: 'Apunta con la palanca. Déjalo apretado y sale más fuerte.' } },
+  atrapar: { t: 'Atrápala', d: 'Tírala y espérala: regresa sola. Recíbela dos veces.', ayuda: '{lanzar}' },
+  llamar: { t: 'Llámala', d: '¿Se quedó tirada? Aprieta lanzar otra vez y vuelve a tu mano.', ayuda: '{lanzar}', tactil: { d: '¿Se quedó tirada? Toca LLAMA y vuelve a tu mano.', k: ['LLAMA'] } },
   dash: { t: 'Dash', d: 'Un jalón rápido para esquivar y cruzar huecos. Haz dos.', ayuda: '{dash}' },
   golpe: { t: '¡Zaz!', d: 'De cerca, pega con la gorra en la mano.', ayuda: '{golpe}' },
   desviar: { t: 'Regrésasela', d: 'Pégale a la gorra que te lanzan, justo antes de que llegue.', ayuda: '{golpe}' },

@@ -45,7 +45,7 @@ export class App {
 
   async arranca({ carga } = {}) {
     this.menosMov = matchMedia?.('(prefers-reduced-motion: reduce)').matches; const q = (s) => this.raiz.querySelector(s), aj = this.G.aj; carga?.(.15);
-    this.entrada = new Entrada(); this.pantallas = { ...inicio, ...partida, ...ropa, ...historia, ...wifi }; this.ui = new UI(q('#ui'), this); this.hud = new Hud(q('#hud'), this); this.tactil = this.entrada.tactil = new Tactil(q('#tactil')); this.entrada.alPausa = (auto) => this.pausar(auto);
+    this.entrada = new Entrada(); this.pantallas = { ...inicio, ...partida, ...ropa, ...historia, ...wifi }; this.ui = new UI(q('#ui'), this); this.hud = new Hud(q('#hud'), this); this.tactil = this.entrada.tactil = new Tactil(q('#tactil')); this.entrada.alPausa = (auto) => this.pausar(auto); this.entrada.sentado = (dev) => !!this.sesion?.humanos.some((j) => j.dev === dev);
     this.mundo = new Mundo(q('#lienzo'), { calidad: aj.calidad === 'auto' ? undefined : aj.calidad }); this.mundo.calidadFija = aj.calidad !== 'auto'; await this.mundo.prepara(); this._cuidaVideo(q('#lienzo')); carga?.(.6); this.vitrina = new Vitrina(this.mundo); this.vitrina.alAterrizar = () => this.snd('bounce_madera', { vol: .4 }); suenaVitrina(this); this.mundo.alAmbiente = (arena, amb) => audio.ambiente(arena, amb); this.mundo.alTrueno = () => audio.thunder(); this.retratos = new Retratos(this.mundo); this.cine = new Cine(this); this.aplicaAjustes();
     const au = globalThis.GORRAZO_AUDIO; audio.init(au || (async (f) => { const r = await fetch(`audio/${f}`); if (!r.ok) throw new Error(f); return f.endsWith('.json') ? r.json() : r.arrayBuffer(); })).catch(() => {}); carga?.(1);
     this.servidor = await hayServidor(); this.codigoUrl = codigoDeLaDireccion(); addEventListener('pointermove', (e) => { if (!this.sesion && e.pointerType === 'mouse') this.vitrina.puntero?.(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }); addEventListener('beforeunload', () => { this.G.ya(); }); let ult = performance.now();
@@ -68,7 +68,7 @@ export class App {
   sinEscena() { if (this.vitrinaOn) { this.vitrina.desmonta(); this.vitrinaOn = false; this.escK = ''; } }
 
   // ── Jugar ──
-  mesaNueva(sala = null) { this.mesa?.cierra(); const m = this.mesa = new Mesa(sala); if (!sala) { m.persona('t1'); const n = this.G.d.ultima.bots ?? 3; for (let i = 0; i < n; i++) m.bot(); } return m; }
+  mesaNueva(sala = null) { this.mesa?.cierra(); const m = this.mesa = new Mesa(sala); if (!sala) { m.persona('t1'); const n = this.G.d.ultima.bots ?? 3; for (let i = 0; i < n; i++) m.bot(undefined, true); } return m; }
   /** Cambia de pantalla debajo de la cortina y la levanta. */
   pasa(id, p) { this.ui.ocupada = false; this.ui.ir(id, p); return this.ui.destapa(); }
   /** Arma y arranca una partida. o: { modo, arena, puntos, reglas, jugadores, stage, dificultad, vel, latas, semilla, alFin } */
@@ -79,9 +79,9 @@ export class App {
   /** Cartas locas y banqueta según el modo; en la Copa hay cartas en todas las pruebas por rondas. */
   _deFabrica(modo) { const r = {}; for (const k in REGLA_EN) if (modo in REGLA_EN[k].modos) r[k] = reglaDeFabrica(k, modo) || (k === 'cartas' && !!this.copa); return r; }
   async _jugar(o) {
-    await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const arena = !o.arena || o.arena === 'azar' ? ORDEN_ARENAS[Math.random() * ORDEN_ARENAS.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos' || M.id === 'cascarita';
-    let cfg = { mode: M.id, arena, points: o.puntos || undefined, rules: { ...this._deFabrica(M.id), ...(o.reglas || {}) }, seed: o.semilla ?? (Math.random() * 0x7fffffff | 0), stage: o.stage, difficulty: o.dificultad, cansEvery: o.latas, slots: jugadores.map((j) => ({ name: j.nombre, kind: j.kind, char: j.char, look: j.look, difficulty: j.difficulty, ...(equipos ? { team: j.team } : {}) })) };
-    const st = o.stage && (typeof o.stage === 'string' ? nivelSim(o.stage) : o.stage); if (st?.arena) cfg.arena = st.arena; this.conf = { ...o, arena: cfg.arena }; this.nivelAct = st || null; rivales(st?.type === 'cascarita');
+    await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); this.sesion?.cierra(); this.sesion = null; const M = MODES[o.modo === 'copa' ? 'gorrazo' : o.modo], sala = this.sala; const azar = !o.arena || o.arena === 'azar', otras = ORDEN_ARENAS.filter((a) => a !== this.conf?.arena), arena = azar ? otras[Math.random() * otras.length | 0] : o.arena, jugadores = o.jugadores, equipos = M.id === 'equipos' || M.id === 'cascarita';
+    let cfg = { mode: M.id, arena, points: o.puntos || undefined, rules: { ...this._deFabrica(M.id), ...(o.reglas || {}) }, seed: o.semilla ?? (Math.random() * 0x7fffffff | 0), stage: o.stage, difficulty: o.dificultad, cansEvery: o.latas, ...(o.corta && !sala ? { intro: .35 } : {}), /* en la revancha ya conocen el lugar */ slots: jugadores.map((j) => ({ name: j.nombre, kind: j.kind, char: j.char, look: j.look, difficulty: j.difficulty, ...(equipos ? { team: j.team } : {}) })) };
+    const st = o.stage && (typeof o.stage === 'string' ? nivelSim(o.stage) : o.stage); if (st?.arena) cfg.arena = st.arena; this.conf = { ...o, arena: cfg.arena, azar }; this.nivelAct = st || null; rivales(st?.type === 'cascarita');
     let tipo = 'local'; if (sala && !o.stage) { const { slots, ...r } = cfg; cfg = sala.start(r); tipo = 'anfitrion'; }
     const s = new Sesion(this, { cfg, jugadores, tipo, sala, vel: o.vel, alFin: (r) => (o.alFin ? o.alFin(r) : this.finPartida(r)), esperaFin: o.stage ? .3 : .6 }); await this._entraSesion(s, st); this.arrancando = false; return s;
   }
@@ -108,7 +108,7 @@ export class App {
   // ── Historia ──
   /** Un nivel completo: escenas de antes, partida, escenas de después y sellos. */
   async nivel(id, { jugadores, saltar = false } = {}) {
-    const st = nivelSim(id), H = this.G.d.historia, visto = H.visto[id]; if (id === 'c0' && !H.visto.intro) { await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); const ab = this.pasa('vineta', { l: INTRO }), fin = this.ui.top; await ab; await new Promise((ok) => { fin.listo = ok; }); H.visto.intro = true; this.G.guarda(); }
+    const st = nivelSim(id), H = this.G.d.historia, visto = H.visto[id]; if (id === 'c1n1' && !H.visto.intro) { await this.ui.tapa(); this.ui.limpia(); this.sinEscena(); const ab = this.pasa('vineta', { l: INTRO }), fin = this.ui.top; await ab; await new Promise((ok) => { fin.listo = ok; }); H.visto.intro = true; this.G.guarda(); }
     const J = jugadores || this.jugHistoria || [this.yo()]; this.jugHistoria = J; const s = await this.jugar({ modo: st.type === 'cascarita' ? 'cascarita' : 'historia', stage: id, dificultad: H.dificultad, jugadores: elencoNivel(st, J, H.dificultad), alFin: (r) => this.finNivel(id, r) }); if (!s) return;
     if (!visto || !saltar) { s.quieta = true; this.entrada.enJuego = false; this.hud.oculta(true); const b = st.boss; s.sinJefe = !!b; if (NIVEL[id].antes?.length && !(saltar && visto)) await this.dialogo(NIVEL[id].antes, s); if (this.sesion !== s) return; if (b) await this.presenta(b, s); if (this.sesion !== s) return; H.visto[id] = true; this.G.guarda(); this.mundo.toma(null); this.hud.oculta(false); this.entrada.enJuego = true; s.quieta = false; s.acu = 0; }
   }

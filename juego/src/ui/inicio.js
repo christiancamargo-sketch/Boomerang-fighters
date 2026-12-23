@@ -16,10 +16,12 @@ const nombrePremio = (p) => p.tipo === 'crew' ? PERSONAJE[p.id].nombre : p.id;
 /** La crew de la portada: quien juega al frente, con su ropa. */
 export function crewPortada(G) { const p = G.d.perfil.char, real = PLAYERAS.filter((x) => x.real).map((x) => x.id), l = ['osote', 'michi', 'seri', 'gotita', 'axo', 'pegote'].filter((c) => c !== p).slice(0, 4); return { protagonista: { char: p, ...G.look(p) }, crew: l.map((c, i) => ({ char: c, playera: PERSONAJE[c].playera, gorra: PERSONAJE[c].gorra, r: real[i] })) }; }
 
+/** En el celular, la primera vez se entra derecho a jugar con Osote; el menú espera. */
+const estreno = (app) => { const G = app.G.d; return app.entrada.ultimo === 'tactil' && !G.stats.partidas && !G.historia.visto.c0 && !G.historia.visto.saltoTutorial; };
 const portada = (app) => ({
-  html: `<div class="logo">${app.logo}</div><div class="porlinea" data-e="16"><img data-fija src="${app.marca.logo}" alt="INKCAP"><span>presenta: ponte la gorra.</span></div><button class="btn neon toca primero" data-f data-a="entra" data-e="20" data-inicio>${app.entrada.ultimo === 'tactil' ? 'Toca para jugar' : 'Dale para jugar'}</button>${app.entrada.ultimo === 'tactil' ? '' : '<small class="nota" data-e="24">Cualquier tecla o botón</small>'}`,
+  html: `<div class="logo">${app.logo}</div><div class="porlinea" data-e="16"><img data-fija src="${app.marca.logo}" alt="INKCAP"><span>presenta: ponte la gorra.</span></div><div class="fila"><button class="btn neon toca primero" data-f data-a="entra" data-e="20" data-inicio>${app.entrada.ultimo === 'tactil' ? 'Toca para jugar' : 'Dale para jugar'}</button>${estreno(app) ? '<button class="btn chico yase" data-f data-a="menu" data-e="24">Ya sé jugar</button>' : ''}</div>${app.entrada.ultimo === 'tactil' ? '' : '<small class="nota" data-e="24">Cualquier tecla o botón</small>'}`,
   escena: { modo: 'portada', lado: 'izq', ...(innerWidth > innerHeight ? { zona: [.44, .05, .99, .95] } : {}), tema: 'tinta', ...crewPortada(app.G) }, musica: 'menu', atras: false, ayudas: false,
-  vivo(el) { el.addEventListener('click', (e) => { if (!e.target.closest('[data-a]')) this.acc.entra(); }); app.audio.stinger('intro'); }, nav(d) { if (d !== 'atras') { this.acc.entra(); } return true; }, acc: { entra() { app.audio.unlock(); app.snd('whistle'); app.ui.ir('principal'); } },
+  vivo(el) { el.addEventListener('click', (e) => { if (!e.target.closest('[data-a]')) this.acc.entra(); }); app.audio.stinger('intro'); }, nav(d) { if (d !== 'atras') { this.acc.entra(); } return true; }, acc: { entra() { app.audio.unlock(); app.snd('whistle'); if (estreno(app)) app.nivel('c0'); else app.ui.ir('principal'); }, menu() { app.audio.unlock(); app.snd('whistle'); app.G.d.historia.visto.saltoTutorial = true; app.G.guarda(); app.ui.ir('principal'); } },
 });
 
 /** Cada opción pinta el fondo del color de la pantalla a la que lleva, y quien va al frente reacciona. */
