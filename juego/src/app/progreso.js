@@ -11,7 +11,7 @@ export const semillaDe = (t) => { let h = 2166136261; for (const c of t) { h ^= 
 export const xpNivel = (n) => 100 + (n - 1) * 45;       // lo que cuesta pasar del nivel n al n+1
 export const NIVEL_MAX = 40;
 
-/** Lo que dan en gotas subir de nivel y cada sello nuevo. Medido: con esto la primera prenda épica (600) se junta al final del segundo capítulo, no a los diez minutos. */
+/** Lo que dan en gotas subir de nivel y cada sello nuevo. Medido con principiantes: la historia deja unas 2,000 gotas por hora; al vencer al primer jefe alcanza para una prenda épica (600) y luego para una de 200 a 350 por capítulo. */
 export const POR_NIVEL = 30, POR_SELLO = 10;
 /** Premios por subir de nivel (además de las gotas): personajes y ropa. */
 export const PREMIOS_NIVEL = { 2: ['crew', 'seri'], 3: ['gorras', 'cuadros'], 4: ['crew', 'zurci'], 5: ['playeras', 'rayas'], 6: ['gorras', 'camuflaje'], 7: ['crew', 'axo'], 8: ['playeras', 'crew'], 10: ['gorras', 'neon'], 12: ['playeras', 'neon'], 14: ['gorras', 'cafe'], 16: ['playeras', 'huesitos'], 20: ['gorras', 'estrellas'], 25: ['playeras', 'sarape'] };

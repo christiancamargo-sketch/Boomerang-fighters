@@ -110,7 +110,7 @@ export const NIVEL = {
     antes: [['cabrito', 'enojo', 'De aquí no me quito.'], [L, 'normal', 'Nadie te dijo que te quitaras.'], ['cabrito', 'enojo', 'Por si acaso.'], [O, 'normal', 'Fíjense en la cabra de fierro: avisa, rasca… y luego pasa.']],
     despues: [['cabrito', 'feliz', 'Me caen bien. No se quitan.']] },
   c5n2: { nombre: 'La bola de estambre', meta: 'Gánales la cascarita a los GENERIK: a tres goles', pista: 'Una gorra cargada es un tiro. Y si tumbas a quien defiende, la portería se queda sola.',
-    antes: [['zurci', 'triste', 'Se llevaron mi bola de estambre. La grande.'], [D, 'normal', 'La regresamos si nos ganan. Nuestro reglamento dice que no nos ganan.'], ['cabrito', 'enojo', '¿A cuántos goles?'], [L, 'feliz', 'A tres. Tú y yo contra las copias.'], ['cabrito', 'feliz', 'Yo defiendo. De ahí sí no me quito.']],
+    antes: [['zurci', 'triste', 'Se llevaron mi bola de estambre. La grande.'], [D, 'normal', 'La regresamos si nos ganan. Nuestro reglamento dice que no nos ganan.'], ['cabrito', 'enojo', '¿A cuántos goles?'], [L, 'feliz', 'A tres. Nosotros contra las copias.'], ['cabrito', 'feliz', 'Yo defiendo. De ahí sí no me quito.']],
     despues: [['zurci', 'feliz', 'Quedó un poco pateada. Mejor: ya tiene historia.'], ['cabrito', 'feliz', '¿Vieron? No me quité.'], [L, 'risa', 'Cabrito, te vi correr hasta la otra portería.'], ['cabrito', 'enojo', 'La portería se me acercó.']] },
   c5n3: { nombre: 'Tiro al blanco', meta: 'Tira todas las dianas de la feria', pista: 'La gorrotota barre parejo. Espera a que dos dianas se crucen y tira una sola vez.',
     antes: [['zurci', 'feliz', 'Les cosí gorras de feria. Talla: sí.'], [G, 'susto', '¡Me queda de sombrilla!'], ['cabrito', 'normal', 'El que tire todas las dianas se lleva el premio.'], [G, 'feliz', '¿Cuál es el premio?'], ['cabrito', 'normal', 'Que no me quite.']],
@@ -128,7 +128,7 @@ export const NIVEL = {
   c6n3: { nombre: 'Todos contra ti', meta: 'Derrota a los clones, de dos en dos', pista: 'No pelees con los dos. Pon un estorbo en medio y ve por uno.',
     antes: [[D, 'normal', 'Te estudié, Lienzo. No tienes nada. Eres el producto perfecto.'], [L, 'triste', '…'], [M, 'enojo', 'Oye. ¿Quién nos trajo hasta aquí?'], [L, 'enojo', 'Yo. Con una gorra en blanco y muchas ganas.']],
     despues: [[L, 'normal', 'No estoy vacío. Estoy por dibujarse.'], [D, 'enojo', 'Eso… eso no viene en el catálogo.']] },
-  c6j: { nombre: 'Don Genérico', meta: 'Apaga La Copiadora y enfrenta a Don Genérico', pista: 'La Copiadora se abre cuando imprime. A Don Genérico, búscale la espalda.',
+  c6j: { nombre: 'Don Genérico', meta: 'Apaga La Copiadora y enfrenta a Don Genérico', pista: 'La Copiadora se abre al imprimir. A Don Genérico, dale cuando se canse o cuando presuma tu gorra.',
     antes: [[D, 'normal', 'Mi Copiadora los va a dejar en blanco y negro.'], ['copiadora', 'normal', 'Bip. Imprimiendo: crew, borrador, mil tantos.'], ['seri', 'enojo', 'Las copias salen por las bandejas. ¡A las bandejas! ¡A las bandejas!'], [L, 'enojo', 'Regrésanos el color.'], [D, 'enojo', 'Nadie me dibujó a mí. ¿Por qué ustedes sí?']],
     despues: [[D, 'susto', '¡No me vean! ¡Sin la etiqueta no me vean!'], [M, 'normal', 'Ya te vimos.'], [D, 'triste', 'Pues ya. Ándenle, búrlense.']] },
 };

@@ -539,6 +539,7 @@ export class Etapa {
       case 'desviar':
         if (this.tutDesvio) { o.have = 1; break; }
         if (!m.F.some((F) => F.s.alive) && this.pasoT > 0.3) { const F = m.nace('copia', 7.6, 0, { nace: 0.6 }); F.quieto = true; F.def = { ...F.def, speed: 2.6, range: 7.4, capSpeed: 9.5, wind: 1.0, rest: [1.2, 1.6] }; }
+        for (const F of m.F) if (F.quieto) F.def.capSpeed = Math.max(6.5, 9.5 - Math.max(0, this.pasoT - 10) * 0.12); // si no le sale, la gorra va llegando más despacio
         break;
       case 'lata':
         if (this.tutLata && o.have === 0) { o.have = 1; this.pon('muneco', -5.5, 0); this.pon('muneco', -7.2, 0); }

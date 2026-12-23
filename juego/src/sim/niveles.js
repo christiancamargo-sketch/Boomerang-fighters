@@ -33,7 +33,7 @@ export const NIVELES = [
       { foes: [f('copia', 2, 'e')] }, { foes: [f('caja', 1, 'o', { meta: 'prop' })] },
       { foes: [f('caja', 1, 'e', { meta: 'prop' }), f('copia', 2, 'o')] }, { foes: [f('caja', 2, 'lados', { meta: 'prop' }), f('copia', 2)] },
     ],
-    extra: { type: 'intacto', value: 6 } },
+    extra: { type: 'intacto', value: 7 } },
   { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 5, vida: [[1.15, 1.6, 1.8, 2]], extra: { type: 'regresos', value: 2 } },
 
   // ── 2 · Tatuaje: estudio Inkspiral ──
@@ -56,11 +56,11 @@ export const NIVELES = [
       blanco(-7.4, 2.8, { solo: 'banda' }), blanco(7.4, -2.8, { solo: 'banda' }), blanco(2.4, -2.8, { mov: { dx: 1.6, dz: 0, per: 3.6 } }), blanco(-2.4, 2.8, { mov: { dx: 1.6, dz: 0, per: 3.6 } }),
     ],
     waves: [{ at: 14, foes: [f('copia', 1, 'n')] }, { at: 34, foes: [f('copia', 2, 'lados')] }],
-    extra: { type: 'tiempo', value: 40 } },
+    extra: { type: 'tiempo', value: 28 } },
   { id: 'c3n3', cap: 3, arena: 'panteon', type: 'oleadas', lives: 3, nuevo: 'escudo',
     waves: [{ foes: [f('escudo', 1, 'e')] }, { foes: [f('escudo', 1, 'o'), f('copia', 2, 'e')] }, { foes: [f('escudo', 2, 'lados')] }, { foes: [f('escudo', 1, 'n'), f('rociador', 2), f('copia', 2)] }],
     extra: { type: 'regresos', value: 3 } },
-  { id: 'c3j', cap: 3, arena: 'panteon', type: 'jefe', boss: 'calaca', lives: 3, vida: [[1.2, 1.3, 1.15, 1]], extra: { type: 'racha', value: 15 } },
+  { id: 'c3j', cap: 3, arena: 'panteon', type: 'jefe', boss: 'calaca', lives: 3, vida: [[1.2, 1.3, 1.15, 1]], extra: { type: 'racha', value: 18 } },
 
   // ── 4 · Tinta derramada: Café La Cafeína ──
   { id: 'c4n1', cap: 4, arena: 'cafe', type: 'carrera', lives: 3, need: 28, time: 85, nuevo: 'cafe', carta: 'hielo', mods: { ritmo: 1.1 },
@@ -73,11 +73,11 @@ export const NIVELES = [
     ],
     extra: { type: 'zaz', value: 2 } },
   { id: 'c4n3', cap: 4, arena: 'cafe', type: 'duelo', lives: 4, need: 6, nivel: 0.5, simul: 1, extra: { type: 'racha', value: 5 } },
-  { id: 'c4j', cap: 4, arena: 'cafe', type: 'jefe', boss: 'espresso', lives: 4, vida: [[1.1, 1.8, 2, 2.2]], extra: { type: 'tiempo', value: 95 } },
+  { id: 'c4j', cap: 4, arena: 'cafe', type: 'jefe', boss: 'espresso', lives: 4, vida: [[1.1, 1.8, 2, 2.2]], extra: { type: 'tiempo', value: 75 } },
 
   // ── 5 · Bordado: el rodeo ──
   { id: 'c5n1', cap: 5, arena: 'rodeo', type: 'oleadas', lives: 4, nuevo: 'embestida', mods: { ritmo: 1 },
-    waves: [{ foes: [f('copia', 3, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('copia', 1, 'n')] }, { foes: [f('escudo', 1, 'n'), f('dron', 1, 's'), f('copia', 2, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('rociador', 2), f('copia', 2)] }],
+    waves: [{ foes: [f('copia', 3, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('copia', 1, 'n')] }, { foes: [f('escudo', 1, 'n'), f('dron', 1, 's'), f('copia', 2, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('rociador', 1, 'n'), f('copia', 2)] }],
     extra: { type: 'vacios', value: 1 } },
   // tres contra los GENERIK: la crew (y Cabrito) contra copias, con las reglas de Cascarita tal cual
   { id: 'c5n2', cap: 5, arena: 'rodeo', type: 'cascarita', need: 3, time: 75, aliado: 'cabrito', nuevo: 'cascarita',
@@ -96,7 +96,7 @@ export const NIVELES = [
   { id: 'c6n1', cap: 6, arena: 'fabrica', type: 'carrera', lives: 3, need: 34, time: 95, nuevo: 'bandas', mods: { ritmo: 1.3 },
     waves: [{ at: 5, foes: [f('caja', 1)] }, { at: 18, foes: [f('dron', 1), f('copia', 2)] }, { at: 32, foes: [f('escudo', 1), f('rociador', 1)] }],
     extra: { type: 'tiempo', value: 62 } },
-  { id: 'c6n2', cap: 6, arena: 'fabrica', type: 'oleadas', lives: 4, nuevo: 'prensas', mods: { ritmo: 1.2 },
+  { id: 'c6n2', cap: 6, arena: 'fabrica', type: 'oleadas', lives: 5, nuevo: 'prensas', mods: { ritmo: 1.2 },
     waves: [
       { foes: [f('copia', 3, 'lados'), f('caja', 1, 'n')] }, { foes: [f('dron', 2), f('rociador', 1)] }, { foes: [f('escudo', 2, 'lados'), f('copia', 2)] },
       { foes: [f('clon', 1, 'e', { nivel: 1 }), f('caja', 2)] }, { foes: [f('escudo', 1), f('dron', 1), f('rociador', 1), f('copia', 3)] },

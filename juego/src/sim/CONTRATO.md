@@ -167,7 +167,7 @@ Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sin
 
 `props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote; el «así no» sale una vez por tiro y no la protege, y una gorra que ya rebotó se va tantito hacia ella: `IMAN` en etapa.js) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.
 
-En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita sus objetos (`objective{step, idx, ok:false}` al empezar, `ok:true` al lograrlo).
+En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita sus objetos (`objective{step, idx, ok:false}` al empezar, `ok:true` al lograrlo). En `desviar`, si después de 10 s no le sale, la gorra va llegando más despacio (de 9.5 a 6.5 m/s).
 
 ## 7. Eventos
 
