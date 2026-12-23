@@ -45,12 +45,13 @@ function geoJuguete(fino) {
   for (const s of [-1, 1]) elip([s * .108, .658, .224], [.031, .046, .022], 5, 3, 3, 8); // ojos
   elip([0, .652, -.006], [.292, .262, .270], R(12, 9), R(4, 2), 2, 4, { v1: .5, oc: 1.05 }); // gorra
   { const b = P.length / 3, n = R(6, 4); for (const [cara, y] of [[1, .668], [-1, .650]]) for (let i = 0; i <= n; i++) { const a = (i / n - .5) * Math.PI * .92, x = Math.sin(a), z = Math.cos(a); P.push(x * .272, y, z * .235, x * .235, y - .012 - x * x * .03, .19 + z * .235); N.push(0, cara, .12, 0, cara, .25); A.push(2, 4, cara > 0 ? .92 : .5, 2, 4, cara > 0 ? 1 : .55); } const f = (n + 1) * 2; for (let i = 0; i < n; i++) { const a = b + i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); const d = a + f; I.push(d, d + 2, d + 1, d + 2, d + 3, d + 1); } }
+  elip([0, 1.10, .04], [.40, .26, .40], R(10, 8), 2, 2, 9, { v1: .5, oc: 1.05 }); elip([.12, .82, .06], [.016, .30, .016], 4, 2, 3, 9); // paraguas (solo cuando llueve)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); GEO[fino] = g; return g.clone();
 }
 
 const COMUN = /* glsl */`
 attribute vec4 iPos, iV, iFin;
-uniform float uT, uInv, uFiesta, uAnimo; uniform vec2 uMira; uniform vec4 uB[3], uSu; uniform vec2 uOla;
+uniform float uT, uPara, uInv, uFiesta, uAnimo; uniform vec2 uMira; uniform vec4 uB[3], uSu; uniform vec2 uOla;
 mat2 g2(float a) { float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
 // lugar de cada quien; al ganar, los de iFin.w = 1 se meten a la cancha brincando
 vec4 lugar(out float va) { float k = smoothstep(iV.y * .35, iV.y * .35 + .65, uInv) * iFin.w; va = sin(k * 3.14159); return vec4(mix(iPos.xz, iFin.xy, k), mix(iPos.y, 0., k) + va * .9, mix(iPos.w, iFin.z, k)).xzyw; }
@@ -73,6 +74,7 @@ void juguete(inout vec3 p, inout vec3 n) {
     if (tipo > 2.5) q *= 0.; else if (tipo > 1.5) { q *= vec3(.72, 2.35, .8); q.y += .13; q.xy = g2(s * (.10 + .10 * sin(uT * 1.7 + f * 9.) + m.x * .5)) * q.xy; } else if (tipo > .5) { q.y = q.y * 1.35 + .02; q.xz *= 1. - .85 * clamp(q.y / .13 + .15, 0., 1.); q.xy = g2(s * .22) * q.xy; }
     p = c + q;
   }
+  if (h == 9.) { float q = uPara * step(.55, fract(f * 5.3)); if (p.y > .95) p.y -= .05 * abs(sin(atan(p.x, p.z) * 4.)) * smoothstep(1.3, 1.1, p.y); p = p.y < .6 ? p : p + vec3(0., .16 * m.y, 0.); p.xy = g2(.12 * sin(uT * 1.3 + f * 9.) + .16 * m.y * sin(uT * 6. + f * 6.)) * p.xy; if (q < .5) p = vec3(0., .3, 0.); }
   if (h == 8.) { float pa = fract(uT * (.21 + f * .09) + f * 7.); p.y = mix(p.y, .650, .88 * step(.965, pa) + .55 * sq); }
   if (h == 4.) {
     if (iGorra.w < -.5) { p.xz = -p.xz; n.xz = -n.xz; } p *= step(.5, abs(iGorra.w)); if (iGorra.w == 0.) p = vec3(0., .62, 0.);
@@ -90,7 +92,7 @@ void juguete(inout vec3 p, inout vec3 n) {
 }`;
 
 export class Publico {
-  constructor({ id, def, q, luz, lugares }) {
+  constructor({ id, def, q, luz, lugares, lluvia }) {
     this.raiz = new THREE.Group(); this.raiz.name = 'publico'; this.n = 0; const r = azar(id.length * 7 + id.charCodeAt(0)), dens = q.id === 'baja' ? .55 : q.id === 'media' ? .85 : 1, L = [];
     if (lugares) for (const l of lugares) { if (r() < dens) L.push(l); }
     for (const [x0, z0, x1, z1, y] of FILAS[id] || []) { const la = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(la / .74)); for (let i = 0; i < n; i++) { if (r() > dens * .90) continue; const k = (i + .5 + (r() - .5) * .42) / n, x = x0 + (x1 - x0) * k + (r() - .5) * .10, z = z0 + (z1 - z0) * k + (r() - .5) * .16; L.push({ x, y, z, a: Math.atan2(-x * .55, -z) + (r() - .5) * .5 }); } }
@@ -99,7 +101,7 @@ export class Publico {
       const f = r(), t = r(); pos.set([l.x, l.y, l.z, l.a], i * 4); val.set([(l.e || 1) * (.86 + r() * .26), f, .62 + r() * .5, t < .32 ? 0 : t < .58 ? 1 : t < .74 ? 2 : 3], i * 4);
       pon(piel, i, PIEL[r() * PIEL.length | 0], 3); pon(ropa, i, ROPA[r() * ROPA.length | 0], 3); pon(gorra, i, r() < .22 ? '#ccff00' : ROPA[r() * ROPA.length | 0], 4); gorra[i * 4 + 3] = t >= .74 || r() < .52 ? (r() < .22 ? -1 : 1) : 0; if (i % 9 === 4) tel.push(i);
     });
-    const u = this.u = { uT: { value: 0 }, uInv: { value: 0 }, uFiesta: { value: 0 }, uAnimo: { value: 0 }, uMira: { value: new THREE.Vector2() }, uB: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 99, 0)) }, uSu: { value: new THREE.Vector4(0, 0, 99, 0) }, uOla: { value: new THREE.Vector2() } };
+    const u = this.u = { uT: { value: 0 }, uPara: { value: lluvia ? 1 : 0 }, uInv: { value: 0 }, uFiesta: { value: 0 }, uAnimo: { value: 0 }, uMira: { value: new THREE.Vector2() }, uB: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 99, 0)) }, uSu: { value: new THREE.Vector4(0, 0, 99, 0) }, uOla: { value: new THREE.Vector2() } };
     const at = { iPos: [pos, 4], iV: [val, 4], iFin: [fin, 4], iPiel: [piel, 3], iRopa: [ropa, 3], iGorra: [gorra, 4] }, copia = (base, cuales, idx) => { const g = new THREE.InstancedBufferGeometry(); g.index = base.index; for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); for (const k of cuales) { const [A, m] = at[k], B = idx ? Float32Array.from(idx.flatMap((i) => [...A.subarray(i * m, i * m + m)])) : A; g.setAttribute(k, new THREE.InstancedBufferAttribute(B, m)); } g.instanceCount = idx ? idx.length : n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40); return g; };
     const mete = (mat, clave, corta) => { const antes = mat.onBeforeCompile; mat.onBeforeCompile = (s, ...x) => { antes?.call(mat, s, ...x); Object.assign(s.uniforms, u); corta(s); }; mat.customProgramCacheKey = () => clave; return mat; };
     // muñequitos

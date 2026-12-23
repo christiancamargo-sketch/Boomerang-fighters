@@ -1,7 +1,7 @@
 // LA AZOTEA · Mediodía en la colonia: dos casas, un tablón entre ellas y toda la ciudad abajo.
 import { pisoArena, azar } from '../render/taller.js';
 import { openPack } from '../render/modelos.js';
-import { logo, logoTinta, texto, grafitiLogo, sticker, hacer, planta, PACK_GORRA, TIT, NEON, NEGRO, PAPEL, ROJO } from './comun.js';
+import { guirnalda, logo, logoTinta, texto, grafitiLogo, sticker, hacer, planta, PACK_GORRA, TIT, NEON, NEGRO, PAPEL, ROJO } from './comun.js';
 import { brillo, curva, papelPicado, playerasJuntas } from './piezas.js';
 import cab from '../../recursos/modelos/arena_azotea.json';
 import bin from '../../recursos/modelos/arena_azotea.bin';
@@ -19,7 +19,8 @@ export default {
     sol: { color: '#fff0cc', int: 3.1, pos: [-7, 16, 8] }, cielo: { arriba: '#a8dcff', abajo: '#e2b48c', int: .95 }, ambiente: .78,
     contorno: { color: '#fff3d6', k: 1.05 }, tono: { bloom: .42, sat: 1.12, contraste: .20, vineta: .26, sombra: '#2a5aa8' },
   },
-  construir(t, def, q) {
+  construir(t, def, q, { ambiente } = {}) {
+    const hora = ambiente?.id, noche = hora === 'noche';
     const W = def.w / 2, D = def.d / 2, r = azar(29);
     // ── Dos azoteas impermeabilizadas ──
     const aux = { raiz: t.raiz, desecha: t.desecha, _mete() { } }, largo = def.voids.map((v) => ({ ...v, z: Math.sign(v.z) * 4.92, d: 6.84 })); // el hueco sigue hasta la orilla
@@ -58,7 +59,7 @@ export default {
       for (const zz of [-7.6, -2.2, 1.2, 6.6]) { t.caja(.40, 1.12, .40, { pos: [s * (W + .40), 0, zz], color: CEMENTO, mat: 'mate', r: .03 }); for (const [a, b] of [[-.1, -.1], [.1, -.1], [.1, .1], [-.1, .1]]) { const al = 1.5 + r() * .5; t.tubo([[s * (W + .40) + a, 1.0, zz + b], [s * (W + .40) + a + (r() - .5) * .08, al, zz + b + (r() - .5) * .08]], .016, { color: '#8a4a34', mat: 'mate', seg: 5, suave: false }); } if (zz > -3 && zz < 6) t.torno([[0, 0], [.035, 0], [.04, .10], [.085, .20], [.085, .42], [.075, .44], [0, .44]], { pos: [s * (W + .50), 1.72, zz - .1], color: s < 0 ? '#3fae6a' : '#ff7a2f', mat: 'brillo', seg: 12 }); }
     };
     casa(-1, '#a5503a', '#f0a070'); casa(1, '#1d7f86', '#7fd3c8');
-    barranco(t, def, r); ciudad(t, r);
+    barranco(t, def, r); ciudad(t, r, hora);
     // ── Orillas del hueco, tablón y barandales ──
     for (const s of [-1, 1]) for (const k of [-1, 1]) for (let i = 0; i < 13; i++) t.caja(.17, .085, .505, { pos: [s * (G + .085), 0, k * (1.76 + i * .505)], color: i & 1 ? '#2a2730' : AMAR, r: .02 });
     for (let i = 0; i < 6; i++) t.caja(2.62 + (i % 3) * .12, .05, .47, { pos: [(i % 2) * .08 - .04, -.022, -1.25 + i * .5], rot: [0, (r() - .5) * .02, 0], color: ['#c98f52', '#b87d43', '#d7a066'][i % 3], mat: 'mate', r: .012 }); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) t.cil(.026, .026, .012, { pos: [s * 1.12, .026, -1.25 + i * .5], color: '#6b5a50', mat: 'metal', seg: 8, r: .002 });
@@ -94,6 +95,13 @@ export default {
       },
       gas: (o) => gas(t, o),
     });
+
+    // ── De noche se prende la azotea: focos de colores en los costados, faroles del anuncio y la ventana del cuarto ──
+    if (noche) {
+      for (const s of [-1, 1]) { for (const z of [-2.2, 6.6]) t.cil(.045, .04, 1.5, { pos: [s * (W + .40), 1.0, z], color: '#2a2730', seg: 8 }); guirnalda(t, [s * (W + .40), 2.5, -7.6], [s * (W + .40), 2.45, -2.2], 9, .4); guirnalda(t, [s * (W + .40), 2.45, -2.2], [s * (W + .40), 2.45, 6.6], 13, .6); for (const z of [-4.6, 2.2]) t.halo(s * (W - .7), .04, z, 3.4, '#ffbf7a', { piso: true, fuerza: .20 }); }
+      for (const x of [-10.9, -8.35, -5.8]) { t.tubo([[x, .42, ZF - .3], [x, .30, ZF + .28]], .025, { color: '#22333f', seg: 5, suave: false }); t.caja(.42, .08, .16, { pos: [x, .24, ZF + .30], color: '#fff1c4', mat: 'luz', fuerza: 2.2, r: .02 }); t.halo(x, 1.0, ZF - .10, 1.7, '#ffe2a0', { rot: [0, 0, 0], esc: [1, .9], fuerza: .40 }); t.halo(x, .04, ZF + .9, 1.8, '#ffe2a0', { piso: true, fuerza: .20 }); }
+      t.caja(1.10, .80, .02, { pos: [10.90, 1.13, ZF - .085], color: '#ffcf7a', mat: 'luz', fuerza: 1.3, r: .01 }); t.halo(10.9, 1.5, ZF + .15, 1.7, '#ffbf6a', { rot: [0, 0, 0], fuerza: .42 }); t.halo(10.9, .04, ZF + 1.2, 2.2, '#ffbf6a', { piso: true, fuerza: .32 });
+    }
 
     // ── Lo que se mueve ──
     const carros = [[-1, [['coche', '#ffb52e', 0], ['micro', '#3fae6a', 3.1], ['coche', '#ff5c8d', 5.9]]], [1, [['coche', '#e0453a', .6], ['coche', '#f6f4ee', 2.4], ['coche', '#2f8fe0', 6.4]]]], L = 7;
@@ -181,16 +189,16 @@ function barranco(t, def, r) {
 }
 
 /** Techos vecinos y torres que se pierden en el aire. */
-function ciudad(t, r) {
+function ciudad(t, r, hora) { const noche = hora === 'noche';
   const o = { mat: 'mate', ao: 0, sinSombra: true }, col = ['#ff9f6e', '#ffd166', '#6fd0c8', '#ff8fae', '#f3ead6', '#8fc3ee', '#e98a6a', '#b9a4ea'];
-  const ven = t.dibujo(3, 4, (c, w, h) => { for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(12 + x * 72, 16 + y * 78, 48, 54); c.fillStyle = (x * 7 + y * 5) % 6 ? 'rgba(46,92,128,.80)' : 'rgba(255,232,160,.95)'; c.fillRect(16 + x * 72, 20 + y * 78, 40, 46); } }, { px: 30 });
+  const ven = t.dibujo(3, 4, (c, w, h) => { for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) { if (noche) { if ((x * 7 + y * 5) % 3) continue; c.fillStyle = ['#ffd98a', '#ffe9b8', '#ffb86a'][(x + y) % 3]; c.fillRect(14 + x * 72, 18 + y * 78, 44, 50); continue; } c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(12 + x * 72, 16 + y * 78, 48, 54); c.fillStyle = (x * 7 + y * 5) % 6 ? 'rgba(46,92,128,.80)' : 'rgba(255,232,160,.95)'; c.fillRect(16 + x * 72, 20 + y * 78, 40, 46); } }, { px: 30 });
   const edif = (x, z, w, d, y, c1) => {
-    t.caja(w, 14, d, { ...o, pos: [x, y - 14, z], color: c1, r: .05 }); t.caja(w - .4, .06, d - .4, { ...o, pos: [x, y - .01, z], color: r() < .5 ? '#c98a72' : '#d8d2c6', r: .02 }); for (const s of [-1, 1]) t.caja(.18, .26, d, { ...o, pos: [x + s * (w / 2 - .09), y, z], color: c1, r: .02 }); t.caja(w, .26, .18, { ...o, pos: [x, y, z + d / 2 - .09], color: c1, r: .02 }); for (let i = 0; i < Math.round(w / 2.6); i++) t.estampa(ven, { pos: [x - w / 2 + (i + .5) * w / Math.round(w / 2.6), y - 2.35, z + d / 2 + .02], w: w / Math.round(w / 2.6) * .92, h: 3.6, rough: .9, sinSombra: true });
+    t.caja(w, 14, d, { ...o, pos: [x, y - 14, z], color: c1, r: .05 }); t.caja(w - .4, .06, d - .4, { ...o, pos: [x, y - .01, z], color: r() < .5 ? '#c98a72' : '#d8d2c6', r: .02 }); for (const s of [-1, 1]) t.caja(.18, .26, d, { ...o, pos: [x + s * (w / 2 - .09), y, z], color: c1, r: .02 }); t.caja(w, .26, .18, { ...o, pos: [x, y, z + d / 2 - .09], color: c1, r: .02 }); for (let i = 0; i < Math.round(w / 2.6); i++) t.estampa(ven, { pos: [x - w / 2 + (i + .5) * w / Math.round(w / 2.6), y - 2.35, z + d / 2 + .02], w: w / Math.round(w / 2.6) * .92, h: 3.6, rough: .9, sinSombra: true, luz: noche, fuerza: 1 });
     if (r() < .8) { const a = x + (r() - .5) * w * .5, b = z + (r() - .5) * d * .4; t.cil(.42, .40, .8, { ...o, pos: [a, y, b], color: r() < .6 ? '#2b2b31' : '#ecd9b0', seg: 14 }); t.cil(.2, .15, .14, { ...o, pos: [a, y + .78, b], color: '#2b2b31', seg: 12 }); } if (r() < .55) t.caja(1.3, .9, 1, { ...o, pos: [x + w * .22, y, z - d * .2], color: col[r() * 8 | 0], r: .04 });
   };
   for (const [i, [x, z, w, d, y]] of [[-10.5, -13.4, 5.6, 4.4, -3.6], [-3.7, -12.7, 5.0, 4, -3.4], [3.5, -12.7, 4.8, 4.2, -3.7], [9.0, -13.2, 4.6, 4.2, -3.1], [14.8, -13.6, 5.4, 5, -4.2], [-16.6, -13.8, 5, 5, -4.6], [-17.2, -7.6, 5.4, 6.2, -3.0], [17.3, -7.2, 5.4, 6.4, -2.7], [-17, -.6, 5.2, 6.4, -4.2], [17, .2, 5.2, 7, -3.8], [-17.2, 6.6, 5.4, 6.6, -3.2], [17.2, 7.4, 5.4, 6.2, -4.4], [-7.5, -19, 6, 5, -5.4], [7, -19.4, 6, 5, -5.8], [13.6, -19.6, 5.6, 5, -5.2], [-14.6, -19.8, 5.6, 5, -6.6], [-21, -18.6, 6, 6, -5.2], [20.6, -18.4, 6, 6, -6]].entries()) edif(x, z, w, d, y, col[(i * 3 + 1) % 8]);
   // suelo de bruma y torres del horizonte (se ven en las tomas bajas)
-  t.caja(110, .2, 60, { pos: [0, FONDO - .24, -34], color: '#8fc4e2', mat: 'luz', fuerza: 1, r: .02 });
+  t.caja(110, .2, 60, { pos: [0, FONDO - .24, -34], color: noche ? '#1a2560' : hora === 'dorada' ? '#ffb98e' : '#8fc4e2', mat: 'luz', fuerza: 1, r: .02 });
   const vt = t.dibujo(3, 4, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,.34)'; for (let y = 0; y < 12; y++) for (let x = 0; x < 7; x++) if ((x * 5 + y * 3) % 11) c.fillRect(10 + x * 41, 8 + y * 33, 26, 18); }, { px: 26 });
   for (let i = 0; i < 24; i++) { const w = 2.4 + r() * 2.4, h = -1 + r() * r() * 13, x = -41 + i * 3.5 + r(), z = -27 - r() * 13, c1 = ['#7fb9dc', '#93c4d8', '#a5b8de', '#8fd0d6', '#c9c3d8'][i % 5]; t.caja(w, h + 8, 3, { ...o, pos: [x, FONDO, z], color: '#a9d6ec', color2: c1, r: .05 }); for (let k = 0; k < Math.ceil((h + 7) / 4.4); k++) t.estampa(vt, { pos: [x, h - 1.9 - k * 4.2, z + 1.52], w: w * .86, h: 4, rough: 1, sinSombra: true }); if (i % 5 === 1) { t.caja(w * .5, 1.8, 1.6, { ...o, pos: [x, h + .3, z], color: c1, r: .05 }); t.cil(.10, .03, 3, { ...o, pos: [x, h + 2, z], color: c1, seg: 6 }); } }
 }

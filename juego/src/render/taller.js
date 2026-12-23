@@ -172,7 +172,7 @@ export function pisoArena(t, def, q, o) {
     const obs = (g) => (c) => { for (const b of def.obstacles) { if (b.r) { c.moveTo(b.x + b.r + g, b.z); c.arc(b.x, b.z, b.r + g, 0, 7); } else c.rect(b.x - b.w / 2 - g, b.z - b.d / 2 - g, b.w + 2 * g, b.d + 2 * g); } }; sombra(obs(.05), .35, 1); sombra(obs(.12), 1.3, .8);
     const hw = def.w / 2, hd = def.d / 2, R = def.corner || .01; const marco = (g) => (c) => { c.rect(-W, -D, W * 2, D * 2); const a = hw + g, b = hd + g; c.moveTo(-a + R, -b); c.arcTo(-a, -b, -a, 0, R); c.arcTo(-a, b, 0, b, R); c.arcTo(a, b, a, 0, R); c.arcTo(a, -b, 0, -b, R); c.closePath(); }; if (o.muros !== false) { sombra(marco(.02), .5, .8); sombra(marco(.1), 2.2, .55); } }
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 8;
-  const mat = vestir(new THREE.MeshStandardMaterial({ map, roughness: o.rough ?? .85, metalness: 0, envMapIntensity: o.reflejo ?? .6 }), { tinte: false, rim: 0 });
+  const mat = vestir(new THREE.MeshStandardMaterial({ map, roughness: o.rough ?? .85, metalness: 0, envMapIntensity: o.reflejo ?? .6 }), { tinte: false, rim: 0, piso: true });
   if (o.rugoso) { const r = new THREE.CanvasTexture(capa(o.rugoso, '#d8d8d8')); r.flipY = false; mat.roughnessMap = r; mat.roughness = 1; t.desecha.push(r); }
   if (o.relieve && q.relieve) { const c = capa(o.relieve, '#808080'), n = normalesDe(c, o.fuerzaRelieve ?? 2); mat.normalMap = n; mat.normalScale.set(1, 1); t.desecha.push(n); }
   const f = new THREE.Shape(); const hw = W / 2, hd = D / 2; f.moveTo(-hw, -hd); f.lineTo(hw, -hd); f.lineTo(hw, hd); f.lineTo(-hw, hd); f.closePath();

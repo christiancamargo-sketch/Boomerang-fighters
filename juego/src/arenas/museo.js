@@ -138,7 +138,7 @@ export default {
     // haces del tragaluz
     for (const [x, z] of [[-3.0, -3.6], [4.2, 3.6]]) resplandor(t, hz, [[x + 3.2, 9, z - 6.4], [x + 7.2, 9, z - 6.4], [x + 2.6, 0, z + 1.0], [x - 2.8, 0, z + 1.0]], '#9fdcff', .085);
 
-    const L0 = def.hazards.laser, sol = mundo?.luzSol, sol0 = this.luz.sol.int, rim = new THREE.Color(this.luz.contorno.color), rojo = new THREE.Color('#ff3a28'); let puesto = false, k = 0, brillitos = 0, encendido = 0; const matAl = []; let tz = 0;
+    const L0 = def.hazards.laser, sol = mundo?.luzSol, LZ = mundo?.luz || this.luz, sol0 = LZ.sol.int, rim = new THREE.Color(LZ.contorno.color), rojo = new THREE.Color('#ff3a28'); let puesto = false, k = 0, brillitos = 0, encendido = 0; const matAl = []; let tz = 0;
     return {
       update(dt, tt, S) {
         if (!puesto) { puesto = true; sala.traverse((m) => { if (m.isMesh && /^estampa/.test(m.name)) m.renderOrder = 1.5; }); }
