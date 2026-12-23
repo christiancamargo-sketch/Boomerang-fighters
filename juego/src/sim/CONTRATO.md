@@ -1,0 +1,232 @@
+# Contrato de la simulación (`juego/src/sim/`)
+
+Módulos ES sin three, sin DOM, sin reloj y sin `Math.random`. Tick fijo de 60 Hz, determinista: misma `cfg` + mismas entradas = misma partida (`hash()`).
+
+```js
+import { createMatch, ARENAS, ARENA_IDS, MODES, TUNING, RULES, POWERUPS, FOES, BOSSES, STAGE_TYPES, EXTRAS, TUTORIAL,
+         DIFFICULTY, STORY_DIFFICULTY, KO_CAUSES, NIVELES, nivel, JEFE_ID, FOE_ID0 } from './sim/index.js';
+import { encodeState, decodeState, fotoCompleta } from './sim/foto.js';
+
+const m = createMatch({
+  mode: 'gorrazo', arena: 'callejon', seed: 123,
+  points,            // meta; si falta, MODES[mode].points
+  time,              // solo pinta: segundos (90)
+  rules: {},         // RULES: suddenDeath, shove, deflectReturn, graffitiWall, powerUps
+  slots: [{ kind: 'human'|'bot', team, difficulty, ... }],   // lo demás (name, char, look) se ignora
+  stage: 'c1n1',     // historia: id de NIVELES u objeto. aguante/practica: opcional (sin él, 'infinito' / 'libre')
+  difficulty: 'normal', // historia/aguante: facil | normal | dificil (STORY_DIFFICULTY)
+  intro: 1.4,        // s de fase 'intro' antes del 3-2-1 (0 = sin intro)
+});
+m.step(inputs);      // inputs[i] = Input | null; null = nada apretado. Los bots se manejan solos
+m.takeEvents();      // [{ e, … }] desde la última llamada
+m.hash();            // entero de 32 bits
+m.setKind(i, 'bot' | 'human', difficulty); // se fue / volvió un jugador a media partida
+```
+
+**Ángulos:** `a → (x, z) = (cos a, sin a)`: 0 = derecha, `+π/2` = hacia la cámara. En three.js, para un modelo que mira a +Z: `rotation.y = π/2 − a`.
+**Tiempos:** segundos. Los contadores de jugador son **cuenta atrás** (0 = no aplica). `actT` es **transcurrido** y `actDur` lo que dura ese acto (0 = indefinido).
+**Quién:** `0..7` jugador · `99` el jefe · `100, 101…` enemigo (`foes[].id`) · `−1` nadie. Vale en `caps[].owner`, `caps[].by`, `ko.by`, `tele.by`, `puddles[].owner`…
+Pausar = no llamar `step`. `inputs` se lee cada tick; un botón apretado durante el congelado de KO no se pierde.
+
+## 1. `state`
+
+Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier tick.
+
+| campo | |
+|---|---|
+| `tick` | ticks desde que se creó |
+| `phase` | `intro` → `countdown` → `play` → `roundEnd` → (`countdown` otra vez) → `matchEnd` |
+| `phaseT` | s que **faltan** de la fase (0 en `play` y `matchEnd`) |
+| `playT` · `matchT` | s de juego de esta ronda · de toda la partida |
+| `freeze` | ticks de congelado que faltan (*hitstop*); mientras es >0 nada se mueve |
+| `round` | 1, 2, 3… |
+| `timeLeft` | s o `null` (pinta y niveles con tiempo) |
+| `mode, arena, points, stage` | `stage` = id del nivel o `null` |
+| `walls {x0,x1,z0,z1}` | muros vivos; en muerte súbita `x0/x1` se cierran |
+| `sudden` | 0 no · 1 aviso (1 s) · 2 cerrando |
+| `players[]` | abajo |
+| `caps[]` | solo gorras **sueltas**; la puesta es `players[i].hasCap` |
+| `cans[]` | `{id,x,z,type,t}` `t` = s que lleva; se va a los 18 s |
+| `puddles[]` | `{id,x,z,r,owner,t,dur,kind}` `ink`: crece y truena en `t=dur` (0.4 s) · `coffee`: resbala · `gray`: alenta (pintura de GENERIK) |
+| `tags[]` | muros de Grafiti `{id,x,z,ang,len,owner,t}` `ang` = dirección del muro, `t` = s que le quedan (3) |
+| `drop` | `null` o `{x,z,t}`: sombra de la caja DROP, `t` = s para caer |
+| `hazards` | §3 |
+| `gold` | `null` o `{x,z,holder,t}`; con `holder ≥ 0` va en la cabeza de ese jugador; `t` = s tirada (a los 9 s cambia de lugar) |
+| `hot` | `null` o `{holder,t,max}` |
+| `paint` | `null` o `{w,h,cell,rev,cells,dirty}` §2 |
+| `share[]` | % de piso (1 decimal) por dueño: jugador, o equipo si hay equipos |
+| `teamScore` | `null` o puntos por equipo |
+| `reta` | `null` o `{fight:[a,b], queue:[…], streak}` |
+| `foes[]`, `boss`, `tele[]`, `props[]`, `objective`, `wave` | §4–6 |
+| `result` | `null` o `{winner, team, order:[del 1.º al último], stars:[b,b,b], reason}`. Aparece al acabar la partida (en pinta/dorada/niveles desde `roundEnd`) |
+
+**`players[]`**: `i, team, kind, x, z, vx, vz, face, aim, alive, benched, hasCap, charging, charge(0–1), dash, dashCd, hit, hitCd, shove, stun, push, shield, power(null|lata), slow, slip, marked, invuln, gold, hot, lives, score, kos, falls, wins, streak, respawnT`
+`team` siempre es un número: sin equipos cada quien es el suyo; en cooperativo todos son 0. `benched` = esperando turno en La Reta (se paran fuera del muro norte, `z < walls.z0`). `hit`/`shove` duran 0.217 s (la animación). `push` = lo van aventando. `invuln` = parpadea; se pierde al atacar. `score` según el modo: rondas, % de piso, segundos con la dorada o puntos de nivel.
+
+**`caps[]`**: `{id, owner, x, z, y, vx, vz, st, ghost, r, power, by, bounced}` · `st`: `out` va · `return` vuelve sola · `recall` la llamó (vuela alto) · `ground` tirada · `deflect` desviada por `by` (**ya es de `by`**: noquea a su dueño). `ghost` = copia de Serigrafía. `id` de la gorra principal = `owner + 1` siempre; las demás, 40+. `r` 0.38 (0.76 con Sticker).
+
+## 2. Pinta la Barda
+
+`cells[fila*w + col]` = 0 nadie, `d+1` = dueño `d`. Celda `(col,fila)` → centro `x = walls0.x0 + (col+.5)*cell`, `z = z0 + (fila+.5)*cell` con los muros originales (`-ARENAS[a].w/2`, `-d/2`). `cell` 0.25 m.
+`rev` = cuántos cambios de celda van en total; `dirty` = índices de los últimos. Si ya dibujaste hasta `rev0`: con `n = rev − rev0`, repinta los últimos `n` de `dirty`; si `n > dirty.length`, repinta todo. Funciona igual con el estado que llega por red.
+
+## 3. Arenas y `hazards`
+
+`ARENAS[id] = {id,w,d,corner,obstacles,voids,spawns[8],gold,hazards}`. Un obstáculo con `r` es un **círculo** de ese radio. `h ≥ 1` detiene gorras; `h < 1` solo detiene muñecos. `corner` = radio de esquinas (rodeo 5).
+
+| arena | `state.hazards` | tiempos |
+|---|---|---|
+| callejon, azotea | `{}` | |
+| museo | `laser {st:'off'\|'warn'\|'on', z, t}` barre todo el ancho en `z` | aviso 1.4 s, prendido 1.6 s, cada 9 s (el 1.º a los 5 s) |
+| popup | `{}` (la caja es `state.drop`) | 1.ª a los 8 s, cada 20 s, sombra 1.5 s, radio 1.1 |
+| estudio | `mandala {ang, w, t, warn}` `ang` = giro acumulado para rotar el disco (r 4.2) **con signo de la sim** (`rotation.y = −ang`), `t` = s para cambiar de sentido | aviso 1.2 s, cada 8 s |
+| panteon | `portals [t0,t1,t2,t3]` brillo tras usarse (1 → 0). Bocas en `ARENAS.panteon.hazards.portals`; pares 0↔1 y 2↔3 | enfriamiento 1 s por jugador |
+| cafe | `jets [{x,z,r,t,dur}]` chorro anunciado; al cumplirse nace un `puddle` `coffee` | aviso 1.2 s, cada 9 s, charco 6 s |
+| rodeo | `goat {st:'idle'\|'warn'\|'run', lane, dir, x, z, vx, vz, t}`; carriles en `ARENAS.rodeo.hazards.goat.lanes` | aviso 1.4 s, 17 m/s, cada 11 s (1.ª a los 7 s) |
+| fabrica | `presses [{st:'up'\|'warn'\|'down', t}]` en el orden de `ARENAS.fabrica.hazards.presses`; bandas fijas en `.belts` `{x,z,w,d,vx,vz}` (2 m/s) | aviso 1 s, abajo 0.45 s, cada 5 s caen 2 |
+
+Con `stage.mods.peligros === false` el peligro no se mueve (`c0`, `c5j`). Quien muere por un peligro tras un empujón (≤ 2 s) se le cuenta a quien lo empujó.
+
+## 4. Enemigos
+
+`foes[]`: `{id, type, x, z, y, vx, vz, face, alive, hp, maxHp, act, actT, actDur, hasCap, stun, invuln, of}` · `of` = índice del jugador al que copia el `clon` (−1 en los demás). Con `alive:false` y `act:'ko'` se queda 0.5 s para la animación.
+
+Actos comunes: `nace` 0.8 (inofensivo e inmune) · `camina` · `avisa` (telégrafo, con su `tele`) · `ataca` · `recupera` · `aturdido` 0.55–1.3 · `esquiva` 0.15 (clon) · `ko` 0.5.
+
+| tipo | vida | avisa | ataca | qué hace y cómo se le gana |
+|---|---|---|---|---|
+| copia | 1 | 0.7 (línea) | tira gorra a 10.5 m/s | la gorra regresa a él; mientras no la trae no ataca |
+| caja | 2 | 0.75 (línea) | 0.85 embiste a 10 m/s | si choca queda `aturdido` 1.3 (`foeCrash`) |
+| rociador | 1 | 0.65 (cono) | 0.5 rocía | no mata: quita el poder y alenta; deja charcos `gray` |
+| escudo | 1 | 0.7 (línea) | 0.32 empujón mortal | de frente (±1.35 rad) rebota todo (`foeBlock`). Entra por atrás, gorra **de regreso, de banda o devuelta**, tinta o tras empujarlo |
+| dron | 1 | 0.95 (círculo) | cae el sello r 1.25 | vuela a `y` 1.7; en `recupera` baja a 1.0. Las gorras le pegan siempre; no se le puede empujar al vacío |
+| clon | 1 | 0.42 (0.38 golpe) | gorra a 14.5 m/s o golpe r 1.9 | esquiva a veces; en el golpe se puede contestar con golpe (clank) |
+
+Los avisos se alargan en `facil` ×1.3 y se acortan en `dificil` ×0.88 y un poco en oleadas altas de aguante.
+
+## 5. Jefes
+
+`boss`: `{type, x, z, y, vx, vz, r, face, hp, maxHp, phase 1–3, act, actT, actDur, stun, invuln, vuln, pres, parts[]}`. `vuln` = ahora le duele por donde sea (la vista debe gritarlo: brillo, estrellitas). Fases al 66 % y 33 % de vida. Todo lo que mata se avisa ≥ 0.6 s con `tele`. El evento `bossAct{type,act,dur,ang}` sale al empezar cada acto. Regresarle una gorra (`teLaRegreso`) siempre entra y vale 2.
+
+Actos de todos: `entra` 1.6 (inmune) · `fase` 1.3 (inmune; avienta a los cercanos sin matar) · `burla` 0.8 (nadie vivo) · `rendido` (hp 0).
+
+| jefe | truco | actos (duración en fase 1 / «vuln» marcado con ★) |
+|---|---|---|
+| borrabardas | de frente rebota; por la espalda entra (también la gorra **de regreso**) | `camina` 1.1–1.7 · `apunta` 1.0 → `rueda` hasta chocar (11.5 m/s, encadena 1/2/3 según la fase, deja `gray`) → `atorado` 2.1 (casi todo entra menos por delante) · `barrido` 0.9 (círculo 3.3) → `mareado` 1.5★ · `brochazos` 0.9 (3–5 círculos) |
+| zumbona | las patas rebotan; al clavar la aguja se atora | `acecha` · `salta` 0.95 (`y` hasta 2.4, círculo 1.9; encadena 1/2/3 con `rebote` 0.32) → `clavada` 2.3★ · `trazo` 0.85 (1/3/5 líneas) → `recarga` 1.3★ · `aguijones` 0.8 (5–7 círculos) |
+| calaca | siempre le entra mientras `flota`★; al golpearla se aplana y se muda (`pega` 1.0, intocable) | `avisaMordida` 0.9 → `mordida` 14.5 m/s → `mareada` 1.9★ · `calcas` 0.9 (4–6 círculos) · al subir de fase `separa` (hasta 16 s): parts `mini` y la grande no recibe daño; al romper todas `despegada` 3.4★ |
+| espresso | no se mueve; hay que abrir válvulas (parts `valvula`: 2 en fase 1, luego 3) | `espera` · `chorro` 0.95 (1/2/3 conos) → `sopla` 0.6 · `tazas` 0.9 (3–5 círculos que dejan café) · `estrella` 1.0 (5–7 líneas) · `pres` 0→1 en 19/17/15 s: a 1 hace `presion` 1.9 (círculo 6.2) → `enfria` 2.0★ · `desfogue` 3.6★ |
+| cabra | los cuernos rebotan; ponte delante de un barril o paca y quítate | `trota` · `rasca` 1.0 → `embiste` 15 m/s (encadena 1/2/3) → contra obstáculo `aturdida` 3.0★ (evento `gore{st:'crash'}`), contra pared `frena` 1.1★ · `salto` 0.95 (círculo 2.3) → `frena`★ · `coz` 0.7 (cono hacia atrás) → `frena`★ |
+| copiadora | tapa cerrada = coraza; se abre al imprimir | `espera` · `imprime` 2.4★ (a los 1.1 s salen clones; si le pegas antes → `atascada` 2.6★ y no salen) · `hojas` 0.95 (3/5/7 líneas) → `traga` 1.4★ · `escaneo` 1.05 + 1.7 (línea que barre; se puede cruzar con dash) → `traga`★ |
+| generico | de frente bloquea; roba gorras y hay que empujarlo o pegarle para que las suelte | `pasea` · `avisaGorras` 0.9 → 3 o 5 gorras grises → `cansado` 1.3★ · `robo` 1.2 (círculo 4.6) → `cargado` 4.5★ (parts `gorra` con `of` = dueño, giran alrededor) · `salto` 0.95 → `atorado` 1.9★ · fase 2+: `avisaRueda` 0.95 → `rueda` → `cansado` 1.9★ · llama clones |
+
+Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dificultad (piso 0.6 s); los descansos por 1 / 0.88 / 0.76.
+
+`parts[]`: `{id, kind, x, z, r, face, hp, alive, act, actT, …}` · `mini` (+`vx,vz`): `nace` 0.6 → `sigue` → `avisa` 0.75 → `salta` 0.4 → `ko` 0.5 · `valvula` (+`k, ang, t`): `cerrada` | `abierta` (en fase 3 se cierra sola a los 11 s) · `gorra` (+`of`): `robada`.
+
+`tele[]`: `{id, kind, x, z, r, ang, len, w, t, dur, on, by}` · `circle` usa `r`; `line` sale de `(x,z)` hacia `ang`, largo `len`, ancho `w` (m); `cone` sale igual, largo `len`, abertura **total** `w` (rad). Se llena con `t/dur`; `on` = ya cayó y sigue activo. Puede moverse mientras `t < dur/2` (te sigue y luego se clava).
+
+## 6. Niveles
+
+```js
+{ id, cap, arena, type, lives /* 0 = infinitas */, time, spawns, nuevo /* lo que presenta */,
+  waves: [{ at?, foes: [{ type, n, from, nivel?, meta? }] }],
+  boss, boss2, need, hp, pos, path, vel, nivel, simul, props, extra: { type, value },
+  mods: { peligros, latas:[min,max]|false, tipos, ritmo, cupo, jefeHp, escudo } }
+```
+
+`waves[].at` = segundos (en escolta, avance 0–1); sin `at`, sale 1.3 s después de limpiar la anterior. `from`: `n s e o lados azar` o `[x,z]`. `n` es para 1 jugador y se multiplica ×1/1.35/1.65/1.9 (jefes: misma tabla sobre la vida). `meta:'prop'` = va por lo que cuidas.
+
+| tipo | se gana | `objective.have / need` |
+|---|---|---|
+| oleadas · infinito | sin enemigos · nunca (récord de oleadas, sellos a las 5/10/15) | enemigos · oleadas limpias / 0 |
+| duelo | noqueando `need` clones | clones |
+| blancos | rompiendo todos antes de `time` | blancos |
+| escolta | el `carrito` llega (se mueve si hay alguien a < 3 m y ningún enemigo a < 2.2 m) | avance % / 100 |
+| defensa | pasan todas las oleadas y la `tinta` sigue viva | oleadas / total |
+| carrera | juntando `need` gotas antes de `time` | gotas |
+| jefe | tumbando a `boss` (y luego a `boss2`) | daño / vida |
+| tutorial | los 9 pasos de `TUTORIAL` | del paso; además `step, idx, total` |
+| libre | nunca; muñecos que se levantan a los 2 s | — |
+
+`objective = {type, have, need, t, extra: null | {type, value, have, done}}`; `wave = {n, total}` (total 0 en aguante).
+`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (KO por hueco, prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer).
+Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sinPuntadas` · `objeto` · `tiempo`.
+
+`props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.
+
+En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita sus objetos (`objective{step, idx, ok:false}` al empezar, `ok:true` al lograrlo).
+
+## 7. Eventos
+
+`i` = quien lo hace, `v` = a quien le pasa.
+
+| evento | datos |
+|---|---|
+| `countdown` · `go` | `n` (3,2,1) · `round` |
+| `throw` | `i, x, z, ang, charge, power` (`i` puede ser enemigo o 99) |
+| `catch` · `recall` · `capGround` · `bounce` | `i,x,z,dash` · `i,x,z` · `owner,x,z` · `owner,x,z,nx,nz` |
+| `clank` | `x,z,a,b` (dueños; `b −1` = contra algo duro) |
+| `deflect` | `i, owner, x, z, ret` (`ret:true` = ¡Te la regreso!) |
+| `dash` · `hit` | `i,x,z,ang` |
+| `shove` | `i, v, x, z, what, ang?` · `what` 0 = el gesto, 1 = aventó a alguien (`v`), 2 = pateó una gorra (`v` = dueño) |
+| `ko` | `v, by, cause, x, z, dx, dz` (dirección del golpe). Causas en `KO_CAUSES` |
+| `fall` | `v, x, z, kind` (además del `ko`; `v` puede ser enemigo) |
+| `shieldBreak` · `powerLost` · `marked` | `v,by,x,z` · `i,x,z` · `v,by` |
+| `respawn` · `lives` · `oops` | `i,x,z` · `i,lives` · `i,cause,x,z` |
+| `canSpawn` · `canTake` · `canGone` | `id,x,z,type` · `i,id,type,x,z` · `id,x,z` |
+| `puddle` | `id,x,z,r,owner,kind,st` · `st`: `start` (+`dur`), `boom` (tinta), `end` |
+| `tagWall` · `spray` | `id,x,z,ang,owner` · `owner,x,z` (solo con `graffitiWall:false`) |
+| `dropWarn` · `dropLand` | `x,z,t` · `x,z,r,type` |
+| `hotPass` · `hotBoom` | `to,from(−1 = recién pegada),t,x,z` · `v,x,z` |
+| `goldTake` · `goldLose` · `goldReset` | `i,x,z` · `i,x,z` · `x,z,x0,z0` |
+| `paintKo` | `owner` (1..n), `x,z,r` manchón |
+| `sudden` · `roundEnd` · `matchEnd` | `st` · `winner,team,reason,round` · `winner,team,order` |
+| `retaNext` | `in,out` |
+| `laser` · `mandala` · `jet` · `press` · `portal` | `st,z,t` · `st('warn'\|'turn'),w,t` · `x,z,r,t` · `k,st,x,z,t` · `who('player'\|'cap'),i,a,b,x,z,x2,z2` |
+| `gore` | `st('warn'\|'run'\|'end'\|'crash'),lane,dir,x,z,ang` |
+| `tele` · `teleHit` | lo mismo que `state.tele` al nacer · al caer |
+| `foeSpawn` · `foeHit` · `foeBlock` · `foeCrash` · `foeKo` | `id,type,x,z` · `id,type,by,hp,x,z` · `id,x,z,by` · `id,x,z` · `id,type,by,cause,x,z,dx,dz` |
+| `bossAct` · `bossHit` · `bossStun` · `bossPhase` · `bossKo` | `type,act,dur,ang` · `by,dmg,hp,block,x,z` (`block:true` = rebotó) · `type,dur` · `type,phase,x,z` · `type,x,z,by` |
+| `partKo` · `steal` | `id,kind,by,x,z,cause` (válvula abierta o calquita rota) · `i,x,z` |
+| `wave` · `objective` · `combo` · `stage` | `n,total` · `type,step?,idx?,ok?,have?` · `i` · `ok,stars,reason` |
+| `propSpawn` · `propHit` · `propKo` · `propNo` · `propTake` | `id,type,x,z` · `+hp,by` · `+by,cause` · `+solo` (así no vale) · `i,id,type,x,z,have,need` |
+
+`roundEnd.reason`: `ganador` · `dobleKo` · `tiempo` · `puntos` · los de nivel. `winner −1` = empate.
+
+## 8. Foto de red (`foto.js`)
+
+`encodeState(state)` → `Uint8Array` con el estado **completo** (4 jugadores ≈ 220 B; Pinta ≈ 3.6 KB). `decodeState(bytes)` → un `state` con las mismas llaves. Cada dato cae en el mismo lugar entre fotos, así que las diferencias byte a byte de `src/net/protocolo.js` salen de ≈ 60–110 B (gorrazo) y 370–540 B (pinta) por foto.
+También trae diferencias propias: `encodeState(state, baseBytes)` y `decodeState(dif, prevState, baseBytes)`; sin la base correcta lanza `falta la base`. `fotoCompleta(dif, base)` da los bytes completos.
+Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugador en ticks exactos.
+
+## 9. Cómo se siente (reglas finas)
+
+- **Botones con memoria:** dash, golpe y lanzar apretados hasta 0.117 s antes de poder, salen en cuanto se puede.
+- **Lanzar sale en el tick en que se suelta.** Toque rápido = carga 0.3. Si traes `fire` apretado cuando atrapas la gorra, empieza a cargar.
+- **`fire` con la gorra fuera la llama** (igual que `call`). Con la dorada puesta, `fire` = golpe.
+- **Ayuda de puntería** solo si `ax/az` son 0: completa hasta 0.36 rad de error y se apaga a los 0.66; adelanta la mitad.
+- **Orilla con perdón:** caminando, 5 ticks sobre el hueco antes de caer (2 si te empujaron); en dash o mientras vas aventado no caes.
+- **En dash** el cuerpo cuenta 28 % menos para las gorras. Atrapar en dash recarga el dash.
+- **Golpe contra golpe** rebota a los dos. **Desviar** manda la gorra a su dueño a 14–22 m/s; se puede devolver otra vez y cada vez va más rápido (tope 27).
+- La gorra que **vuelve** gira cada vez más cerrado (nunca se queda orbitando) y resbala por las esquinas en lugar de caerse.
+- Al reaparecer hay 1.5 s de protección que se pierde al atacar; el punto es el más lejano a rivales, gorras y peligros.
+- Cancelar una carga: `hit`.
+
+## 10. Números que cambiaron contra v0.2/v0.3 y por qué
+
+| número | antes | ahora | razón |
+|---|---|---|---|
+| aceleración / frenado | 10.9 / igual | 14.5 / 19 (1/s) | arranca y para cuando lo pides |
+| radio para atrapar | 0.95 | 1.05 (1.3 en dash) | fallar la atrapada no es divertido |
+| velocidad al cargar | ×0.55 | ×0.6 | apuntar sin sentirte clavado al piso |
+| ayuda de puntería | 0.6 rad pareja | completa a 0.36, se apaga a 0.66 | sin el brinco de «a 34° sí, a 35° no» |
+| giro de regreso | 8.5 rad/s fijo | 8.5 + 14/s, tope 22 | no orbita alrededor de ti |
+| cuerpo que cuenta contra gorras | 0.85 | igual, ×0.72 en dash | el quiebre se siente justo |
+| perdón de orilla | 0 | 5 ticks (2 empujado) | menos caídas «yo ni pisé» |
+| protección al reaparecer | — | 1.5 s | modos con reaparición |
+| latas a la vez | 2 | 3 con 6+ jugadores | alcanza para todos |
+
+## 11. Bots (`bots.js`)
+
+`Cerebro.piensa()` devuelve un `Input` normal; no toca la física. `DIFFICULTY`: `facil, normal, dificil, experto` (también `easy, medio, hard, expert`). Tiempo de reacción 0.48 / 0.32 / 0.22 / 0.14 s (la mitad si ya vio que le apuntaban). Se distraen, dudan, a veces no se fijan dónde cae su dash. No le tiran todos al mismo.

@@ -1,0 +1,107 @@
+// Historia: los 25 niveles se pueden ganar (bots competentes), con 1 y con 4, y el motor cuenta bien.
+import test from 'node:test';
+import { createMatch, bots, corre, de, revisa, assert, NIVELES, ARENAS, humanos, inp, pon, TUNING } from './ayuda.mjs';
+import { FOES, BOSSES, STAGE_TYPES, EXTRAS, STORY_DIFFICULTY } from '../../src/sim/index.js';
+
+function juega(stage, seed, n, bot = 'experto', difficulty = 'normal', tope = 300) {
+  const m = createMatch({ mode: 'historia', stage, seed, difficulty, intro: 0, slots: bots(n, bot) });
+  const ev = [];
+  for (let k = 0; k < 60 * tope && m.state.phase !== 'matchEnd'; k++) { m.step(null); for (const e of m.takeEvents()) ev.push(e); if (k % 10 === 0) revisa(m, `${stage}×${n}`); }
+  return { m, ev, r: m.state.result };
+}
+
+test('25 niveles bien formados, sin dos seguidos del mismo tipo', () => {
+  assert.equal(NIVELES.length, 25); assert.equal(NIVELES[0].id, 'c0');
+  for (let c = 1; c <= 6; c++) assert.deepEqual(NIVELES.filter((n) => n.cap === c).map((n) => n.id), [`c${c}n1`, `c${c}n2`, `c${c}n3`, `c${c}j`]);
+  NIVELES.forEach((n, k) => {
+    assert.ok(ARENAS[n.arena] && STAGE_TYPES.includes(n.type), n.id);
+    if (k) assert.notEqual(n.type, NIVELES[k - 1].type, `${n.id} repite tipo`);
+    if (n.type !== 'tutorial') assert.ok(EXTRAS.includes(n.extra.type), `${n.id}: sello ${n.extra && n.extra.type}`);
+    for (const w of n.waves || []) for (const f of w.foes) assert.ok(FOES[f.type], n.id);
+    if (n.type === 'jefe') assert.ok(BOSSES[n.boss], n.id);
+  });
+  // cada enemigo se presenta antes de mezclarse
+  const vistos = new Set(['copia']);
+  for (const n of NIVELES) { const aqui = new Set((n.waves || []).flatMap((w) => w.foes.map((f) => f.type)).concat(n.type === 'duelo' ? ['clon'] : [])); const nuevos = [...aqui].filter((t) => !vistos.has(t)); assert.ok(nuevos.length <= 1, `${n.id} presenta ${nuevos}`); nuevos.forEach((t) => vistos.add(t)); }
+});
+
+for (const cap of [0, 1, 2, 3, 4, 5, 6]) test(`capítulo ${cap}: cada nivel se gana con 1 jugador`, () => {
+  for (const n of NIVELES.filter((q) => q.cap === cap)) {
+    let ok = false; const raz = [];
+    for (let s = 0; s < 4 && !ok; s++) { const { r, ev } = juega(n.id, 200 + s * 7, 1); ok = !!r && r.reason === 'completo'; raz.push(r ? r.reason : 'sin fin'); if (ok) { assert.equal(r.stars[0], true); assert.equal(de(ev, 'stage')[0].ok, true); } }
+    assert.ok(ok, `${n.id}: ${raz}`);
+  }
+});
+
+test('todos los niveles se ganan entre 4 (bots normales)', () => {
+  for (const n of NIVELES) {
+    let ok = false;
+    for (let s = 0; s < 3 && !ok; s++) { const { r } = juega(n.id, 300 + s * 11, 4, 'normal'); ok = !!r && r.reason === 'completo'; }
+    assert.ok(ok, n.id);
+  }
+});
+
+test('dificultad: fácil da más puntadas y avisos más largos', () => {
+  const f = createMatch({ mode: 'historia', stage: 'c1n1', difficulty: 'facil', slots: bots(1) }), d = createMatch({ mode: 'historia', stage: 'c1n1', difficulty: 'dificil', slots: bots(1) });
+  corre(f, 2); corre(d, 2);
+  assert.ok(f.state.players[0].lives > d.state.players[0].lives);
+  assert.ok(STORY_DIFFICULTY.facil.tele > STORY_DIFFICULTY.dificil.tele);
+});
+
+test('puntadas: cada caída quita una; sin puntadas se pierde', () => {
+  const m = createMatch({ mode: 'historia', stage: 'c1n1', seed: 1, intro: 0, slots: humanos(1) });
+  while (m.state.phase !== 'play') m.step(null);
+  const p = m.state.players[0]; assert.equal(p.lives, 3);
+  for (let q = 2; q >= 0; q--) { p.invuln = 0; m.ko(m.J[0], -1, 'vacio'); assert.equal(p.lives, q); if (q) { corre(m, 60 * 3); assert.ok(p.alive, 'reaparece'); } }
+  corre(m, 60 * 6);
+  assert.equal(m.state.phase, 'matchEnd'); assert.equal(m.state.result.reason, 'sinPuntadas'); assert.deepEqual(m.state.result.stars, [false, false, false]);
+});
+
+test('cooperativo: nadie se noquea entre compañeros y si uno se queda sin puntadas los demás siguen', () => {
+  const m = createMatch({ mode: 'historia', stage: 'c1n1', seed: 2, intro: 0, slots: humanos(2) });
+  while (m.state.phase !== 'play') m.step(null);
+  pon(m, 0, -8, 0); pon(m, 1, -5, 0); for (const p of m.state.players) p.invuln = 0;
+  corre(m, 1, [inp({ ax: 1, fire: true })]); const ev = corre(m, 30, [inp({ ax: 1 })]);
+  assert.equal(de(ev, 'ko').filter((e) => e.by === 0).length, 0);
+  m.state.players[1].lives = 1; m.state.players[1].invuln = 0; m.ko(m.J[1], -1, 'vacio');
+  corre(m, 200); assert.notEqual(m.state.phase, 'matchEnd'); assert.equal(m.state.players[1].alive, false);
+});
+
+test('tutorial: 9 pasos en orden y nadie cae', () => {
+  const { r, ev } = juega('c0', 5, 1, 'facil');
+  assert.equal(r.reason, 'completo');
+  const pasos = de(ev, 'objective').filter((e) => e.ok === true).map((e) => e.step);
+  assert.deepEqual(pasos, ['mover', 'lanzar', 'atrapar', 'llamar', 'dash', 'golpe', 'desviar', 'vacio', 'lata']);
+  assert.equal(de(ev, 'ko').length, 0);
+});
+
+test('contrarreloj, defensa y escolta también se pierden si no haces nada', () => {
+  for (const [stage, por] of [['c1n2', ['tiempo']], ['c2n1', ['tiempo', 'sinPuntadas']], ['c1n3', ['objeto', 'sinPuntadas']], ['c3n1', ['objeto', 'sinPuntadas']]]) {
+    const m = createMatch({ mode: 'historia', stage, seed: 6, intro: 0, slots: humanos(1) });
+    for (let k = 0; k < 60 * 200 && m.state.phase !== 'matchEnd'; k++) { if (stage === 'c3n1' && m.state.players[0].alive && m.etapa.valioso) pon(m, 0, m.etapa.valioso.x, m.etapa.valioso.z + 1.6); m.step(null); }
+    assert.equal(m.state.phase, 'matchEnd', stage); assert.ok(por.includes(m.state.result.reason), `${stage}: ${m.state.result.reason}`);
+  }
+});
+
+test('segundo sello: cada contador sube cuando debe', () => {
+  // c1n2 pide un combo: dos blancos con la misma gorra
+  const m = createMatch({ mode: 'historia', stage: 'c1n2', seed: 1, intro: 0, slots: humanos(1) });
+  while (m.state.phase !== 'play') m.step(null);
+  const [a, b] = m.etapa.P; a.s.x = a.x0 = -2; a.s.z = a.z0 = 6; b.s.x = b.x0 = 0; b.s.z = b.z0 = 6;
+  for (const q of m.etapa.P) if (q !== a && q !== b) { q.mov = null; q.s.x = q.x0 = 11; q.s.z = q.z0 = -6; }
+  pon(m, 0, -5, 6); corre(m, 34, [inp({ ax: 1, fire: true })]); const ev = corre(m, 90, [inp({ ax: 1 })]);
+  assert.equal(de(ev, 'propKo').length, 2); assert.equal(de(ev, 'combo').length, 1); assert.equal(m.state.objective.extra.done, true);
+});
+
+test('aguante: oleadas que crecen, jefe cada 5 y se acaba solo cuando caen todos', () => {
+  const m = createMatch({ mode: 'aguante', arena: 'callejon', seed: 11, slots: bots(2, 'dificil') }), ev = [];
+  for (let k = 0; k < 60 * 900 && m.state.phase !== 'matchEnd'; k++) { m.step(null); for (const e of m.takeEvents()) ev.push(e); if (k % 15 === 0) revisa(m, 'aguante'); }
+  assert.equal(m.state.phase, 'matchEnd');
+  const n = Math.max(...de(ev, 'wave').map((e) => e.n)); assert.ok(n >= 5, `llegó a ${n}`);
+  assert.ok(de(ev, 'bossAct').some((e) => e.act === 'entra')); assert.equal(m.state.result.stars[0], m.state.objective.have >= 5);
+});
+
+test('práctica: los muñecos se levantan y nunca se acaba', () => {
+  const m = createMatch({ mode: 'practica', arena: 'callejon', seed: 3, slots: bots(1) }), ev = corre(m, 60 * 60);
+  assert.ok(de(ev, 'propKo').length > 5 && de(ev, 'propSpawn').length > 5); assert.equal(m.state.phase, 'play');
+});

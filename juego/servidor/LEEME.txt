@@ -1,0 +1,59 @@
+GORRAZO by INKCAP
+=================
+
+CÓMO SE JUEGA CON AMIGOS (en el mismo Wi-Fi)
+
+  1. Abre GORRAZO con doble clic en una computadora. El juego sale en el navegador.
+  2. Elige jugar por Wi-Fi. Aparece un código QR grande.
+  3. Tus amigos lo escanean con la cámara de su celular (iPhone o Android).
+     No instalan nada. Cada quien elige:
+        En la tele        su celular es el control y todos miran la pantalla grande
+        En mi celular     ve el juego en su propia pantalla
+  4. Todos tocan «Listo» y arrancan.
+
+  Para apagar el juego, cierra la ventana negra. No la cierres mientras juegan.
+  No usa internet. Solo necesita que todos estén en el mismo Wi-Fi.
+
+
+LA PRIMERA VEZ EN WINDOWS
+
+  1. Si el archivo viene en un .zip, primero sácalo: clic derecho, «Extraer todo».
+  2. Doble clic en GORRAZO-Windows.exe.
+  3. Si sale «Windows protegió su PC», toca «Más información» y luego
+     «Ejecutar de todas formas». Sale porque el programa no paga un certificado.
+  4. Si pregunta por el firewall, marca «Redes privadas» y toca «Permitir acceso».
+     Sin ese permiso tus amigos no pueden entrar.
+
+  Si tocaste «Cancelar» por error: menú Inicio, escribe «Permitir una aplicación a
+  través de Firewall», busca GORRAZO y marca la casilla «Privada».
+
+
+LA PRIMERA VEZ EN MAC
+
+  1. Abre GORRAZO-Mac.zip con doble clic. Queda la carpeta GORRAZO-Mac.
+  2. Doble clic en GORRAZO.command. La primera vez la Mac no lo deja abrir.
+     Toca «OK» o «Listo» (NO «Mover a la papelera»).
+  3. Abre el menú de la manzana, Ajustes del Sistema, Privacidad y seguridad.
+     Baja hasta el aviso de GORRAZO.command y toca «Abrir de todos modos».
+     Pon tu contraseña y confirma.
+  4. Desde la segunda vez abre directo con doble clic.
+  5. Si pregunta por conexiones entrantes, por la red local o por la carpeta de
+     Descargas, toca «Permitir».
+
+  Atajo: si lo copias con una memoria USB, normalmente no pide el paso 3.
+
+
+SI UN CELULAR NO PUEDE ENTRAR
+
+  * Revisa que esté en el mismo Wi-Fi que la computadora, y no con datos.
+  * Apaga la VPN de la computadora y del celular.
+  * La red de invitados de algunos módems, hoteles y escuelas no deja que los
+    aparatos se vean entre sí. Usa otra red, o comparte internet desde un celular
+    y conecta ahí a todos, también a la computadora.
+  * En la ventana negra vienen otras direcciones para probar.
+  * Si la pantalla del iPhone se apaga sola: Ajustes, Pantalla y brillo,
+    Bloqueo automático, 5 minutos.
+  * Si a alguien se le va el Wi-Fi, un bot toma su lugar hasta que vuelva (1 minuto).
+
+
+Incluye Node.js (licencia MIT, nodejs.org).
