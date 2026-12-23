@@ -27,7 +27,7 @@ export const METAS = {
   relampago: 0.08,         // rondas que acaban en menos de 3 s
   temprano: 0.04,          // KO en los primeros 2 s
   renacer: 1.15,           // caer a menos de 2.5 s de reaparecer / lo que tocaría en 2.5 s cualquiera de esa partida
-  puntoDePartida: 0.45,    // partidas donde dos o más estuvieron a un paso de ganar
+  puntoDePartida: 0.45,    // partidas donde dos o más estuvieron a un paso de ganar (entre dos bandos, lo que daría una moneda: ahí 0.45 es imposible)
   salida: [0.72, 1.3],     // gana / lo que le tocaría, por punto de salida
   gorraDirecta: 0.62,      // que un solo golpe no sea todo el juego
   quieto: 0.03,            // ratos de 2 s sin moverse
@@ -240,7 +240,7 @@ function pintaTension(P, titulo = 'TENSIÓN') {
   for (const [k, l] of grupo(P, (r) => `${r.modo} ${r.n}${r.etq ? ` ${r.etq}` : ''}`)) {
     const t = tension(l); RES[`tension ${k}`] = t;
     const V = ['gorrazo', 'equipos', 'diario'].includes(l[0].modo) ? volado(l[0].bandos, l[0].puntos) : null;
-    F.push([k, l.length, pc(t.pdp) + mal(t.pdp < METAS.puntoDePartida), V ? pc(V.dos) : '', t.cambios.toFixed(1), pc(t.sinCambio), t.primera === null ? '' : pc(t.primera), V ? pc(V.primera) : '', pc(t.ultimo), V ? pc(V.ultimo) : '', pc(t.lider), pc(t.margen)]);
+    F.push([k, l.length, pc(t.pdp) + mal(t.pdp < (V ? Math.min(METAS.puntoDePartida, V.dos * 0.85) : METAS.puntoDePartida)), V ? pc(V.dos) : '', t.cambios.toFixed(1), pc(t.sinCambio), t.primera === null ? '' : pc(t.primera), V ? pc(V.primera) : '', pc(t.ultimo), V ? pc(V.ultimo) : '', pc(t.lider), pc(t.margen)]);
   }
   tabla(titulo, ['modo y gente', 'part.', '2+ a un paso', '(volado)', 'cambios de líder', 'sin cambios', 'gana 1.ª → todo', '(volado)', 'último a la mitad gana', '(volado)', 'líder a la mitad gana', 'ventaja final'], F);
   console.log('(volado) = lo mismo si cada ronda se decidiera con una moneda pareja. Peor que eso = quien va ganando se despega solo.');
