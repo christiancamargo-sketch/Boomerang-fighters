@@ -82,7 +82,7 @@ const ARTE = {
 };
 
 const memo = new Map();
-const guarda = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+const guarda = (k, f) => { let t = memo.get(k); if (t) memo.delete(k); else t = f(); memo.set(k, t); return t; }; // la más usada queda al final
 const comoTextura = (cv, srgb = true) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };
 
 /** uso: 'puesta' (la del muñeco) o 'catalogo' (tienda y ganchos); cada uno con su largo y el estampado a su medida. */
@@ -139,4 +139,6 @@ export function dibujaGorra(id, W = 1024) {
 }
 function arco(c, t, R, dir, px) { c.save(); c.fillStyle = '#141416'; c.font = `800 ${px}px ${TITULO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const paso = px * .62 / R, n = t.length; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * paso * (dir < 0 ? 1 : -1); c.save(); c.rotate(a + (dir < 0 ? 0 : Math.PI)); c.translate(0, -R); if (dir > 0) c.rotate(Math.PI); c.fillText(t[i], 0, 0); c.restore(); } c.restore(); }
 export const texturaGorra = (id, W = 1024) => guarda(`g:${typeof id === 'object' ? id.id : id}:${W}`, () => comoTextura(dibujaGorra(id, W)));
+/** Deja solo las `max` prendas usadas hace menos: cada una pesa casi 3 MB de video y un celular no aguanta el ropero entero. */
+export const podaTexturas = (max) => { const l = [...memo.keys()].filter((k) => /^[pg]:/.test(k)); for (const k of l.slice(0, Math.max(0, l.length - max))) { memo.get(k).dispose(); memo.delete(k); } };
 export const olvidaTexturas = (filtro) => { for (const [k, t] of memo) if (!filtro || filtro(k)) { t.dispose(); memo.delete(k); } };
