@@ -26,8 +26,11 @@ const params = new URLSearchParams(location.search);
 let codigo = limpiaCodigo(params.get('sala') || '');
 const despierto = new Despierto();
 let c = null;          // SalaCliente
-let perfil = { char: 'osote', gorra: null, name: '', ...lee('perfil', {}) };
-if (!PERSONAJE[perfil.char]) perfil.char = 'osote';
+let perfil = { char: null, gorra: null, name: '', ...lee('perfil', {}) };
+if (!Object.hasOwn(PERSONAJE, perfil.char || '')) { // la primera vez toca al azar: si no, todos llegan de Osote
+  const l = CREW.filter((q) => q.id !== 'generico'); perfil = { char: l[Math.random() * l.length | 0].id, gorra: null, name: perfil.name || '' }; pon('perfil', perfil);
+}
+if (perfil.gorra && !Object.hasOwn(GORRA, perfil.gorra)) perfil.gorra = null;
 let vista = null;      // pantalla actual: {el, cierra}
 let avisoVela = lee('avisoVela', false);
 
@@ -86,7 +89,7 @@ function pantallaElige() {
     toca($('[data-m=pantalla]', caja), () => { location.href = `/?sala=${codigo}`; });
   };
   const sinSala = (l) => {
-    sub.textContent = l.length ? 'Hay varias salas abiertas. Elige la tuya.' : 'Todavía no hay sala. En la computadora abre GORRAZO y toca «Jugar por Wi-Fi».';
+    sub.textContent = l.length ? 'Hay varias salas abiertas. Elige la tuya.' : 'Todavía no hay sala. En la computadora abre GORRAZO, entra a «Sala Wi-Fi» y toca «Crear sala».';
     if ($('input', caja)) return;
     caja.innerHTML = `<div class="salas">${l.map((s) => `<button data-c="${esc(s.codigo)}"><span><b class="rot">${esc(s.nombre)}</b></span><span class="chico">${esc(s.codigo)} · ${s.jugadores}/${s.max}</span></button>`).join('')}</div>
       <form class="codigo"><input maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CÓDIGO" aria-label="Código de la sala"><button class="boton" type="submit">Entrar</button></form>`;
@@ -121,12 +124,36 @@ async function entra() {
     history.replaceState(null, '', `/control?sala=${codigo}`);
     capa('red', null);
     if (!vista.mando) muestra(c.fase === 'partida' && c.yo && !c.yo.espera ? pantallaMando() : pantallaSala());
+    if (c.pausada) pausa(c, c.quienPausa);
   } catch (e) { fallo(e.message, e.codigo); }
 }
 function fallo(texto, clave) {
-  capa('red', null);
+  for (const x of ['red', 'pausa', 'fin', 'jugada']) capa(x, null);
+  if (clave === 'version') {
+    // Recargar trae el control que corresponde a esa computadora. Si ya se recargó y sigue igual, la vieja es la otra.
+    const ya = Date.now() - lee('recargo', 0) < 60_000;
+    const k = capa('fallo', `<h2 class="rot">Otra versión</h2><p>${ya ? 'Sigue distinta. Pide que recarguen también el juego en la computadora y vuelve a entrar.' : 'Este control es de otra versión del juego. Se arregla volviendo a cargar la página.'}</p><div class="fila"><button class="boton">Recargar</button></div>`);
+    toca($('button', k), () => { pon('recargo', Date.now()); location.reload(); });
+    return;
+  }
   const k = capa('fallo', `<h2 class="rot">${clave === 'echado' || clave === 'vetado' ? 'Fuera' : clave === 'cerrada' ? 'Se acabó' : 'No entré'}</h2><p>${esc(texto)}</p><div class="fila"><button class="boton">Volver a entrar</button></div>`);
   toca($('button', k), () => { capa('fallo', null); if (clave === 'noSala' || clave === 'cerrada') { codigo = null; history.replaceState(null, '', '/entrar'); muestra(pantallaElige()); } else entra(); });
+}
+/** Pausa: quién la pidió y cómo seguir. */
+function pausa(s, quien) {
+  const mia = quien && quien === s.yo?.name;
+  const k = capa('pausa', `<h2 class="rot">Pausa</h2>${quien ? `<p>${mia ? 'La pediste tú.' : `La pidió ${esc(quien)}.`}</p>` : ''}${s.yo && !s.yo.espera ? '<div class="fila"><button class="boton">Seguir</button></div>' : ''}`), b = $('button', k);
+  if (b) toca(b, () => s.pedirPausa(false));
+}
+/** La jugada se ve en la tele: aquí se explica qué pasa y se vota para saltarla. */
+let salte = false;
+function jugada(s, { van, de }) {
+  let k = capas.get('jugada');
+  if (!k) {
+    salte = false; k = capa('jugada', `<h2 class="rot">La jugada</h2><p>Voltea a la tele: va lo mejor de la partida, en cámara lenta.</p>${s.yo && !s.yo.espera ? '<div class="fila"><button class="boton sec" disabled>Saltar</button></div>' : ''}<p class="chico van"></p>`);
+    const b = $('button', k); if (b) { setTimeout(() => { b.disabled = false; }, 1300); toca(b, () => { if (b.disabled) return; salte = true; b.disabled = true; vibra(12); s.pedirSalto(); }); } // al principio el pulgar todavía viene jugando
+  }
+  $('.van', k).textContent = van && van < de ? `${salte ? 'Ya votaste. ' : ''}Van ${van} de ${de} para saltarla.` : '';
 }
 function oye(s) {
   s.on('cambio', () => {
@@ -135,19 +162,18 @@ function oye(s) {
     if (juega && vista?.sala) muestra(pantallaMando());
     vista?.actualiza?.();
   });
-  s.on('inicio', () => { capa('fin', null); capa('pausa', null); if (s.yo && !s.yo.espera) muestra(pantallaMando()); });
-  s.on('sala', () => { capa('fin', null); capa('pausa', null); muestra(pantallaSala()); });
+  s.on('inicio', () => { capa('fin', null); capa('pausa', null); capa('jugada', null); if (s.yo && !s.yo.espera) muestra(pantallaMando()); });
+  s.on('sala', () => { capa('fin', null); capa('pausa', null); capa('jugada', null); muestra(pantallaSala()); });
   s.on('hud', (m) => vista?.hud?.(m));
-  s.on('fin', () => vista?.fin?.());
+  s.on('jugada', (v) => jugada(s, v));
+  s.on('fin', () => { capa('jugada', null); capa('pausa', null); vista?.fin?.(); });
   s.on('pausa', ({ si, quien }) => {
-    if (!si) return capa('pausa', null);
-    const k = capa('pausa', `<h2 class="rot">Pausa</h2>${quien ? `<p>La puso ${esc(quien)}.</p>` : ''}<div class="fila"><button class="boton">Seguir</button></div>`);
-    toca($('button', k), () => s.pedirPausa(false));
+    if (si) pausa(s, quien); else capa('pausa', null);
   });
   s.on('reconectando', () => capa('red', `${ICONO.gira}<h2 class="rot">Se fue el Wi-Fi</h2><p>Tu lugar está guardado. Mientras, un bot juega por ti.</p>`));
   s.on('reconectado', () => { capa('red', null); vibra(30); });
   s.on('anfitrion', ({ presente }) => { if (presente) capa('red', null); else capa('red', `${ICONO.gira}<h2 class="rot">Espera</h2><p>La computadora perdió la conexión. Ya casi vuelve.</p>`); });
-  s.on('cerrada', ({ texto, motivo }) => { capa('pausa', null); capa('fin', null); fallo(texto, motivo); });
+  s.on('cerrada', ({ texto, motivo }) => fallo(texto, motivo));
 }
 function miColor() {
   const y = c?.yo; if (!y) return '#ccff00';
@@ -240,8 +266,9 @@ function pantallaMando() {
       <g class="hueco"><path d="M0 -58A58 58 0 1 1 -58 0" fill="none" stroke="var(--yo)" stroke-width="5" stroke-dasharray="13 10" stroke-linecap="round"/><text y="11">LLAMAR</text></g>
     </svg><div class="guia chico">Arrastra y suelta</div></div>
     <div class="bot bdash lleno">${ICONO.dash}<span>Dash</span></div><div class="bot bgolpe"><div class="icoG" style="display:contents">${ICONO.golpe}</div><span>Golpe</span></div>
+    <button class="bot bburla" aria-label="Burla">${ICONO.burla}<span>Burla</span></button>
     <div class="barra"><button class="bp" aria-label="Pausa">${ICONO.pausa}</button>
-      <div class="chapa"><div class="tira"></div><div class="quien"><b></b></div><div class="dato pts"><b>0</b><i>Puntos</i></div><div class="dato kos"><b>0</b><i>KO</i></div></div>
+      <div class="chapa"><div class="tira"></div><div class="quien"><b></b></div><div class="dato pts"><b>0</b><i>Puntos</i></div><div class="dato kos"><b>0</b><i>Gorrazos</i></div></div>
       <button class="bs" aria-label="Sonido del control"><div class="senal" data-n="3"><i></i><i></i><i></i></div></button></div>
     <div class="poder" hidden><i></i><span></span></div>
     <div class="destello"></div>
@@ -249,7 +276,7 @@ function pantallaMando() {
   const palanca = $('.palanca', el), perilla = $('.perilla', el), lanza = $('.lanza', el), giro = $('.giro', el), carga = $('.carga', el);
   const retrato = $('.vivo', el), idc = y0?.char || perfil.char, srcR = c.catalogo?.personajes?.find((q) => q.id === idc)?.img || RETRATOS[idc];
   retrato.innerHTML = srcR ? `<img alt="" src="${esc(srcR)}">` : silueta(PERSONAJE[idc]?.color || '#c98a4b');
-  const bd = $('.bdash', el), bg = $('.bgolpe', el), destello = $('.destello', el);
+  const bd = $('.bdash', el), bg = $('.bgolpe', el), bb = $('.bburla', el), destello = $('.destello', el);
   const inp = entradaVacia();
   window.GORRAZO_CONTROL.inp = inp;
   let G = {}, h = null, R = 62, vivo = true;
@@ -261,14 +288,14 @@ function pantallaMando() {
     const hor = W > H, e = hor ? Math.max(0.78, Math.min(1.35, H / 390)) : Math.max(0.8, Math.min(1.35, W / 390));
     if (hor) {
       const x = W - sr - 118 * e, y = H * 0.59;
-      G = { l: [x, y, 88 * e], d: [x - 142 * e, y + 62 * e, 49 * e], g: [x - 138 * e, y - 50 * e, 45 * e], p: [sl + 128 * e, H * 0.62] };
+      G = { l: [x, y, 88 * e], d: [x - 142 * e, y + 62 * e, 49 * e], g: [x - 138 * e, y - 50 * e, 45 * e], p: [sl + 128 * e, H * 0.62], b: [sl + 54 * e, H * 0.62 - 112 * e] };
     } else {
       const x = W - sr - 104 * e, y = H - 138 * e - 14;
-      G = { l: [x, y, 88 * e], d: [x - 46 * e, y - 148 * e, 49 * e], g: [x + 56 * e, y - 146 * e, 45 * e], p: [sl + 94 * e, y] };
+      G = { l: [x, y, 88 * e], d: [x - 46 * e, y - 148 * e, 49 * e], g: [x + 56 * e, y - 146 * e, 45 * e], p: [sl + 94 * e, y], b: [sl + 50 * e, y - 146 * e] };
     }
     R = 58 * e;
     const pon1 = (q, [cx, cy], s) => { q.style.left = `${cx}px`; q.style.top = `${cy}px`; q.style.setProperty('--e', s); };
-    pon1(lanza, G.l, e); pon1(bd, G.d, e); pon1(bg, G.g, e); pon1(palanca, G.p, e);
+    pon1(lanza, G.l, e); pon1(bd, G.d, e); pon1(bg, G.g, e); pon1(palanca, G.p, e); pon1(bb, G.b, e);
     G.e = e;
     // El muñeco ocupa lo que queda libre
     const arr = $('.barra', el).getBoundingClientRect().bottom + (hor ? 6 : 50), aba = hor ? H - 8 : G.l[1] - 218 * e, hueco = hor ? G.d[0] - 60 * e - (G.p[0] + 66 * e) : W, alto = Math.max(0, Math.min(aba - arr, hor ? 260 : Math.min(H * 0.42, 460), hueco / 0.8));
@@ -298,6 +325,11 @@ function pantallaMando() {
     palanca.style.left = `${G.p[0]}px`; palanca.style.top = `${G.p[1]}px`; envia(true);
   };
   iz.addEventListener('pointerup', sueltaPal); iz.addEventListener('pointercancel', sueltaPal);
+
+  // ── Burla: del lado de la palanca a propósito. Hay que soltarla, y bailar caminando no se puede ──
+  const burlate = (si) => { if (inp.call === si) return; inp.call = si; bb.classList.toggle('baja', si); if (si) { despiertaSonido(); vibra(14); } envia(true); };
+  bb.addEventListener('pointerdown', (e) => { try { bb.setPointerCapture(e.pointerId); } catch { /* sin captura */ } burlate(true); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bb.addEventListener(n, () => burlate(false));
 
   // ── Mitad derecha: lanzar, dash y golpe ──
   const dedos = new Map(); // pointerId → {q:'l'|'d'|'g', x, y}
@@ -351,7 +383,7 @@ function pantallaMando() {
   function envia(ya = false) {
     const a = performance.now();
     if (!ya && a - ult < 12) return;
-    const txt = `${inp.mx.toFixed(2)}${inp.mz.toFixed(2)}${inp.ax.toFixed(2)}${inp.az.toFixed(2)}${+inp.fire}${+inp.dash}${+inp.hit}`;
+    const txt = `${inp.mx.toFixed(2)}${inp.mz.toFixed(2)}${inp.ax.toFixed(2)}${inp.az.toFixed(2)}${+inp.fire}${+inp.dash}${+inp.hit}${+inp.call}`;
     if (!ya && txt === ultTxt && a - ult < 32) return;
     ult = a; ultTxt = txt;
     c.sendInput(inp);
@@ -375,11 +407,13 @@ function pantallaMando() {
   const brinca = () => { retrato.classList.remove('brinca'); void retrato.offsetWidth; retrato.classList.add('brinca'); };
   const brilla = (color) => { destello.style.background = color; destello.classList.remove('va'); void destello.offsetWidth; destello.classList.add('va'); };
   const SENAL = {
-    ko: () => { vibra([90, 40, 160]); brilla('#cc1111'); suena(190, 38, 0.42, 'sawtooth', 0.22); },
+    burla: () => { brinca(); vibra([16, 60, 16, 60, 16]); suena(660, 440, 0.12, 'square', 0.07); suena(660, 440, 0.12, 'square', 0.07, 0.2); },
+    prendido: () => { brinca(); vibra([20, 30, 80]); brilla('#ccff00'); grita('¡Prendido!'); lanza.classList.add('prendida'); suena(440, 1320, 0.22, 'square', 0.1); },
+    ko: () => { lanza.classList.remove('prendida'); vibra([90, 40, 160]); brilla('#cc1111'); suena(190, 38, 0.42, 'sawtooth', 0.22); },
     noqueo: () => { brinca(); vibra([30, 30, 60]); brilla(miColor()); grita('¡Gorrazo!'); suena(300, 900, 0.16, 'square', 0.1); suena(900, 1300, 0.14, 'square', 0.08, 0.09); },
     atrapa: () => { brinca(); vibra(14); suena(700, 1250, 0.07); },
     recarga: () => { brinca(); vibra([14, 20, 24]); suena(700, 1600, 0.12); grita('¡Recarga!'); },
-    lanza: ([q]) => { suena(420 + 240 * (q || 0), 130, 0.13, 'triangle', 0.14); },
+    lanza: ([q]) => { lanza.classList.remove('prendida'); suena(420 + 240 * (q || 0), 130, 0.13, 'triangle', 0.14); },
     empujon: () => { vibra([40, 20, 40]); brilla('#f6f4ee'); suena(160, 60, 0.18, 'sine', 0.3); },
     choque: () => { vibra([12, 14, 12]); suena(1500, 900, 0.05, 'square', 0.08); },
     escudo: () => { vibra([50, 30, 50]); grita('¡Se rompió!'); suena(600, 120, 0.2, 'square', 0.1); },
@@ -420,9 +454,9 @@ function pantallaMando() {
   toca($('.bs', el), () => { mudo = !mudo; pon('mudo', mudo); grita(mudo ? 'Sin sonido' : 'Con sonido'); suena(600, 900, 0.08); });
 
   // Safari: sin zoom, sin rebote, sin lupa ni menús
-  const quieto = (e) => { if (e.cancelable && !e.target.closest?.('.gritos,.barra button,.capa')) e.preventDefault(); };
+  const quieto = (e) => { if (e.cancelable && !e.target.closest?.('.gritos,.barra button,.capa,.bburla')) e.preventDefault(); };
   el.addEventListener('touchstart', quieto, { passive: false }); el.addEventListener('touchmove', quieto, { passive: false });
-  const suelta = () => { if (document.hidden) { dedos.clear(); pal.id = null; Object.assign(inp, entradaVacia()); bd.classList.remove('baja'); bg.classList.remove('baja'); lanza.classList.remove('llena', 'apunta'); palanca.classList.remove('viva'); perilla.style.transform = ''; envia(true); } };
+  const suelta = () => { if (document.hidden) { dedos.clear(); pal.id = null; Object.assign(inp, entradaVacia()); for (const q of [bd, bg, bb]) q.classList.remove('baja'); lanza.classList.remove('llena', 'apunta'); palanca.classList.remove('viva'); perilla.style.transform = ''; envia(true); } };
   document.addEventListener('visibilitychange', suelta);
   const ro = new ResizeObserver(acomoda); ro.observe(el);
   requestAnimationFrame(() => { acomoda(); cuadro(); });
@@ -439,7 +473,7 @@ function pantallaMando() {
       for (const [sub, k, ...d] of m.g || []) if (sub === 0) SENAL[k]?.(d);
       const l = m.l?.[0]; if (!l) return;
       const antes = h; h = l;
-      dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Vidas' : (c.cfg || c.config)?.mode === 'cascarita' ? 'Goles' : 'Puntos';
+      dato('.pts', l.vidas !== null && l.vidas > 0 ? l.vidas : l.score); $('.pts i', el).textContent = l.vidas > 0 ? 'Puntadas' : (c.cfg || c.config)?.mode === 'cascarita' ? 'Goles' : 'Puntos';
       dato('.kos', l.kos);
       if (l.orilla !== antes?.orilla || l.carta !== antes?.carta || l.gorra !== antes?.gorra) { $('.guia', el).textContent = l.carta ? 'Mueve y toca' : l.orilla ? 'Avienta globos' : l.gorra !== 'puesta' ? 'Toca para que regrese' : 'Arrastra y suelta'; el.classList.toggle('orilla', !!l.orilla); el.classList.toggle('escoge', !!l.carta); }
       if (l.gorra !== antes?.gorra) {
@@ -447,7 +481,7 @@ function pantallaMando() {
         $('.hueco text', el).textContent = l.gorra === 'regresa' ? 'VIENE' : 'LLAMAR';
         if (l.gorra !== 'puesta' && (!antes || antes.gorra === 'puesta')) { lanza.classList.remove('cae', 'llena'); lanza.classList.add('vuela'); carga.style.strokeDashoffset = 515; }
         else if (l.gorra === 'puesta' && antes) { lanza.classList.remove('vuela'); lanza.classList.add('cae'); if (inp.fire) { t0 = performance.now(); lanza.classList.add('llena'); } }
-        const sinG = l.gorra !== 'puesta';
+        const sinG = l.gorra !== 'puesta'; bb.classList.toggle('no', sinG);
         $('.icoG', el).innerHTML = sinG ? ICONO.empujon : ICONO.golpe; $('.bgolpe span', el).textContent = sinG ? 'Empujar' : 'Golpe';
       }
       if (l.dash !== antes?.dash) {

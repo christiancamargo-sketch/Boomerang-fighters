@@ -628,6 +628,8 @@ export function senalPara(e, i, team = i) {
   switch (e.e) {
     case 'ko': return e.v === i ? ['ko', typeof e.cause === 'string' ? e.cause : ''] : e.by === i ? ['noqueo'] : null;
     case 'catch': return yo ? [e.dash ? 'recarga' : 'atrapa'] : null;
+    case 'burla': return yo ? ['burla'] : null;
+    case 'burlaFin': return yo && e.premio ? ['prendido'] : null;
     case 'throw': return yo ? ['lanza', Math.round((e.charge || 0) * 10) / 10] : null;
     case 'shove': return e.v === i && e.what === 1 ? ['empujon'] : null;
     case 'clank': return e.a === i || e.b === i ? ['choque'] : null;

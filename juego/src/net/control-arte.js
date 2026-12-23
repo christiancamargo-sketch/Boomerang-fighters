@@ -44,6 +44,7 @@ export const ICONO = {
   dash: '<svg viewBox="0 0 48 48" fill="currentColor"><path d="M20 6l22 18-22 18V31H9l5-7-5-7h11z"/><path d="M2 14h9v4H2zM0 22h7v4H0zM2 30h9v4H2z"/></svg>',
   golpe: '<svg viewBox="0 0 48 48" fill="currentColor"><path d="M10 20c0-3 2-5 5-5V9c0-2.5 2-4 4-4s4 1.5 4 4V8c0-2.5 2-4 4-4s4 1.5 4 4v2c0-2 2-3.5 4-3.5s4 1.5 4 4V28c0 8-5 13-12 13h-4c-4 0-7-2-9-5l-5-8c-2-3-1-6 1-8z"/><path d="M3 8l5 4M1 17h6M12 1l1 6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg>',
   empujon: '<svg viewBox="0 0 48 48" fill="currentColor"><path d="M4 12c0-2 1.5-3 3-3s3 1 3 3V9c0-2 1.5-3 3-3s3 1 3 3v1c0-2 1.5-3 3-3s3 1 3 3v3c0-1.6 1.3-2.7 2.8-2.7S27.6 11 27.6 13v14c0 8-4 13-11 13S4 35 4 28z"/><path d="M34 15l9 9-9 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  burla: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l8 4-8 4M36 14l-8 4 8 4M9 29c8 6 22 6 30 0"/><path d="M21 33v5a4.5 4.5 0 0 0 9 0v-6z" fill="currentColor"/></svg>',
   pausa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h20v4H2zM2 11h14v4H2zM2 18h20v3.5H2z"/></svg>',
   izq: '<svg viewBox="0 0 34 44"><path d="M27 4L7 22l20 18" fill="none" stroke="#f6f4ee" stroke-width="8" stroke-linejoin="miter"/></svg>',

@@ -131,6 +131,11 @@ svg { display: block; }
 .bot.baja { transform: translateY(5px) scale(calc(var(--e, 1) * .96)); background: var(--yo); color: var(--tinta); box-shadow: 0 1px 0 #000a, inset 0 0 0 3px #fff6; }
 .bdash { width: 98px; height: 98px; margin: -49px 0 0 -49px; }
 .bgolpe { width: 90px; height: 90px; margin: -45px 0 0 -45px; }
+.bburla { width: 66px; height: 66px; margin: -33px 0 0 -33px; pointer-events: auto; touch-action: none; }
+.bburla span { font-size: 14px; bottom: 13%; }
+.bburla.no { opacity: .32; }
+.lanza.prendida::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 5px solid var(--neon); pointer-events: none; animation: prende .5s linear infinite alternate; }
+@keyframes prende { to { transform: scale(1.05); opacity: .55; } }
 .bdash::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--papel) var(--rec, 100%), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); opacity: .9; }
 .bdash.lleno::before { opacity: .22; }
 .vivo { position: absolute; z-index: 0; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; transform: translate(-50%, 0); transition: opacity .2s, filter .2s; }
