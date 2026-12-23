@@ -122,7 +122,7 @@ export class EscenaCartas {
       this.aC.a.setXYZW(n, c.x, .06 + brinco, c.z, 2.2 * Math.max(.01, pop) * (duro && c.t < .1 && tapa ? 0 : c.op)); this.aC.b.setXYZW(n, 1 / Math.sqrt(q), q, gir, b.i); n++;
     }
     this.mC.geometry.instanceCount = n; this.aC.a.needsUpdate = this.aC.b.needsUpdate = true;
-    for (const b of l) { const v = M.jug.get(b.i); if (!v?.j.local || M.sinNombres) continue; const c = this.cal.get(b.i), s = v.et.userData.s; v.et.visible = true; v.et.position.set(c.x, 2.42 + Math.abs(Math.sin(t * 4)) * .08, c.z); v.et.scale.set(s.x * 1.12, s.y * 1.12, 1); }
+    for (const b of l) { const v = M.jug.get(b.i); if (!v?.j.local || M.sinNombres || S.phase === 'roundEnd') continue; /* en el festejo solo importa quien ganó */ const c = this.cal.get(b.i), s = v.et.userData.s; v.et.visible = true; v.et.position.set(c.x, 2.42 + Math.abs(Math.sin(t * 4)) * .08, c.z); v.et.scale.set(s.x * 1.12, s.y * 1.12, 1); M._bajoTecho(v); }
   }
   _globos(S, t) {
     const l = S.globos || [], en = S.banqueta || []; if (!l.length && !en.length) { if (this.mG) this.mG.count = 0; return; } if (!this.mG) { this.mG = new THREE.InstancedMesh(geoGlobo(), new THREE.MeshStandardMaterial({ roughness: .16, envMapIntensity: 1.3 }), MAXG); this.mG.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXG * 3), 3); this.mG.frustumCulled = false; this.mG.castShadow = true; this.mG.renderOrder = 6; this.M.escena.add(this.mG); }

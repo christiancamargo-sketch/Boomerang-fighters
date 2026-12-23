@@ -48,7 +48,7 @@ export class CartasUI {
   // ── La que está puesta ──
   _ficha(S, c) {
     const id = c?.id && S.phase !== 'carta' && S.phase !== 'matchEnd' ? c.id : null; if (id === (this.fid || null)) return; this.fid = id; this.ficha?.remove(); this.ficha = null; clearTimeout(this.ft); if (!id) return;
-    const C = CARTA[id], n = this.ficha = nodo(`<div class="cl-ficha largo${this.app.entrada.ultimo === 'tactil' ? '' : ' suelo'}" style="--c:${C.c}"><span class="cl-arte">${dibujoCarta(id)}</span><span class="cl-t"><b>${C.n}</b><small>${C.d}</small></span></div>`); this.r.appendChild(n); this.ft = setTimeout(() => n.classList.remove('largo'), 5200);
+    const C = CARTA[id], n = this.ficha = nodo(`<div class="cl-ficha largo${this.app.entrada.ultimo === 'tactil' ? '' : ' suelo'}" style="--c:${C.c}"><span class="cl-arte">${dibujoCarta(id)}</span><span class="cl-t"><b>${C.n}</b><small>${C.d}</small></span></div>`); this.r.appendChild(n); this.hud.pi?.classList.add('corre'); /* si siguen las teclas abajo, le hacen lugar */ this.ft = setTimeout(() => n.classList.remove('largo'), 5200);
   }
 
   // ── La banqueta ──
