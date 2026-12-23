@@ -54,10 +54,21 @@ const dialogo = (app, { l }) => {
   };
 };
 
+/** Escenas de apertura y final: avanzan solas, un toque pasa al siguiente letrero y Saltar las termina. */
 const vineta = (app, { l }) => {
-  let el, k = -1, t = 0; const P = { listo: null, html: `<div class="cap"></div><button class="btn chico claro saltar" data-a="saltar">Saltar ${ico('der')}</button>`, ayudas: false, musica: 'historia',
-    vivo(e) { el = e; e.addEventListener('pointerdown', (v) => { if (!v.target.closest('.saltar')) P.sig(); }); P.sig(); }, sig() { if (k >= 0 && t < .5) return; if (++k >= l.length) { k = l.length - 1; P.fin(); return; } t = 0; app.snd('page'); app.cine.pon(l[k].arte); const c = el.querySelector('.cap'); c.textContent = l[k].txt; c.animate?.([{ translate: '-50% 1.4em', opacity: 0 }, { translate: '-50% 0', opacity: 1 }], { duration: app.movimiento ? 380 : 1, easing: 'cubic-bezier(.2,.9,.25,1)' }); }, fin() { const f = P.listo; P.listo = null; f?.(); },
-    nav(d) { if (d === 'atras' || d === 'inicio') P.fin(); else if (d === 'ok' || d === 'der') P.sig(); return true; }, cuadro(dt) { t += dt; }, sale() { app.cine.quita(); }, acc: { saltar: () => P.fin() } }; return P;
+  let el, k = -1, n = 0, t = 0; const barra = (i, v) => el.querySelectorAll('.tramos i')[i]?.style.setProperty('--k', v);
+  const letrero = (x) => { t = 0; const c = el.querySelector('.cap'), s = c.querySelector('span'); s.textContent = x; c.animate?.([{ translate: '-50% 1.2em', opacity: 0 }, { translate: '-50% 0', opacity: 1 }], { duration: app.movimiento ? 340 : 1, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
+  const escena = () => { if (++k >= l.length) { k = l.length - 1; P.fin(); return; } for (let i = 0; i < k; i++) barra(i, 1); n = 0; app.snd('page'); app.cine.pon(l[k].arte); letrero(l[k].txt[0][1]); };
+  const flash = () => { const f = document.createElement('div'); f.className = 'flash'; el.append(f); setTimeout(() => f.remove(), 700); };
+  const P = {
+    listo: null, html: `<div class="tramos" aria-hidden="true">${l.map(() => '<i></i>').join('')}</div><div class="cap" aria-live="polite"><span></span>${ico('der')}</div><button class="btn chico claro saltar" data-a="saltar">Saltar ${ico('der')}</button>`, ayudas: false, musica: 'historia',
+    vivo(e) { el = e; e.addEventListener('pointerdown', (v) => { if (!v.target.closest('.saltar')) P.sig(); }); escena(); },
+    sig() { if (k >= 0 && t < .35) return; const q = l[k].txt[n + 1]; if (q) app.cine.pon(l[k].arte, q[0]); else escena(); },
+    fin() { const f = P.listo; P.listo = null; f?.(); },
+    nav(d) { if (d === 'atras' || d === 'inicio') P.fin(); else if (d === 'ok' || d === 'der') P.sig(); return true; },
+    cuadro(dt) { t += dt; const C = app.cine; if (!C.on || k < 0) return; const L = l[k].txt; if (C.rayos) { C.rayos = 0; flash(); } if (L[n + 1] && C.t >= L[n + 1][0]) letrero(L[++n][1]); barra(k, Math.min(1, C.t / C.dura)); if (C.acabo && t > 1.1 + L[n][1].length * .045) escena(); },
+    sale() { app.cine.quita(); }, acc: { saltar: () => P.fin() },
+  }; return P;
 };
 
 /** Entrada del jefe, como video casero: REC, hora y tercio inferior. */

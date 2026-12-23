@@ -21,20 +21,20 @@ export const JEFES = {
   generico: { nombre: 'Don Genérico', linea: 'Director general de nada en particular.', invita: 'Diseñado por nadie' },
 };
 
-/** Viñetas de apertura. arte: qué escena dibuja src/ui/vinetas.js */
+/** Letreros de las escenas (src/app/cine.js las actúa). txt: [[segundo, letrero], …]. La escena se entiende sin leerlos. */
 export const INTRO = [
-  { arte: 'tienda', txt: 'Todas las noches, cuando baja la cortina de INKCAP, los muñecos del mostrador se despiertan.' },
-  { arte: 'tinta', txt: 'Cuidan la Tinta Madre: el frasco del que sale el color de cada playera, cada gorra y cada barda.' },
-  { arte: 'lienzo', txt: 'Lienzo es de los nuevos. Salió de fábrica en blanco: nadie se ha animado a dibujarle nada.' },
-  { arte: 'robo', txt: 'La noche del gran drop, alguien de traje gris entró por la puerta de atrás.' },
-  { arte: 'gris', txt: 'Se llevó la Tinta Madre. Y con ella, todo el color del barrio.' },
+  { arte: 'tienda', txt: [[0, 'De día son muñecos de mostrador.'], [2.1, 'Cuando baja la cortina de INKCAP, despiertan. Casi todos.']] },
+  { arte: 'tinta', txt: [[0, 'Cuidan la Tinta Madre. De ahí sale todo el color del barrio.'], [3.1, 'Se mira. No se toca.']] },
+  { arte: 'lienzo', txt: [[0, 'Lienzo es el nuevo. Salió de fábrica en blanco.'], [4.4, 'Nadie se ha animado a dibujarle nada. Ni él.']] },
+  { arte: 'robo', txt: [[0, 'La noche del gran drop se metió alguien de gris.'], [2.6, 'Se hizo el maniquí.'], [6.2, 'Y se llevó la Tinta Madre.']] },
+  { arte: 'gris', txt: [[0, 'Sin ella, el barrio se quedó sin color.'], [3.3, 'Alguien tenía que ir. Lienzo se acomodó la gorra.']] },
 ];
 export const FINAL = [
-  { arte: 'mascara', txt: 'Debajo del traje no había un monstruo. Había un muñeco en blanco, igual que Lienzo.' },
-  { arte: 'plumon', txt: '—Copiaba porque a mí tampoco me dibujó nadie. —Pues eso se arregla. Ten.' },
-  { arte: 'cara', txt: 'La primera línea le salió chueca. Era la suya.' },
-  { arte: 'color', txt: 'La Tinta Madre regresó al mostrador y el barrio amaneció de todos los colores.' },
-  { arte: 'crew', txt: 'Y Lienzo por fin escogió su dibujo. El que tú le pongas.' },
+  { arte: 'mascara', txt: [[0, 'Se le cayó la etiqueta.'], [3, 'Y no había un monstruo. Estaba en blanco, como Lienzo.']] },
+  { arte: 'plumon', txt: [[0, '—A mí nunca me dibujó nadie. ¿A ti no te da pena?'], [3.2, '—Me da curiosidad. Ten.']] },
+  { arte: 'cara', txt: [[0, 'La primera línea le salió chueca.'], [3.1, 'Pero era suya.']] },
+  { arte: 'color', txt: [[0, 'Regresó la Tinta Madre y pidió perdón, barda por barda.'], [2.6, 'El barrio amaneció de todos los colores.']] },
+  { arte: 'crew', txt: [[0, '¡Foto del crew! Nadie se mueva.'], [3.9, 'Don Genérico salió movido. Es su favorita.'], [6, 'Y Lienzo por fin escogió su dibujo: el que tú le pongas.']] },
 ];
 
 export const CAPITULOS = [
@@ -130,7 +130,7 @@ export const NIVEL = {
     despues: [[L, 'normal', 'No estoy vacío. Estoy por dibujarse.'], [D, 'enojo', 'Eso… eso no viene en el catálogo.']] },
   c6j: { nombre: 'Don Genérico', meta: 'Apaga La Copiadora y enfrenta a Don Genérico', pista: 'La Copiadora se abre cuando imprime. A Don Genérico, búscale la espalda.',
     antes: [[D, 'normal', 'Mi Copiadora los va a dejar en blanco y negro.'], ['copiadora', 'normal', 'Bip. Imprimiendo: crew, borrador, mil tantos.'], ['seri', 'enojo', 'Las copias salen por las bandejas. ¡A las bandejas! ¡A las bandejas!'], [L, 'enojo', 'Regrésanos el color.'], [D, 'enojo', 'Nadie me dibujó a mí. ¿Por qué ustedes sí?']],
-    despues: [[D, 'triste', 'Ya vieron. Ahora búrlense.'], [L, 'normal', 'Yo también estoy en blanco.'], [D, 'triste', '¿Y no te da pena?'], [L, 'feliz', 'Me da curiosidad. Ten: plumón. La primera línea siempre sale chueca.']] },
+    despues: [[D, 'susto', '¡No me vean! ¡Sin la etiqueta no me vean!'], [M, 'normal', 'Ya te vimos.'], [D, 'triste', 'Pues ya. Ándenle, búrlense.']] },
 };
 
 /** Lo que Osote explica en cada paso del tutorial; {mover} {lanzar} {dash} {golpe} se cambian por los botones reales. */
