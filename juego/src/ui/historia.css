@@ -19,3 +19,6 @@
 @media (orientation:portrait){.tuto{width:calc(100vw - 2.2em);gap:.8em;padding:.7em .9em .7em .6em}.tuto>div:nth-child(2){flex:1}.tuto img{width:58px;height:58px}.tuto b{font-size:23px}.tuto p{font-size:15.5px;max-width:none}.tuto .tk kbd{font-size:14px}}
 @media (max-height:480px) and (orientation:landscape){.tuto{left:44.5%;max-width:50vw;gap:.7em;padding-right:.8em}.tuto img{width:52px;height:52px}.tuto p{font-size:14px}}
 [data-paso=lanzar] .tb.lanza,[data-paso=dash] .tb.dash,[data-paso=golpe] .tb.golpe,[data-paso=mover] .tz.izq .base{outline:3px solid var(--papel);outline-offset:3px;border-radius:50%;animation:aqui .8s infinite alternate ease-in-out}@keyframes aqui{to{outline-offset:9px;outline-color:var(--neon)}}.quieto .tb,.quieto .base{animation:none!important}
+/* Niveles con carta fija: la ficha va debajo del objetivo, no encima */
+#hud:has(.obj) ~ #cartas .cl-ficha{top:calc(var(--u)*12.4 + var(--sa));left:calc(var(--u)*2.4 + var(--si))}
+.obj .num{white-space:nowrap;flex:none}@media (orientation:portrait){.obj{max-width:56vw}.obj .x{flex-wrap:wrap}.obj .x .num{width:100%}.obj .x span{flex:1}}

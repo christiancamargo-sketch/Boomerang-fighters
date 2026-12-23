@@ -34,7 +34,7 @@ export const NIVELES = [
       { foes: [f('caja', 1, 'e', { meta: 'prop' }), f('copia', 2, 'o')] }, { foes: [f('caja', 2, 'lados', { meta: 'prop' }), f('copia', 2)] },
     ],
     extra: { type: 'intacto', value: 6 } },
-  { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 4, vida: [[1.3, 1.6, 1.8, 2]], extra: { type: 'regresos', value: 2 } },
+  { id: 'c1j', cap: 1, arena: 'callejon', type: 'jefe', boss: 'borrabardas', lives: 5, vida: [[1.3, 1.6, 1.8, 2]], extra: { type: 'regresos', value: 2 } },
 
   // ── 2 · Tatuaje: estudio Inkspiral ──
   { id: 'c2n1', cap: 2, arena: 'estudio', type: 'carrera', lives: 3, need: 22, time: 75, nuevo: 'mandala', mods: { ritmo: 0.85 },
@@ -43,11 +43,11 @@ export const NIVELES = [
   { id: 'c2n2', cap: 2, arena: 'estudio', type: 'oleadas', lives: 3, nuevo: 'rociador', mods: { ritmo: 0.85 },
     waves: [{ foes: [f('rociador', 1, 'e')] }, { foes: [f('rociador', 2, 'lados'), f('copia', 1)] }, { foes: [f('caja', 2, 'lados'), f('rociador', 1)] }, { foes: [f('rociador', 2), f('copia', 3)] }],
     extra: { type: 'bandas', value: 2 } },
-  { id: 'c2n3', cap: 2, arena: 'estudio', type: 'duelo', lives: 3, need: 6, nivel: 0, nuevo: 'clon', extra: { type: 'desvios', value: 1 } },
+  { id: 'c2n3', cap: 2, arena: 'estudio', type: 'duelo', lives: 3, need: 5, nivel: 0, nuevo: 'clon', extra: { type: 'desvios', value: 1 } },
   { id: 'c2j', cap: 2, arena: 'estudio', type: 'jefe', boss: 'zumbona', lives: 3, vida: [[1.15, 1, 0.9, 0.8]], extra: { type: 'tiempo', value: 85 } },
 
   // ── 3 · Sticker: panteón Spooky y museo ──
-  { id: 'c3n1', cap: 3, arena: 'panteon', type: 'escolta', lives: 3, hp: 8, nuevo: 'portales', mods: { ritmo: 0.95 }, path: [[-10.2, 2], [-7.4, 2.6], [-6.9, 4.7], [-4.2, 6.4], [-0.6, 6.2], [0, 2], [0.2, -0.6], [3, 0], [7.4, 0.6], [10, -2.4], [10, -6]], spawns: [[-11.2, 4], [-9.6, 4.2], [-8.4, 0.2], [-11, -2.6]],
+  { id: 'c3n1', cap: 3, arena: 'panteon', type: 'escolta', lives: 3, hp: 10, nuevo: 'portales', mods: { ritmo: 0.95 }, path: [[-10.2, 2], [-7.4, 2.6], [-6.9, 4.7], [-4.2, 6.4], [-0.6, 6.2], [0, 2], [0.2, -0.6], [3, 0], [7.4, 0.6], [10, -2.4], [10, -6]], spawns: [[-11.2, 4], [-9.6, 4.2], [-8.4, 0.2], [-11, -2.6]],
     waves: [{ at: 0.05, foes: [f('copia', 2, 'n')] }, { at: 0.3, foes: [f('caja', 1, 'e', { meta: 'prop' }), f('copia', 1, 's')] }, { at: 0.55, foes: [f('rociador', 1, 'n'), f('caja', 1, 'o', { meta: 'prop' })] }, { at: 0.8, foes: [f('copia', 3, 'e', { meta: 'prop' })] }],
     extra: { type: 'intacto', value: 6 } },
   { id: 'c3n2', cap: 3, arena: 'museo', type: 'blancos', lives: 3, time: 100, nuevo: 'laser',
@@ -66,17 +66,17 @@ export const NIVELES = [
   { id: 'c4n1', cap: 4, arena: 'cafe', type: 'carrera', lives: 3, need: 28, time: 85, nuevo: 'cafe', carta: 'hielo', mods: { ritmo: 1.1 },
     waves: [{ at: 6, foes: [f('copia', 1)] }, { at: 18, foes: [f('caja', 1), f('copia', 1)] }, { at: 32, foes: [f('rociador', 2)] }],
     extra: { type: 'tiempo', value: 45 } },
-  { id: 'c4n2', cap: 4, arena: 'cafe', type: 'defensa', lives: 3, pos: [0, 0], hp: 10, nuevo: 'dron', mods: { ritmo: 1.05 }, spawns: [[-2.6, 0], [2.6, 0], [0, -2.6], [0, 2.6]],
+  { id: 'c4n2', cap: 4, arena: 'cafe', type: 'defensa', lives: 3, pos: [0, 0], hp: 13, nuevo: 'dron', mods: { ritmo: 1.05 }, spawns: [[-2.6, 0], [2.6, 0], [0, -2.6], [0, 2.6]],
     waves: [
       { foes: [f('dron', 1, 'n')] }, { foes: [f('dron', 1, 's', { meta: 'prop' }), f('copia', 2, 'lados')] },
       { foes: [f('caja', 2, 'lados', { meta: 'prop' })] }, { foes: [f('dron', 2, 'lados'), f('rociador', 1, 'n')] }, { foes: [f('dron', 1, 'n', { meta: 'prop' }), f('caja', 1, 'e', { meta: 'prop' }), f('copia', 3)] },
     ],
     extra: { type: 'zaz', value: 3 } },
-  { id: 'c4n3', cap: 4, arena: 'cafe', type: 'duelo', lives: 3, need: 7, nivel: 0.8, simul: 1, extra: { type: 'racha', value: 5 } },
-  { id: 'c4j', cap: 4, arena: 'cafe', type: 'jefe', boss: 'espresso', lives: 3, vida: [[1.25, 1.8, 2, 2.2]], extra: { type: 'tiempo', value: 95 } },
+  { id: 'c4n3', cap: 4, arena: 'cafe', type: 'duelo', lives: 4, need: 6, nivel: 0.5, simul: 1, extra: { type: 'racha', value: 5 } },
+  { id: 'c4j', cap: 4, arena: 'cafe', type: 'jefe', boss: 'espresso', lives: 3, vida: [[1.1, 1.8, 2, 2.2]], extra: { type: 'tiempo', value: 95 } },
 
   // ── 5 · Bordado: el rodeo ──
-  { id: 'c5n1', cap: 5, arena: 'rodeo', type: 'oleadas', lives: 3, nuevo: 'embestida', mods: { ritmo: 1.2 },
+  { id: 'c5n1', cap: 5, arena: 'rodeo', type: 'oleadas', lives: 3, nuevo: 'embestida', mods: { ritmo: 1.1 },
     waves: [{ foes: [f('copia', 3, 'lados')] }, { foes: [f('caja', 3)] }, { foes: [f('escudo', 1, 'n'), f('dron', 1, 's'), f('copia', 2, 'lados')] }, { foes: [f('caja', 2, 'lados'), f('rociador', 2), f('copia', 2)] }],
     extra: { type: 'vacios', value: 1 } },
   // tres contra los GENERIK: la crew (y Cabrito) contra copias, con las reglas de Cascarita tal cual
@@ -102,7 +102,7 @@ export const NIVELES = [
       { foes: [f('clon', 1, 'e', { nivel: 1 }), f('caja', 2)] }, { foes: [f('escudo', 1), f('dron', 1), f('rociador', 1), f('copia', 3)] },
     ],
     extra: { type: 'vacios', value: 2 } },
-  { id: 'c6n3', cap: 6, arena: 'fabrica', type: 'duelo', lives: 4, need: 8, nivel: 1.05, simul: 2, extra: { type: 'zaz', value: 2 } },
+  { id: 'c6n3', cap: 6, arena: 'fabrica', type: 'duelo', lives: 5, need: 7, nivel: 0.8, simul: 2, extra: { type: 'zaz', value: 2 } },
   { id: 'c6j', cap: 6, arena: 'fabrica', type: 'jefe', boss: 'copiadora', boss2: 'generico', lives: 5, vida: [[1, 1.3, 1.2, 1.1], [1, 1.3, 1.2, 1.1]], extra: { type: 'desvios', value: 1 } },
 ];
 
