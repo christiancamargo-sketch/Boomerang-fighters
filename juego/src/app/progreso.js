@@ -23,10 +23,11 @@ export function sumaXp(n) {
   if (p.nivel >= NIVEL_MAX) p.xp = Math.min(p.xp, xpNivel(NIVEL_MAX)); out.a = { nivel: p.nivel, xp: p.xp }; G.guarda(); return out;
 }
 
-/** r: { modo, gano, lugar, n, kos, caidas, desvios, regresos, segundos, historia? } del jugador 1. */
+const golesDe = (r) => (r.modo === 'cascarita' && r.puntos ? r.puntos[r.yo ?? 0] || 0 : 0);
+/** r: { modo, gano, lugar, n, kos, caidas, desvios, regresos, segundos, historia?, puntos?, yo? } del jugador 1. */
 export function premiaPartida(r) {
-  const s = G.d.stats; s.partidas++; if (r.gano) s.ganadas++; s.kos += r.kos || 0; s.caidas += r.caidas || 0; s.desvios += r.desvios || 0; s.regresos += r.regresos || 0; s.minutos += (r.segundos || 0) / 60; s.porModo[r.modo] = (s.porModo[r.modo] || 0) + 1; s.porChar[r.char] = (s.porChar[r.char] || 0) + 1;
-  const lug = Math.max(0, (r.n || 2) - (r.lugar || r.n || 2)); const xp = Math.min(160, Math.round(20 + (r.kos || 0) * 5 + (r.desvios || 0) * 4 + (r.gano ? 35 : lug * 6) + Math.min(30, (r.segundos || 0) / 8))), gotas = Math.min(90, Math.round(8 + (r.kos || 0) * 2 + (r.gano ? 20 : lug * 3)));
+  const s = G.d.stats; s.partidas++; if (r.gano) s.ganadas++; s.kos += r.kos || 0; s.caidas += r.caidas || 0; s.desvios += r.desvios || 0; s.regresos += r.regresos || 0; s.goles = (s.goles || 0) + golesDe(r); s.minutos += (r.segundos || 0) / 60; s.porModo[r.modo] = (s.porModo[r.modo] || 0) + 1; s.porChar[r.char] = (s.porChar[r.char] || 0) + 1;
+  const lug = Math.max(0, (r.n || 2) - (r.lugar || r.n || 2)); const xp = Math.min(160, Math.round(20 + golesDe(r) * 8 + (r.kos || 0) * 5 + (r.desvios || 0) * 4 + (r.gano ? 35 : lug * 6) + Math.min(30, (r.segundos || 0) / 8))), gotas = Math.min(90, Math.round(8 + golesDe(r) * 3 + (r.kos || 0) * 2 + (r.gano ? 20 : lug * 3)));
   G.d.perfil.gotas += gotas; const m = avanzaMisiones(r), x = sumaXp(xp + m.reduce((a, q) => a + q.xp, 0)); G.d.perfil.gotas += m.reduce((a, q) => a + q.gotas, 0); const l = revisaLogros(); G.guarda(); return { ...x, base: xp, gotas, misiones: m, logros: l };
 }
 
@@ -34,9 +35,10 @@ export function premiaPartida(r) {
 const MIS = [
   { id: 'kos', t: (n) => `Conecta ${n} gorrazos`, n: [10, 15, 20], k: 'kos' }, { id: 'gana', t: (n) => `Gana ${n} ${n === 1 ? 'partida' : 'partidas'}`, n: [1, 2, 3], k: 'gano' }, { id: 'juega', t: (n) => `Juega ${n} partidas`, n: [3, 4, 5], k: 'uno' },
   { id: 'desvia', t: (n) => `Desvía ${n} gorras a golpes`, n: [2, 3, 5], k: 'desvios' }, { id: 'regreso', t: (n) => `Pega ${n} veces con la gorra de regreso`, n: [2, 3, 4], k: 'regresos' }, { id: 'historia', t: (n) => `Termina ${n} ${n === 1 ? 'nivel' : 'niveles'} de la historia`, n: [1, 2, 2], k: 'nivel' },
+  { id: 'goles', t: (n) => `Mete ${n} goles en la Cascarita`, n: [2, 4, 6], k: 'goles' },
 ];
 export function misiones() { const h = hoy(), m = G.d.misiones; if (m.fecha !== h) { let s = semillaDe(h); const l = [...MIS], out = []; while (out.length < 3) { s = Math.imul(s ^ (s >>> 13), 1540483477) >>> 0; const q = l.splice(s % l.length, 1)[0], i = (s >>> 8) % 3; out.push({ id: q.id, n: q.n[i], va: 0, xp: 25 + i * 10, gotas: 25 + i * 10, ok: false }); } G.d.misiones = { fecha: h, lista: out }; G.guarda(); } return G.d.misiones.lista.map((q) => ({ ...q, txt: MIS.find((x) => x.id === q.id).t(q.n) })); }
-function avanzaMisiones(r) { misiones(); const out = [], v = { kos: r.kos || 0, gano: r.gano ? 1 : 0, uno: 1, desvios: r.desvios || 0, regresos: r.regresos || 0, nivel: r.modo === 'historia' && r.gano ? 1 : 0 }; for (const q of G.d.misiones.lista) { if (q.ok) continue; q.va = Math.min(q.n, q.va + v[MIS.find((x) => x.id === q.id).k]); if (q.va >= q.n) { q.ok = true; out.push(q); } } return out; }
+function avanzaMisiones(r) { misiones(); const out = [], v = { kos: r.kos || 0, gano: r.gano ? 1 : 0, uno: 1, desvios: r.desvios || 0, regresos: r.regresos || 0, goles: golesDe(r), nivel: r.modo === 'historia' && r.gano ? 1 : 0 }; for (const q of G.d.misiones.lista) { if (q.ok) continue; q.va = Math.min(q.n, q.va + v[MIS.find((x) => x.id === q.id).k]); if (q.va >= q.n) { q.ok = true; out.push(q); } } return out; }
 
 // ── Premio diario: 7 días; faltar un día no castiga, solo no avanza ──
 export const SEMANA = [{ gotas: 30 }, { gotas: 45 }, { gotas: 60 }, { gotas: 75 }, { gotas: 90 }, { gotas: 110 }, { gotas: 160, prenda: true }];
@@ -58,6 +60,7 @@ export const LOGROS = [
   { id: 'primer', n: 'Primer gorrazo', d: 'Conecta tu primer gorrazo.', v: (s) => [s.kos, 1] }, { id: 'cien', n: 'Mano caliente', d: 'Conecta 100 gorrazos en total.', v: (s) => [s.kos, 100] }, { id: 'quinientos', n: 'Leyenda de banqueta', d: 'Conecta 500 gorrazos en total.', v: (s) => [s.kos, 500] },
   { id: 'muro', n: 'Aquí no pasa nada', d: 'Desvía 25 gorras a golpes.', v: (s) => [s.desvios, 25] }, { id: 'regreso', n: 'De ida y vuelta', d: 'Pega 50 veces con la gorra de regreso.', v: (s) => [s.regresos, 50] }, { id: 'copa', n: 'La taza es tuya', d: 'Gana una Copa INKCAP.', v: (s) => [s.copas, 1] }, { id: 'aguante', n: 'No se cansan nunca', d: 'Llega a la oleada 10 en Aguante.', v: (s) => [s.aguante, 10] },
   { id: 'fin', n: 'Uno de uno', d: 'Termina la historia «La Tinta Madre».', v: (s, d) => [d.historia.fin ? 1 : 0, 1] }, { id: 'sellos', n: 'Cartilla llena', d: 'Junta los 75 sellos de la historia.', v: () => [totalSellos(), 75] }, { id: 'crew', n: 'La crew completa', d: 'Ten a los 12 personajes.', v: () => [CREW.filter((c) => G.tieneCrew(c.id)).length, CREW.length] },
+  { id: 'goles', n: 'Ídolo de la cuadra', d: 'Mete 25 goles en la Cascarita.', v: (s) => [s.goles || 0, 25] },
   { id: 'todos', n: 'Le hago a todo', d: 'Juega todos los modos.', v: (s) => [TODOS.filter((m) => s.porModo[m]).length, TODOS.length] }, { id: 'racha', n: 'Vecino del barrio', d: 'Recoge 7 premios del día.', v: (s, d) => [d.diario.racha, 7] },
 ];
 const cumplido = (l) => { const [va, de] = l.v(G.d.stats, G.d); return va >= de; };
