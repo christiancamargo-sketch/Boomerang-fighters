@@ -14,7 +14,7 @@ const NADA = { mx: 0, mz: 0, ax: 0, az: 0, fire: false, dash: false, hit: false,
 export class Sesion {
   /** o: { cfg, jugadores:[{i,kind,dev,char,look,color,nombre,team,local}], tipo, sala, vel, alFin(res, sesion), alEvento(e,S) } */
   constructor(app, o) {
-    this.app = app; this.o = o; this.tipo = o.tipo || 'local'; this.jug = o.jugadores; this.sala = o.sala; this.acu = 0; this.t = 0; this.escalaT = 1; this.lentoT = 0; this.pausada = false; this.quieta = false; this.fin = false; this.vel = o.vel || 1; this.prisa = 1; this.caidoT = 0; this.cinta = new Cinta(this); this.jugada = null; this.ev = []; this.cuenta = this.jug.map(() => ({ kos: 0, caidas: 0, desvios: 0, regresos: 0, bandas: 0 })); this.chistes = new Chistes(this.jug.length);
+    this.app = app; this.o = o; this.tipo = o.tipo || 'local'; this.jug = o.jugadores; this.sala = o.sala; this.acu = 0; this.t = 0; this.escalaT = 1; this.lentoT = 0; this.pausada = false; this.quieta = false; this.fin = false; this.vel = o.vel || 1; this.prisa = 1; this.caidoT = 0; this.lado = 1; this.cinta = new Cinta(this); this.jugada = null; this.ev = []; this.cuenta = this.jug.map(() => ({ kos: 0, caidas: 0, desvios: 0, regresos: 0, bandas: 0 })); this.chistes = new Chistes(this.jug.length);
     if (this.tipo !== 'cliente') { this.m = createMatch(o.cfg); if (this.tipo === 'anfitrion') this.sala.attach(this.m); this.S = this.m.state; }
     this.humanos = this.jug.filter((j) => j.kind !== 'bot' && j.local); this.solo = this.humanos.length <= 1; this.espera = 0;
   }
@@ -52,7 +52,7 @@ export class Sesion {
   _evento(e, S) {
     const E = this.app.entrada, aj = this.app.G.aj, c = (i) => this.cuenta[i], loc = (i) => this.jug[i]?.local && this.jug[i].kind !== 'bot'; this.o.alEvento?.(e, S); this.chistes.oye(e);
     switch (e.e) {
-      case 'ko': if (this.app.mundo.ultimoGolpe(S)) this.lento(.28, .7); if (c(e.v)) c(e.v).caidas++; if (c(e.by) && e.by !== e.v) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (aj.vibra) { if (loc(e.v)) E.vibra(170, 1, this.solo ? null : this.jug[e.v].dev); else if (loc(e.by)) E.vibra(70, .6, this.solo ? null : this.jug[e.by].dev); } break;
+      case 'ko': if (this.app.mundo.ultimoGolpe(S)) { this.lento(.28, .7); this._remate(e, S); } if (c(e.v)) c(e.v).caidas++; if (c(e.by) && e.by !== e.v) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (aj.vibra) { if (loc(e.v)) E.vibra(170, 1, this.solo ? null : this.jug[e.v].dev); else if (loc(e.by)) E.vibra(70, .6, this.solo ? null : this.jug[e.by].dev); } break;
       case 'foeKo': if (c(e.by)) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (loc(e.by) && aj.vibra) E.vibra(45, .45, this.solo ? null : this.jug[e.by].dev); break;
       case 'deflect': if (c(e.i)) c(e.i).desvios++; if (loc(e.i) && aj.vibra) E.vibra(35, .5, this.solo ? null : this.jug[e.i].dev); break;
       case 'burla': if (this.jug[e.i]) this.app.audio.emote(this.jug[e.i].char, 'risa'); break;
@@ -62,10 +62,14 @@ export class Sesion {
       case 'save': if (loc(e.i) && aj.vibra) E.vibra(60, .7, this.solo ? null : this.jug[e.i].dev); break;
       case 'bossKo': this.lento(.22, 1.1); if (aj.vibra) E.vibra(300, 1); break;
       case 'bossPhase': this.lento(.4, .35); break;
-      case 'roundEnd': { if (S.ball?.st === 'gol') break; /* el gol ya trae su cámara y su fiesta */ if (e.reason === 'puntos') this.lento(.28, .7); const v = S.players[e.winner]; if (v && this.o.cfg.mode !== 'historia') { this.app.mundo.toma({ x: v.x, z: v.z, d: 15, incl: .62, dur: 2.4, v: 3.2, y: .6 }); for (const j of this.jug) if (S.players[j.i].team === v.team && S.players[j.i].alive) this.app.mundo.jug.get(j.i)?.m.hacer(['victoria', 'baile', 'pose'][(j.i + S.round) % 3], 3); } break; }
+      case 'roundEnd': { if (S.ball?.st === 'gol') break; /* el gol ya trae su cámara y su fiesta */ if (e.reason === 'puntos') this.lento(.28, .7); const v = S.players[e.winner]; if (v && this.o.cfg.mode !== 'historia') { this.app.mundo.toma({ x: v.x, z: v.z, sigue: e.winner, d: this._cerca(12), incl: .5, giro: this.lado * -.1, dur: 2.4, v: 3.4, y: .7 }); for (const j of this.jug) if (S.players[j.i].team === v.team && S.players[j.i].alive) this.app.mundo.jug.get(j.i)?.m.hacer(['victoria', 'baile', 'pose'][(j.i + S.round) % 3], 3); } break; }
       default:
     }
   }
+  /** El gorrazo que cierra la ronda: la cámara se mete de golpe hacia el impacto y luego se va con quien ganó. Cabe en la espera de siempre. */
+  _remate(e, S) { const M = this.app.mundo, k = S.players[e.by]; this.lado = k && k.x > e.x ? -1 : 1; if (!this.app.movimiento || this.o.cfg.mode === 'historia') return; const dx = k ? k.x - e.x : 0, dz = k ? k.z - e.z : 0, l = Math.min(.35, 2.6 / (Math.hypot(dx, dz) || 1)); M.toma({ x: e.x + dx * l, z: e.z + dz * l, d: this._cerca(13.5), incl: .62, giro: this.lado * .17, vg: 9, v: 13, y: .5, dur: .5 }); }
+  /** La misma cercanía en un celular parado que en una tele. */
+  _cerca(d) { const a = this.app.mundo.cam.aspect; return a < 1 ? d * 1.45 : d; }
   lento(k, dur) { if (this.app.movimiento && this.tipo !== 'cliente') { this.escalaT = k; this.lentoT = dur; } }
   pausa(si) { if (this.pausada === si) return; this.pausada = si; this.app.audio.setPaused(si); if (this.tipo === 'anfitrion') this.sala.pausar(si, this.humanos[0]?.nombre || ''); }
   _termina() { this.o.alFin?.(this.resumen(), this); }

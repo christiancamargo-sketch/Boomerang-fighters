@@ -24,7 +24,7 @@ export class EscenaCartas {
   // ── Cada cuadro ──
   cuadro(S, dt) {
     const M = this.M, K = this.K = modsDe(S), f = this.f, t = M.t, v = 7;
-    f.tam = damp(f.tam, K.tam, v, dt); f.cab = damp(f.cab, K.cabeza, v, dt); f.gor = damp(f.gor, K.id === 'gigante' ? 2.05 : K.id === 'chiquitos' ? .95 : 1, v, dt); f.man = damp(f.man, K.golpe ? 2 : 1, v, dt); f.luna = damp(f.luna, K.luna ? 1 : 0, 4, dt); f.hielo = damp(f.hielo, K.hielo ? 1 : 0, 3, dt); f.osc = damp(f.osc, K.oscuro ? 1 : 0, 3.2, dt); this.aro = K.tam < 1 ? .72 : K.cabeza > 1 ? 1.12 : 1;
+    f.tam = damp(f.tam, K.tam, v, dt); f.cab = damp(f.cab, K.cabeza, v, dt); f.gor = damp(f.gor, K.id === 'gigante' ? 2.05 : K.id === 'chiquitos' ? .95 : 1, v, dt); f.man = damp(f.man, K.golpe ? 2 : 1, v, dt); f.luna = damp(f.luna, K.luna ? 1 : 0, 4, dt); f.hielo = damp(f.hielo, K.hielo ? 1 : 0, 3, dt); f.osc = damp(f.osc, K.oscuro ? (M.plano?.duro ? .45 : 1) : 0, 3.2, dt); this.aro = K.tam < 1 ? .72 : K.cabeza > 1 ? 1.12 : 1;
     this.toco ||= K !== NEUTRO; if (this.toco) { this._muñecos(S, dt, t); this._gorras(S, dt, t); this._hielo(t); this._noche(S, dt, t); if (K === NEUTRO && f.osc < .01 && f.hielo < .01 && Math.abs(f.tam - 1) + Math.abs(f.cab - 1) + Math.abs(f.gor - 1) + Math.abs(f.man - 1) + f.luna < .01) { this._deja(); this.toco = false; } }
     for (const [i, p] of this.pint) { const j = M.jug.get(i); p.t -= dt; if (!j || p.t <= 0 || !j.vivo) { this.pint.delete(i); continue; } if (!j.m.muerto) j.m.destello(.62 * Math.min(1, p.t / .7), p.c); if (R() < dt * 9) M.fx.gotas.suelta(j.x + (R() - .5) * .5, .9 + R() * .5, j.z + (R() - .5) * .5, 0, .4, 0, .05, p.c, 0); }
     this._banqueta(S, dt, t); this._globos(S, t);
@@ -114,11 +114,12 @@ export class EscenaCartas {
       fragmentShader: `uniform sampler2D tx; varying vec2 u; void main(){ vec4 c = texture2D(tx, u); if (c.a < .02) discard; gl_FragColor = vec4(c.rgb * .96, c.a); ${SALIDA} }` })); this.mC.frustumCulled = false; this.mC.renderOrder = 5; this.M.escena.add(this.mC);
   }
   _banqueta(S, dt, t) {
-    const l = S.banqueta || [], M = this.M; if (!l.length) { if (this.mC) this.mC.visible = false; return; } if (!this.tx) return; if (!this.mC) this._calcas(); this.mC.visible = true; let n = 0; const fin = S.phase !== 'play';
+    const l = S.banqueta || [], M = this.M; if (!l.length) { if (this.mC) this.mC.visible = false; return; } if (!this.tx) return; if (!this.mC) this._calcas(); this.mC.visible = true; let n = 0; const fin = S.phase !== 'play', duro = M.plano?.duro ? M.plano : null, dx = duro ? Math.sin(duro.giro) : 0, dz = duro ? Math.cos(duro.giro) : 1;
     for (const b of l) {
       let c = this.cal.get(b.i); if (!c) { c = { x: b.x, z: b.z, t: 0, f: 0, sp: 0, tir: 9, lado: 1 }; this.cal.set(b.i, c); } const ax = c.x, az = c.z, lejos = Math.hypot(b.x - c.x, b.z - c.z) > 2.5; c.x = lejos ? b.x : damp(c.x, b.x, 26, dt); c.z = lejos ? b.z : damp(c.z, b.z, 26, dt); c.t += dt; c.tir += dt; const v = dt > 0 && !lejos ? Math.hypot(c.x - ax, c.z - az) / dt : 0; c.sp = damp(c.sp, v, 12, dt); c.f += dt * (3 + c.sp * 1.7); if (Math.abs(c.x - ax) > .002) c.lado = Math.sign(c.x - ax);
       const e = Math.min(1, c.t / .34), pop = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2, anda = Math.min(1, c.sp / 4), tiro = c.tir < .3 ? Math.sin(c.tir / .3 * Math.PI) : 0, brinco = Math.abs(Math.sin(c.f)) * .16 * anda + (fin ? Math.abs(Math.sin(t * 7 + b.i)) * .14 : 0), q = 1 + (1 - Math.abs(Math.sin(c.f))) * -.09 * anda + tiro * .18 - b.charge * .13 + Math.sin(t * 2.6 + b.i) * .015, gir = -c.lado * anda * .10 + Math.sin(c.f) * .11 * anda + (b.charge > 0 ? Math.sin(t * 40) * .03 * b.charge : 0) - Math.cos(b.face) * (tiro * .28 - b.charge * .16);
-      this.aC.a.setXYZW(n, c.x, .06 + brinco, c.z, 2.2 * Math.max(.01, pop)); this.aC.b.setXYZW(n, 1 / Math.sqrt(q), q, gir, b.i); n++;
+      const tapa = duro && (c.x - duro.x) * dx + (c.z - duro.z) * dz > -.6 && Math.abs((c.x - duro.x) * dz - (c.z - duro.z) * dx) < 4.5; c.op = damp(c.op ?? 1, tapa ? 0 : 1, 14, dt); // en la jugada se quita quien quede entre la cámara y el gorrazo
+      this.aC.a.setXYZW(n, c.x, .06 + brinco, c.z, 2.2 * Math.max(.01, pop) * (duro && c.t < .1 && tapa ? 0 : c.op)); this.aC.b.setXYZW(n, 1 / Math.sqrt(q), q, gir, b.i); n++;
     }
     this.mC.geometry.instanceCount = n; this.aC.a.needsUpdate = this.aC.b.needsUpdate = true;
     for (const b of l) { const v = M.jug.get(b.i); if (!v?.j.local || M.sinNombres) continue; const c = this.cal.get(b.i), s = v.et.userData.s; v.et.visible = true; v.et.position.set(c.x, 2.42 + Math.abs(Math.sin(t * 4)) * .08, c.z); v.et.scale.set(s.x * 1.12, s.y * 1.12, 1); }
