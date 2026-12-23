@@ -15,7 +15,7 @@ def blanco(F):
     F.pieza('resorte1', esp(.18, .42, 1.8), 'res1', '#d5dbe4', .12, 260, res=54, ao=.4); F.pieza('resorte2', esp(.42, .74, 2.4), 'res2', '#d5dbe4', .12, 320, res=54, ao=.4)
     g = lambda f: xf(f, (0, .92, .02), (TILT, 0, 0))
     F.pieza('respaldo', g(sunion(.03, rcyl((0, 0, -.06), .50, .045, .04, 2), rcyl((0, 0, -.13), .16, .05, .03, 2))), 'cara', NEGRO, .3, 260, res=54)
-    F.suelta('disco', xf(sunion(.03, rcyl((0, 0, .02), .54, .055, .05, 2), torus((0, 0, .035), .50, .055, 2)), (0, 0, 0), (TILT, 0, 0)), '#ffffff', .3, 420, res=60)
+    F.suelta('disco', xf(sunion(.03, rcyl((0, 0, .02), .54, .055, .05, 2), torus((0, 0, .035), .50, .055, 2)), (0, 0, 0), (TILT, 0, 0)), '#ffffff', .3, 1250, res=72)
     F.ref('blanco/disco', 'dn', color=NEON, luz=1); F.ref('blanco/disco', 'db', color='#8b4dff', luz=1)
     d = V(0, np.sin(-TILT), np.cos(TILT)); c = V(0, .92, .02) + d * .080
     F.calca('dn', None, 'dn', c, d, .86, .86, 'diana_inkcap'); F.calca('db', None, 'db', c, d, .90, .90, 'diana_banda')
@@ -91,14 +91,15 @@ def carrito(F):
     F.ojos('caja', .27, .84, .76, .165, iris=CIA, parp='#c91e66')
     F.pieza('aro_faro', mirror(xf(torus((0, 0, 0), .178, .030, 2), (.27, .84, .765), (0, 0, 0))), 'caja', LAT, .12, 320, res=60)
     F.calca('lado', cu, 'caja', (.5, .82, -.05), (1, 0, 0), .92, .30, 'logo_neon', 6, 3, espejo='caja'); F.calca('frente', None, 'caja', (0, .60, .835), (0, 0, 1), .30, .10, 'placa_drop')
-    # cajas del drop apiladas: se van perdiendo con los golpes
-    for i, (x, y, z, s, a, col) in enumerate(((-.24, 1.30, .28, .20, .2, '#c98f55'), (.24, 1.30, .22, .20, -.15, '#d9a066'), (-.02, 1.66, .24, .19, .4, '#c98f55'))):
-        h(f'cj{i}', 'caja', x, y - s, z); F.pieza(f'cj{i}', sunion(.004, xf(rbox((0, 0, 0), (s * 1.12, s, s * 1.0), .02), (x, y, z), (0, a, 0)), xf(rbox((0, .012, 0), (.045, s, s * 1.0 + .012), .008), (x, y, z), (0, a, 0))), f'cj{i}', col, .85, 140, res=40, tinte=lambda P, x=x, z=z, a=a: (np.where(np.abs((P[:, 0] - x) * np.cos(a) - (P[:, 2] - z) * np.sin(a)) < .050, 1., 0.), srgb(NEON)))
+    # cajas del drop apiladas (una sola caja repetida): se van perdiendo con los golpes
+    F.suelta('cajita', rbox((0, 0, 0), (.225, .20, .20), .022), '#ffffff', .85, 420, res=34); F.suelta('cinta', rbox((0, 0, 0), (.048, .211, .211), .016), NEON, .4, 300, res=40)
+    for i, (x, y, z, e, a, col) in enumerate(((-.245, 1.325, .28, 1, .2, '#c98f55'), (.245, 1.325, .22, 1, -.15, '#d9a066'), (-.02, 1.71, .24, .95, .4, '#c98f55'))): h(f'cj{i}', 'caja', x, y, z); F.ref('carrito/cajita', f'cj{i}', e, col, ry=a); F.ref('carrito/cinta', f'cj{i}', e, ry=a)
     # sombrilla
     F.pieza('poste', rcyl((0, 1.66, -.46), .038, .72, .02), 'sombri', LAT, .14, 160, res=60)
-    R = .92; ang = lambda P: np.arctan2(P[:, 0], P[:, 2] + .46)
-    lo = lambda P: np.maximum(np.maximum(ellipsoid((0, 2.08, -.46), (R, .46, R))(P), -ellipsoid((0, 2.03, -.46), (R * .97, .45, R * .97))(P)), 2.14 + .045 * np.cos(ang(P) * 8) - P[:, 1])
-    for q, col in ((0, NEON), (1, NEGRO)): F.pieza(f'lona{q}', (lambda q: lambda P: np.maximum(lo(P), (np.cos(ang(P) * 4) if q else -np.cos(ang(P) * 4)) * .12))(q), 'lona', col, .5, 620, res=74, ao=.3)
+    R, H = .92, np.pi / 8; an = lambda P: np.arctan2(P[:, 0], P[:, 2])                  # un gajo inflado, ocho veces
+    def gajo(P): a = np.clip(an(P) / H, -1.2, 1.2); q = P / (1 + .035 * np.cos(a * np.pi / 2))[:, None]; return np.maximum(np.maximum(np.maximum(ellipsoid((0, -.24, 0), (R, .46, R))(q), -ellipsoid((0, -.30, 0), (R * .955, .46, R * .955))(q)), np.abs(P[:, 0]) * np.cos(H) - P[:, 2] * np.sin(H) - .004), -.17 - .055 * np.cos(a * np.pi / 2) - P[:, 1])
+    F.suelta('gajo', gajo, '#ffffff', .5, 560, res=44)
+    for k in range(8): F.ref('carrito/gajo', 'lona', color=NEGRO if k % 2 else NEON, ry=k * np.pi / 4)
     F.pieza('punta', sphere((0, 2.56, -.46), .07), 'lona', MAG, .2, 80, res=20)
     F.pieza('timbre', sunion(.01, sphere((.44, 1.17, .50), .085), rcyl((.44, 1.26, .50), .025, .03, .01)), 'timbre', '#f2b437', .1, 120, res=28)
     ru = []

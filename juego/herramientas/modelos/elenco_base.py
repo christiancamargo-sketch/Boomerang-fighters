@@ -81,7 +81,7 @@ def limites(f, c=(0, 1.6, 0), R=3.2, paso=.16):
 
 
 # Presupuesto: qué tanto se reducen los triángulos pedidos (el pack completo no debe pasar de 900 KB).
-PRESUP = dict(borrabardas=.57, zumbona=.61, espresso=.52, cabra=.56, copiadora=.60, generico=.69, copia=.60, escudo=.60, dron=.62, rociador=.66, caja=.68, comun=.9, muneco=.62, tinta=.60, carrito=.64, blanco=.68, marca=.6)
+PRESUP = dict(borrabardas=.57, zumbona=.61, espresso=.52, cabra=.56, copiadora=.60, generico=.69, copia=.60, escudo=.60, dron=.62, rociador=.66, caja=.68, comun=.9, muneco=.62, tinta=.60, carrito=.64, blanco=.70, marca=.66)
 
 
 def malla(f, lo, hi, step, tris, color, rough):

@@ -46,7 +46,7 @@ export class Jefe extends Actor {
     dt = this.dt = Math.min(dt, .05); this.s = s; this._reloj(dt, s); const T = this.T, P = this.poses; if (s.phase !== this.fase) { const a = this.fase; this.fase = s.phase || 1; this.alSubir?.(this.fase, a); }
     T.empieza(); const f = P[this.act] || P.reposo; if (f) f.call(this, this.u, this.at, dt, s); this.siempre?.(dt, s);
     this.golpe = damp(this.golpe, 0, 7, dt); this.bloqueo = damp(this.bloqueo || 0, 0, 9, dt); if (this.golpe > .01) { const c = Math.cos(this.yaw), n = Math.sin(this.yaw), lx = (this.gx || 0) * c - (this.gz || 0) * n, lz = (this.gx || 0) * n + (this.gz || 0) * c; T.eje.rotation.x += lz * this.golpe * .22; T.eje.rotation.z -= lx * this.golpe * .22; T.eje.position.x += lx * this.golpe * .18; T.eje.position.z += lz * this.golpe * .18; }
-    T.termina(dt); this.trasPose?.(dt, s); this.vu = damp(this.vu, s.vuln && s.act !== 'rendido' && this.brillaVuln(s) ? 1 : 0, 10, dt); T.vul(this.vu * (.25 + .45 * (.5 + .5 * Math.sin(this.t * 9)))); T.destello(clamp(T.fl * T.fl) * .85, '#ffffff'); this.lluvia?.update(dt);
+    T.termina(dt); this.trasPose?.(dt, s); this.vu = damp(this.vu, s.vuln && s.act !== 'rendido' && this.brillaVuln(s) ? 1 : 0, 10, dt); T.vul(this.vu * (.25 + .45 * (.5 + .5 * Math.sin(this.t * 9)))); T.destello(clamp(T.fl * T.fl) * .46, '#ffffff'); this.lluvia?.update(dt);
   }
   /** Truena en pedazos una sola vez al rendirse. */
   truena(L, colores = GRISES) { if (this.roto) return; this.roto = true; this.T.desarma(L, this.gx || 0, this.gz || .3, .9); this.fx.confeti(this.x, 1.6, this.z, 40, colores, 9); this.fx.humo(this.x, 1, this.z, 16, '#ffffff', 1.2, 6); this.w.sacude?.(.8); }

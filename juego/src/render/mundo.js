@@ -157,7 +157,7 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
   _marcas(S, dt) {
     const A = this.aros, V = this.avisos; A.empieza(); V.empieza(dt); for (const v of this.sinAros ? [] : this.jug.values()) { const p = S.players[v.j.i]; if (!p || !p.alive || p.benched || !v.m.root.visible && p.invuln <= 0) continue; const c = this.colorDe(v.j.i); A.pon(v.x, v.z, 1, p.charging ? p.aim : p.face, clamp((p.dashCd || 0) / 1.6, 0, 1), v.j.local, c, this.t); if (p.charging && p.hasCap && (v.j.local || S.players.length <= 4)) V.mira(v.x, v.z, p.aim, 4 + p.charge * 6, c, v.j.local ? .9 : .35); }
     for (const c of S.caps) if (c.st === 'ground') A.pon(c.x, c.z, .62 + Math.sin(this.t * 6) * .05, -Math.PI / 2, 0, false, this.colorDe(c.owner), this.t); if (S.drop) V.circulo(S.drop.x, S.drop.z, 1.1, 1 - clamp(S.drop.t / 1.5, 0, 1), _neon);
-    for (const s of S.tele || []) { const k = clamp(1 - s.t / (s.dur || 1), 0, 1); if (s.kind === 'circle') V.circulo(s.x, s.z, s.r, k); else if (s.kind === 'line') V.linea(s.x, s.z, s.ang, s.len, s.w, k); else V.cono(s.x, s.z, s.ang, s.len || s.r, s.w, k); } this.dec.avisos?.(V, S, this.t); A.termina(); V.termina();
+    for (const s of S.tele || []) { const k = clamp(s.t / (s.dur || 1), 0, 1); if (s.kind === 'circle') V.circulo(s.x, s.z, s.r, k); else if (s.kind === 'line') V.linea(s.x, s.z, s.ang, s.len, s.w, k); else V.cono(s.x, s.z, s.ang, s.len || s.r, s.w, k); } this.dec.avisos?.(V, S, this.t); A.termina(); V.termina();
   }
 
   // ── Eventos → efectos ──
