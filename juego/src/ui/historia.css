@@ -52,3 +52,5 @@
 @media (max-width:560px) and (orientation:portrait){.letrero.arriba .g{font-size:calc(var(--u)*2.85);max-width:94vw;text-align:center}}
 /* Celular parado: la vida del jefe baja junto a BURLA; a media cancha tapaba al muñeco cuando se iba a la orilla */
 @media (max-width:560px) and (orientation:portrait){#hud:has(~ #tactil.ve) .bjefe{left:calc(14px + var(--si));right:calc(98px + var(--sd));width:auto;translate:none;bottom:calc(186px + var(--sb))}#hud:has(~ #tactil.ve) .bjefe b{font-size:calc(var(--u)*2.2)}}
+/* Celular parado: quién tumbó a quién va debajo de la carta y del aviso, no detrás */
+@media (max-width:560px) and (orientation:portrait){#hud:has(~ #cartas .cl-ficha):not(:has(.vidas)):not(.fut) .feed{top:calc(var(--u)*16.7 + var(--sa))}#hud:has(~ #cartas):has(.letrero.arriba):not(.fut) .feed{top:calc(var(--u)*23.4 + var(--sa))}}
