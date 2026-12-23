@@ -14,3 +14,5 @@ export {
   KO_CAUSES, EXTRAS, TUTORIAL, JEFE_ID, FOE_ID0,
 } from './datos.js';
 export { encodeState, decodeState } from './foto.js';
+export { CARTAS, CARTA_IDS, CARTAS_T, MODOS_CARTA, modsDe } from './cartas.js';
+export { BANQUETA, dondeCae } from './banqueta.js';

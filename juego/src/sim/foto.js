@@ -15,9 +15,10 @@
 // ─────────────────────────────────────────────────────────────
 import { DT, PI, TAU } from './mate.js';
 import { ARENAS } from './arenas.js';
+import { CARTA_IDS } from './cartas.js';
 import { MODES, POWERUPS, FOES, BOSSES, STAGE_TYPES, EXTRAS, TUTORIAL } from './datos.js';
 
-const VERSION = 1, COMPLETA = 0xf0 | VERSION, DIFERENCIA = 0xe0 | VERSION;
+const VERSION = 2, COMPLETA = 0xf0 | VERSION, DIFERENCIA = 0xe0 | VERSION;
 
 /** Textos conocidos: viajan como un byte. Lo que no esté aquí viaja escrito. */
 const TEXTOS = [...new Set([
@@ -31,6 +32,7 @@ const TEXTOS = [...new Set([
   'mini', 'valvula', 'gorra', 'sigue', 'cerrada', 'abierta', 'robada',
   'blanco', 'muneco', 'lanzador', 'marca', 'gota', 'carrito', 'tinta', 'banda', 'zaz', 'vacio',
   'puntos', 'tiempo', 'ganador', 'dobleKo', 'completo', 'sinPuntadas', 'objeto', '',
+  'carta', ...CARTA_IDS,
 ])];
 const DE_TEXTO = new Map(TEXTOS.map((t, i) => [t, i]));
 const NULO = 255, ESCRITO = 254;
@@ -140,6 +142,8 @@ const E = {
   jet: esquema({ x: 'pos', z: 'pos', r: 'mm', t: 'ms', dur: 'ms' }),
   cabra: esquema({ st: 'txt', lane: 's16', dir: 's16', x: 'pos', z: 'pos', vx: 'vel', vz: 'vel', t: 'ms' }),
   prensa: esquema({ st: 'txt', t: 'ms' }),
+  banca: esquema({ i: 'n8', x: 'pos', z: 'pos', face: 'ang', cd: 'ms', charge: 'uno' }),
+  globo: esquema({ id: 'n16', by: 'n8', x: 'pos', z: 'pos', x0: 'pos', z0: 'pos', t: 'ms', dur: 'ms' }),
 };
 
 const lista = (w, l, e) => { w.u8(Math.min(255, l.length)); for (let k = 0; k < l.length && k < 255; k++) e.pon(w, l[k]); };
@@ -191,6 +195,9 @@ function completa(S) {
   const R = S.result;
   w.u8(R ? 1 : 0);
   if (R) { w.i16(R.winner); w.i16(R.team); numeros(w, R.order, T.n8); w.u8((R.stars[0] ? 1 : 0) | (R.stars[1] ? 2 : 0) | (R.stars[2] ? 4 : 0)); T.txt[0](w, R.reason); }
+  const Q = S.carta;
+  w.u8(Q ? 1 : 0);
+  if (Q) { w.i16(Q.quien); w.u8(Q.ops.length); for (const o of Q.ops) T.txt[0](w, o); w.u8(Q.sel); T.txt[0](w, Q.id); }
   lista(w, S.props, E.prop);
   lista(w, S.cans, E.lata);
   const B = S.boss;
@@ -211,6 +218,8 @@ function completa(S) {
   lista(w, S.puddles, E.charco);
   lista(w, S.tele, E.tele);
   lista(w, S.tags, E.tag);
+  lista(w, S.banqueta, E.banca);
+  lista(w, S.globos, E.globo);
   return w.b.slice(0, w.o);
 }
 
@@ -227,6 +236,7 @@ function lee(b, prev) {
     mode: c.mode, arena: c.arena, points: c.points, stage, walls: { x0: -x1, x1, z0: -z1, z1 }, sudden: c.sudden,
     players: null, caps: null, cans: null, puddles: null, tags: null, drop: null, hazards: {}, gold: null, hot: null, paint: null, share: null,
     teamScore: null, reta: null, foes: null, boss: null, tele: null, props: null, objective: null, wave: null, result: null,
+    carta: null, banqueta: null, globos: null,
   };
   if (r.u8()) S.paint = barda(r, prev);
   S.players = sacaLista(r, E.jug);
@@ -248,6 +258,11 @@ function lee(b, prev) {
     S.result = { winner: r.i16(), team: r.i16(), order: sacaNumeros(r, T.n8), stars: null, reason: null };
     const e = r.u8(); S.result.stars = [!!(e & 1), !!(e & 2), !!(e & 4)]; S.result.reason = T.txt[1](r);
   }
+  if (r.u8()) {
+    S.carta = { quien: r.i16(), ops: [], sel: 0, id: null };
+    for (let n = r.u8(); n > 0; n--) S.carta.ops.push(T.txt[1](r));
+    S.carta.sel = r.u8(); S.carta.id = T.txt[1](r);
+  }
   S.props = sacaLista(r, E.prop);
   S.cans = sacaLista(r, E.lata);
   if (r.u8()) {
@@ -263,6 +278,8 @@ function lee(b, prev) {
   S.puddles = sacaLista(r, E.charco);
   S.tele = sacaLista(r, E.tele);
   S.tags = sacaLista(r, E.tag);
+  S.banqueta = sacaLista(r, E.banca);
+  S.globos = sacaLista(r, E.globo);
   return S;
 }
 

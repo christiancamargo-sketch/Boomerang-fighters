@@ -11,7 +11,7 @@ const m = createMatch({
   mode: 'gorrazo', arena: 'callejon', seed: 123,
   points,            // meta; si falta, MODES[mode].points
   time,              // solo pinta: segundos (90)
-  rules: {},         // RULES: suddenDeath, shove, deflectReturn, graffitiWall, powerUps, soloBanda (false: «Puras bandas», derecho solo empuja)
+  rules: {},         // RULES: suddenDeath, shove, deflectReturn, graffitiWall, powerUps, soloBanda (false: «Puras bandas», derecho solo empuja), cartas y banqueta (false las dos; §12 y §13)
   cansEvery,         // [min, max] s entre latas (TUNING.cans.every = [6, 10])
   slots: [{ kind: 'human'|'bot', team, difficulty, ... }],   // lo demás (name, char, look) se ignora
   stage: 'c1n1',     // historia: id de NIVELES u objeto. aguante/practica: opcional (sin él, 'infinito' / 'libre')
@@ -36,7 +36,7 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | campo | |
 |---|---|
 | `tick` | ticks desde que se creó |
-| `phase` | `intro` → `countdown` → `play` → `roundEnd` → (`countdown` otra vez) → `matchEnd` |
+| `phase` | `intro` → `countdown` → `play` → `roundEnd` → (`carta` si hay cartas locas) → (`countdown` otra vez) → `matchEnd` |
 | `phaseT` | s que **faltan** de la fase (0 en `play` y `matchEnd`) |
 | `playT` · `matchT` | s de juego de esta ronda · de toda la partida |
 | `freeze` | ticks de congelado que faltan (*hitstop*); mientras es >0 nada se mueve |
@@ -58,6 +58,8 @@ Es el dato vivo (no una copia): léelo, no lo cambies. Es JSON puro en cualquier
 | `share[]` | % de piso (1 decimal) por dueño: jugador, o equipo si hay equipos |
 | `teamScore` | `null` o puntos por equipo |
 | `reta` | `null` o `{fight:[a,b], queue:[…], streak}` |
+| `carta` | `null` o `{quien, ops:[id,id,id], sel, id}` §12 |
+| `banqueta[]` · `globos[]` | `{i,x,z,face,cd,charge}` · `{id,by,x,z,x0,z0,t,dur}` §13 |
 | `foes[]`, `boss`, `tele[]`, `props[]`, `objective`, `wave` | §4–6 |
 | `result` | `null` o `{winner, team, order:[del 1.º al último], stars:[b,b,b], reason}`. Aparece al acabar la partida (en pinta/dorada/niveles desde `roundEnd`) |
 
@@ -184,6 +186,9 @@ En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita s
 | `paintKo` | `owner` (1..n), `x,z,r` manchón |
 | `sudden` · `roundEnd` · `matchEnd` | `st` · `winner,team,reason,round` · `winner,team,order` |
 | `retaNext` | `in,out` |
+| `cartas` · `cartaSel` · `cartaElige` | `quien,ops` (empieza la fase `carta`) · `quien,sel` · `quien,id,sel,azar` (`azar:true` = no contestó) |
+| `truena` | `by,x,z,r` (carta «Gorra tronadora») |
+| `banqueta` · `globo` · `globoCae` | `i,x,z` (ya está en la orilla) · `i,id,x,z,tx,tz,dur` · `i,id,x,z,r,a:[a quiénes manchó]` |
 | `laser` · `mandala` · `jet` · `press` · `portal` | `st,z,t` · `st('warn'\|'turn'),w,t` · `x,z,r,t` · `k,st,x,z,t` · `who('player'\|'cap'),i,a,b,x,z,x2,z2` |
 | `gore` | `st('warn'\|'run'\|'end'\|'crash'),lane,dir,x,z,ang` |
 | `tele` · `teleHit` | lo mismo que `state.tele` al nacer · al caer |
@@ -236,3 +241,25 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 ## 11. Bots (`bots.js`)
 
 `Cerebro.piensa()` devuelve un `Input` normal; no toca la física. `DIFFICULTY`: `facil, normal, dificil, experto` (también `easy, medio, hard, expert`). Tiempo de reacción 0.48 / 0.32 / 0.22 / 0.14 s (la mitad si ya vio que le apuntaban). Se distraen, dudan, a veces no se fijan dónde cae su dash. No le tiran todos al mismo.
+
+## 12. Cartas locas (`cartas.js`)
+
+Con `rules.cartas` en gorrazo, equipos y lata, al acabar cada ronda (menos la última) sigue la fase `carta`: quien va hasta abajo escoge 1 de 3 y la ronda que sigue cambia para **todos**. La primera ronda va sin carta.
+
+- **Quién:** menos puntos; si empatan, a quien menos le ha tocado, luego una persona antes que un bot, luego al azar. En equipos, alguien del equipo que va perdiendo.
+- **Cómo:** por `inputs`, como todo. `mx` a los lados cambia de carta (sostenerla repite), `fire`, `dash` o `hit` escoge; con `ax/az` se señala directo (izquierda, arriba o abajo = la de en medio, derecha): así llega el toque sobre una carta. El botón que ya venía apretado no cuenta.
+- **Tiempos** (`CARTAS_T`): 0.45 s para que caigan, 5 s para escoger, 0.85 s de estampa. Si no contesta vale la que alcanzó a señalar, o una al azar. Los bots se deciden en 1.1–1.9 s. A cambio, el festejo de la ronda baja de 2.6 a 1.9 s.
+- `carta.id` es `null` mientras escoge; luego, la carta puesta hasta que acaba su ronda. `phaseT` = lo que falta.
+- **Efectos:** cada carta son números sobre `NEUTRO`; la partida los lee de `this.K`, la pantalla y la predicción del celular con `modsDe(state)`. `rules.carta: 'hielo'` deja una fija toda la partida y sin fase de escoger (pruebas y retos).
+- En «Dos por uno» se traen dos gorras: `hasCap` sigue en `true` al lanzar la primera; trae las dos si `hasCap` y su gorra (`id = i + 1`) no está en `caps`. La segunda viaja como `ghost`.
+
+`node pruebas/sim/medir-cartas.mjs 45 4` (4 bots de los cuatro niveles, todos los escenarios): mediana de ronda entre 6.8 s (Doble café) y 15.4 s (Con todo y parche), sin carta 8.7; ninguna pasa de 45 s ni tiene más de 2 % de empates, y el orden de quién gana más sigue siendo el de los niveles.
+
+## 13. La banqueta (`banqueta.js`)
+
+Con `rules.banqueta` en gorrazo, equipos y lata de 3 personas en adelante: a los 1.2 s de caer, quien quedó fuera aparece en la orilla (`banqueta[]`), camina por el perímetro con la palanca y avienta un globo cada 2.5 s (con más de 3 en la orilla se turnan: `espera(n)`).
+
+- `fire` rápido = al bulto, a la persona más cercana a donde apunta; sostenido = manda la distancia (0.95 s la máxima). `dondeCae(state, b)` da el punto: es la misma cuenta para el tiro y para la mira en pantalla.
+- El globo tarda 0.72 s + 0.05 s/m; en `t = dur` salpica 1.3 m: empujoncito de unos 0.7 m, 0.75 s lento, y 1.8 s sin que otro le haga nada. En dash no mancha. Jamás empuja hacia un hueco, no da crédito de KO ni cuenta para ganar; `players[i].alive` sigue en `false`.
+- **Medido** (`medir-cartas.mjs banqueta 90 4` y `60 8`): con o sin banqueta el nivel más alto gana 57 y 55 % (con 8: 57 y 58 %) y la ronda dura lo mismo (±0.5 s), aun con toda la orilla aventando perfecto y sin descanso.
+

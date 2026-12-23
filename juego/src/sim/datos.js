@@ -102,6 +102,7 @@ export const MODES = {
   dorada:   { id: 'dorada',   min: 2, max: 8, points: 30, rounds: false, respawn: true,  sudden: false, cans: true, teams: 'opcional' },
   lata:     { id: 'lata',     min: 3, max: 8, points: 3,  rounds: true,  respawn: false, sudden: true,  cans: false },
   reta:     { id: 'reta',     min: 2, max: 8, points: 3,  rounds: true,  respawn: false, sudden: true,  cans: true },
+  cascarita: { id: 'cascarita', min: 2, max: 8, points: 3, rounds: false, respawn: true, sudden: false, cans: true, teams: true },
   diario:   { id: 'diario',   min: 2, max: 8, points: 5,  rounds: true,  respawn: false, sudden: true,  cans: true },
   aguante:  { id: 'aguante',  min: 1, max: 4, points: 0,  rounds: false, respawn: true,  sudden: false, cans: true, coop: true },
   historia: { id: 'historia', min: 1, max: 4, points: 0,  rounds: false, respawn: true,  sudden: false, cans: true, coop: true },
@@ -111,13 +112,15 @@ export const MODES = {
 /** Interruptores de reglas (v0.2 §A–B). */
 export const RULES = {
   suddenDeath: true, shove: true, deflectReturn: true, graffitiWall: true, powerUps: true,
+  cartas: false,    // cartas locas entre rondas (cartas.js). La app las enciende de fábrica en Gorrazo y en la Copa
+  banqueta: false,  // quien cae avienta globos desde la orilla (banqueta.js). La app la enciende de fábrica en los modos por rondas
   soloBanda: false, // «Puras bandas»: la gorra solo noquea después de rebotar (o devuelta); derecho nada más empuja
 };
 
 /** Causas de KO. Las 10 primeras son las de v0.3; el resto son nuevas en 1.0. */
 export const KO_CAUSES = [
   'gorrazo', 'deRegreso', 'deBanda', 'teLaRegreso', 'zaz', 'zap', 'splash', 'tiraje', 'vacio', 'drop',
-  'embestida', 'prensa', 'trituradora', 'lata', 'sello', 'jefe', 'mordida', 'tiempo',
+  'embestida', 'prensa', 'trituradora', 'lata', 'sello', 'jefe', 'mordida', 'tiempo', 'truena',
 ];
 
 /**

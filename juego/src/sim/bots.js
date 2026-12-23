@@ -14,6 +14,7 @@ import { DT, TAU, clamp, lerp, hyp, dist, dist2, angDelta, angHacia } from './ma
 import { Rng, mezcla } from './rng.js';
 import { TUNING, JEFE_ID, dificultad } from './datos.js';
 import { ruta, caminable } from './navega.js';
+import { planFut, tiraBalon, dashFut, paraMiPorteria } from './cascarita_bots.js';
 
 const PT = TUNING.player, CT = TUNING.cap, N = 16;
 const DX = [], DZ = [];
@@ -116,7 +117,7 @@ export class Cerebro {
         if (this.visto.size > 24) this.visto.clear();
         this.visto.set(clave, q);
       }
-      if (this.t < q.t || q.que === 'nada') continue;
+      if (this.t < q.t + (m.K.oscuro ? 0.05 : 0) || q.que === 'nada') continue; // a oscuras se tarda más en verla
       if (tt < peor) { peor = tt; this.amen = { C, tt, falla, lx, lz, que: q.que, v: Math.sqrt(v2) }; }
     }
   }
@@ -143,6 +144,7 @@ export class Cerebro {
         case 'pinta': this._planPinta(); break;
         case 'dorada': this._planDorada(); break;
         case 'lata': this._planLata(); break;
+        case 'cascarita': this.vuela = this.patea = this.derechito = false; planFut(this); break;
         default: this._planPelea();
       }
     }
@@ -172,6 +174,13 @@ export class Cerebro {
   _planPelea() {
     const m = this.m, s = this.s, p = this.obj;
     if (!p) { this.meta = [0, 1.6]; return; }
+    if (m.K.golpe) { // carta «A mano limpia»: entrar, pegar y salirse mientras se recupera el brazo
+      if (this.t > (this.entraT || 0)) { this.entra = !this.entra; this.entraT = this.t + (this.entra ? this.rng.range(0.5, 1.1) : this.rng.range(0.5, 1.7)); }
+      const va = this.entra && s.hitCd <= 0.05 && p.invuln <= 0.1;
+      this.pega = p; this.pref = va ? 1.2 : 3.9;
+      this.correr = va && dist2(p.x, p.z, s.x, s.z) > 9;
+      return;
+    }
     // uno contra uno: toda la atención en el otro, así que ambos se cuidan más y miden sus tiros
     this.duelo = m.state.players.reduce((n, q) => n + (q.alive && m.rival(this.i, q.i) ? 1 : 0), 0) === 1;
     if (this.duelo) this.pref += 1.7;
@@ -613,8 +622,10 @@ export class Cerebro {
     if (this.paso === 'dash' && s.dashCd <= 0) o.dash = true;
     if (this._defiende(o)) return;
     if (this.llamala) { o.call = true; this.llamala = false; this.capA = 0; }
+    if (m.fut && this.pega === m.fut.b && paraMiPorteria(this)) this.pega = null;
     if (this._cuerpo(o)) return;
-    this._tira(o);
+    if (m.fut) dashFut(this, o);
+    if (!m.fut || !tiraBalon(this, o)) this._tira(o);
     if (this.finta > 0) { // quiebre: dash de lado cuando ya casi te tiran
       this.finta = 0;
       const l = hyp(this.ux, this.uz), torpe = !m.stage && this.rng.chance(this.torpe);
@@ -627,7 +638,9 @@ export class Cerebro {
 
   /** ¿Cae bien un dash en esa dirección? (sin vacíos, sin avisos, sin pared enfrente) */
   _dashSeguro(ux, uz, d = 3.3) {
-    const e = this.m.esc, s = this.s;
+    const e = this.m.esc, s = this.s, K = this.m.K;
+    if (K.dashT !== 1) d *= K.dashT * K.dashV;
+    if (K.hielo) d += 1.4; // después del dash se sigue patinando
     for (let k = 1; k <= 6; k++) {
       const x = s.x + ux * d * k / 6, z = s.z + uz * d * k / 6;
       if (e.holgura(x, z) < 0.42) return k > 4 && e.orilla(x, z) > 0.5;
@@ -690,7 +703,7 @@ export class Cerebro {
     const alcance = PT.hitRange - 0.12;
     if (d > alcance) { this.cercaT = 0; return false; }
     if (!m.esc.los(s.x, s.z, p.x, p.z, 0)) return false;
-    if (!this.cercaT) this.cercaT = this.t + D.reaction * this.rng.range(0.35, 0.95);
+    if (!this.cercaT) this.cercaT = this.t + D.reaction * this.rng.range(0.35, 0.95) + (m.K.golpe ? this.rng.range(0, 0.45) : 0); // a mano limpia nadie es de piedra: todos dudan parejo
     if (this.t < this.cercaT) return false;
     if (m.stage && p.type === 'escudo' && this._deFrente(p) && s.hasCap) return false;
     const a = Math.atan2(p.z - s.z, p.x - s.x);
@@ -707,9 +720,13 @@ export class Cerebro {
   _encima() {
     const m = this.m, s = this.s;
     let b = null, bd = 6.5;
-    if (!m.stage) { if (m.modo.id === 'lata' && !s.hot) return null; for (const p of m.state.players) if (p.alive && m.rival(this.i, p.i)) { const d = dist2(p.x, p.z, s.x, s.z); if (d < bd) { bd = d; b = p; } } } else for (const f of m.state.foes) if (f.alive && f.act !== 'nace') { const d = dist2(f.x, f.z, s.x, s.z); if (d < bd) { bd = d; b = f; } }
+    if (!m.stage) { if ((m.modo.id === 'lata' && !s.hot) || (m.fut && !this.bravo)) return null; for (const p of m.state.players) if (p.alive && m.rival(this.i, p.i)) { const d = dist2(p.x, p.z, s.x, s.z); if (d < bd) { bd = d; b = p; } } } else for (const f of m.state.foes) if (f.alive && f.act !== 'nace') { const d = dist2(f.x, f.z, s.x, s.z); if (d < bd) { bd = d; b = f; } }
     return b;
   }
+
+  /** Lo mismo con la carta loca de la ronda puesta (gorra más lenta, más larga…). */
+  _alcance(c) { const K = this.m.K; return K.rebote ? 12 : Cerebro.alcance(c) * K.gv * K.ga; }
+  _vuelo(d, c) { const K = this.m.K; return K.rebote ? d / (lerp(CT.speedMin, CT.speedMax, c) * 0.82) : Cerebro.vuelo(d / (K.gv * K.ga), c) * K.ga; }
 
   /** Alcance (m) de un tiro según la carga. */
   static alcance(c) { return lerp(CT.speedMin, CT.speedMax, c) * lerp(CT.outMin, CT.outMax, c) * 0.65 + 0.8; }
@@ -731,8 +748,8 @@ export class Cerebro {
         if (m.rules.soloBanda && !m.stage) { // Puras bandas: buscar el rebote; si no sale en un rato, empujarlo derecho
           if (d < 9.5) this._buscaBanda(p, true);
           if (this.carga) { this._nuevoError(0.5); this.sinBanda = 0; } else if (ve && d < 8 && (this.sinBanda = (this.sinBanda || 0) + DT) > 1.6) { this.sinBanda = 0; this.carga = clamp((d - 4.4) / 5.2, 0.08, 1); this._nuevoError(1); this.cargaT = 0; this.modoTiro = 'derecho'; }
-        } else if (ve && !(this.libreTiro && p.solo === 'banda') && d < Cerebro.alcance(1) + 0.6) {
-          this.carga = clamp((d - 4.4) / 5.2 + this.rng.range(0, 0.18), 0.08, 1);
+        } else if (ve && !(this.libreTiro && p.solo === 'banda') && d < this._alcance(1) + 0.6 && d < 13) {
+          this.carga = clamp((d / (m.K.gv * m.K.ga) - 4.4) / 5.2 + this.rng.range(0, 0.18), 0.08, 1);
           this._nuevoError(1); this.cargaT = 0; this.modoTiro = 'derecho';
         } else if (this.libreTiro ? p.solo === 'banda' : D.bank > 0 && !ve && d < 9) this._buscaBanda(p, this.libreTiro);
       }
@@ -745,7 +762,7 @@ export class Cerebro {
     if (this.modoTiro === 'piso') a = this.tiroAng ?? this.apunta;
     else if (this.modoTiro === 'banda') a = this.banda;
     else if (p && p.alive !== false) {
-      const c = Math.max(CT.tapCharge, s.charge), d = dist(p.x, p.z, s.x, s.z), f = Cerebro.vuelo(d, c) * D.lead;
+      const c = Math.max(CT.tapCharge, s.charge), d = dist(p.x, p.z, s.x, s.z), f = this._vuelo(d, c) * D.lead;
       const vx = p.vx || 0, vz = p.vz || 0;
       if (!this.tv) this.tv = { x: vx, z: vz };
       const k = 1 - Math.exp(-DT / Math.max(0.05, D.reaction * 0.6)); // su idea de hacia dónde vas llega tarde
@@ -756,11 +773,11 @@ export class Cerebro {
     if (this.cargaT <= DT * 1.5) this.apunta = angHacia(s.aim, a, 1.2);
     this.apunta = angHacia(this.apunta, a, D.turn * DT);
     this._pon(o, this.apunta);
-    const listo = this.cargaT >= Math.max(0.07, this.carga * CT.chargeTime), bien = Math.abs(angDelta(this.apunta, a)) < 0.07;
+    const listo = this.cargaT >= Math.max(0.07, this.carga * CT.chargeTime * m.K.carga), bien = Math.abs(angDelta(this.apunta, a)) < 0.07;
     if (!listo || (!bien && this.cargaT < 1.4)) return;
     if (this.modoTiro === 'derecho' && this.cargaT < 1.5) {
       const d = dist(p.x, p.z, s.x, s.z);
-      if (!e.los(s.x, s.z, p.x, p.z, 0.25) || d > Cerebro.alcance(Math.max(CT.tapCharge, s.charge)) + 0.7 || p.invuln > 0.25) return; // se tapó: aguanta la carga
+      if (!e.los(s.x, s.z, p.x, p.z, 0.25) || d > this._alcance(Math.max(CT.tapCharge, s.charge)) + 0.7 || p.invuln > 0.25) return; // se tapó: aguanta la carga
     }
     o.fire = false; // suelta
     this.carga = 0; this.banda = null; this.tiroAng = null; this.tv = null;
@@ -832,7 +849,8 @@ export class Cerebro {
     }
     // seguro de vacío: a dónde va a estar en 0.22 s
     if (e.voids.length && !this.derecho && !(this.lapso > 0 && this.torpeza)) {
-      const fx = s.x + (s.vx * 0.12 + mx * PT.speed * 0.12), fz = s.z + (s.vz * 0.12 + mz * PT.speed * 0.12);
+      const v = m.K.freno < 1 ? 0.42 : 0.12; // en hielo o en la luna hay que frenar con tiempo
+      const fx = s.x + (s.vx * v + mx * PT.speed * 0.12), fz = s.z + (s.vz * v + mz * PT.speed * 0.12);
       if (e.distVacio(fx, fz) < 0.12 || e.distVacio(s.x, s.z) < 0.1) {
         let bx = 0, bz = 0, bd = 1e9;
         for (const v of e.voids) {

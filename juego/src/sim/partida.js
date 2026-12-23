@@ -14,6 +14,9 @@ import { crearEnemigo, tickEnemigos, golpeaEnemigo } from './enemigos.js';
 import { Jefe } from './jefes.js';
 import { Etapa } from './etapa.js';
 import { NIVELES } from './niveles.js';
+import { Cascarita, FUT, defDe } from './cascarita.js';
+import { Cartas, NEUTRO, CARTAS_T } from './cartas.js';
+import { Banqueta } from './banqueta.js';
 
 const PT = TUNING.player, CT = TUNING.cap, WT = TUNING.power, RT = TUNING.round, VT = TUNING.void;
 const num = (v) => (typeof v === 'number' && v === v ? (v < -1 ? -1 : v > 1 ? 1 : v) : 0);
@@ -35,7 +38,7 @@ export class Partida {
       }
     }
     const arenaId = (stage && stage.arena) || cfg.arena || (modo.id === 'practica' ? 'popup' : 'callejon');
-    const arenaDef = ARENAS[arenaId];
+    const arenaDef = defDe(modo.id, arenaId); // en Cascarita, la misma arena con porterías
     if (!arenaDef) throw new Error(`Arena desconocida: ${arenaId}`);
 
     this.cfg = cfg;
@@ -43,6 +46,7 @@ export class Partida {
     this.stage = stage;
     this.rules = { ...RULES, ...(cfg.rules || {}) };
     this.rng = new Rng(mezcla(cfg.seed >>> 0 || 1));
+    this.K = NEUTRO;         // lo que cambia la carta loca de esta ronda (cartas.js)
     this.esc = new Escenario(arenaDef);
     this.n = slots.length;
     this.eventos = [];
@@ -78,9 +82,10 @@ export class Partida {
       walls: { x0: -arenaDef.w / 2, x1: arenaDef.w / 2, z0: -arenaDef.d / 2, z1: arenaDef.d / 2 },
       sudden: 0,
       players: [], caps: [], cans: [], puddles: [], tags: [],
-      drop: null, hazards: {}, gold: null, hot: null, paint: null, share: [],
+      drop: null, hazards: {}, gold: null, hot: null, ball: null, paint: null, share: [],
       teamScore: this.porEquipos ? new Array(this.nEquipos).fill(0) : null,
       reta: null, foes: [], boss: null, tele: [], props: [], objective: null, wave: null, result: null,
+      carta: null, banqueta: [], globos: [],
     };
     slots.forEach((slot, i) => this._crearJugador(slot, i, equipos[i]));
     if (modo.id === 'reta') S.reta = { fight: [0, 1], queue: slots.map((_, i) => i).slice(2), streak: 0 };
@@ -90,7 +95,10 @@ export class Partida {
       S.timeLeft = cfg.time || cfg.points || TUNING.pinta.time;
       S.points = 0;
     }
+    if (modo.id === 'cascarita') { this.fut = new Cascarita(this); S.timeLeft = cfg.time || FUT.time; }
     if (stage) this.etapa = new Etapa(this, stage);
+    this.cartas = new Cartas(this);
+    this.banqueta = new Banqueta(this);
     this._nuevaRonda();
   }
 
@@ -145,6 +153,7 @@ export class Partida {
   _nuevaRonda() {
     const S = this.state;
     S.round++;
+    this.cartas.pone(); this.banqueta.reset();
     for (const C of this.C) { C.viva = false; C.mark = -1; }
     S.caps.length = 0; this.C.length = 0;
     S.cans.length = 0; S.puddles.length = 0; S.tags.length = 0; S.tele.length = 0; this.T.length = 0;
@@ -152,11 +161,11 @@ export class Partida {
     this._muros(0);
     S.sudden = 0; S.playT = 0; S.drop = null; S.hot = null; S.freeze = 0;
     this.grace = -1;
-    this.lataTimer = TUNING.cans.first;
+    this.lataTimer = this.K.latas ? 0.4 : TUNING.cans.first;
     this.dropNext = this.esc.def.hazards.drop ? this.esc.def.hazards.drop.first : 0;
     this.hotImmune = -1; this.hotImmuneT = 0;
     this.peligros.reset();
-    const lugares = this._lugares();
+    const lugares = this.fut ? this.fut.lugares() : this._lugares();
     let banca = 0;
     for (const J of this.J) {
       const s = J.s;
@@ -171,6 +180,7 @@ export class Partida {
       s.invuln = PT.spawnInvuln;
     }
     if (this.modo.id === 'dorada' && !S.gold) this._gorraDorada();
+    if (this.fut) this.fut.ronda();
     if (S.round === 1 && (this.cfg.intro ?? RT.intro) > 0) { S.phase = 'intro'; S.phaseT = this.cfg.intro ?? RT.intro; } else this._cuenta();
     if (this.etapa && S.round === 1) this.etapa.inicia();
   }
@@ -240,8 +250,9 @@ export class Partida {
     s.gold = false; s.hot = false; s.respawnT = 0;
     J.chargeT = 0; J.resbala = 0; J.shoveCd = 0; J.creditBy = -1; J.creditT = 0; J.coy = 0; J.portalCd = 0;
     J.swingT = 0; J.empuje = 0; J.bufFire = J.bufDash = J.bufHit = 0; J.fireEdge = J.callEdge = false; J.aimT = 0; J.pushAgo = 9;
+    if (!this.stage) J.sinGorra = this.K.golpe;
     this._guardaGorra(J);
-    if (this.mods && this.mods.escudo) s.shield = true;
+    if (this.K.escudo || (this.mods && this.mods.escudo)) s.shield = true;
     if (J.brain) J.brain.reinicia();
   }
 
@@ -271,6 +282,7 @@ export class Partida {
       if (n !== this.ultimaCuenta && n > 0) { this.ultimaCuenta = n; this.emit('countdown', { n }); }
       if (S.phaseT <= 0) this._arranca();
     } else if (play) this._reloj();
+    else if (S.phase === 'carta') { this.cartas.tick(DT); if (S.phase !== 'carta') return; }
 
     if (S.phase === 'play') this.peligros.tick();
     for (let i = 0; i < this.n; i++) {
@@ -282,6 +294,7 @@ export class Partida {
     this._separa();
     this._teles();
     this._gorras();
+    if (this.fut) this.fut.tick();
     if (S.phase === 'play' || S.phase === 'roundEnd') {
       this._choques();
       this._golpes();
@@ -297,6 +310,7 @@ export class Partida {
       }
     }
     this._tags();
+    this.banqueta.tick();
     if (this.barda) this.barda.tick();
     if (S.phase === 'roundEnd') { S.phaseT = baja(S.phaseT); if (S.phaseT <= 0) this._cierraRonda(); }
   }
@@ -323,7 +337,7 @@ export class Partida {
 
   // ── Jugador ──────────────────────────────────────────────
   _mueve(J) {
-    const s = J.s, I = J.in, S = this.state, puede = S.phase === 'play';
+    const s = J.s, I = J.in, S = this.state, K = this.K, puede = S.phase === 'play';
     s.dashCd = baja(s.dashCd); s.hitCd = baja(s.hitCd); s.slow = baja(s.slow); s.slip = baja(s.slip);
     s.invuln = baja(s.invuln); s.stun = baja(s.stun); s.hit = baja(s.hit); s.shove = baja(s.shove);
     J.shoveCd = baja(J.shoveCd); J.portalCd = baja(J.portalCd); J.swingT = baja(J.swingT); J.empuje = baja(J.empuje);
@@ -343,7 +357,7 @@ export class Partida {
     // dash
     if (activo && J.bufDash > 0 && s.dashCd <= 0 && s.push <= 0) {
       J.bufDash = 0;
-      s.dash = PT.dashTime; s.dashCd = PT.dashCd;
+      s.dash = PT.dashTime * K.dashT; s.dashCd = PT.dashCd * K.dashCd + PT.dashTime * (K.dashT - 1);
       if (ml > 0.2) { J.dashX = mx / ml; J.dashZ = mz / ml; } else { J.dashX = Math.cos(s.face); J.dashZ = Math.sin(s.face); }
       this.emit('dash', { i: J.i, x: s.x, z: s.z, ang: Math.atan2(J.dashZ, J.dashX) });
     }
@@ -351,7 +365,7 @@ export class Partida {
     // lanzar / llamar
     if (activo) {
       if (J.fireEdge) {
-        if (s.gold) { J.bufHit = PT.buffer; J.bufFire = 0; } else if (!s.hasCap) this._llama(J);
+        if (s.gold || K.golpe) { J.bufHit = PT.buffer; J.bufFire = 0; } else if (!s.hasCap) this._llama(J);
       }
       if (J.callEdge && !s.hasCap) this._llama(J);
       if (s.hasCap && !s.charging && !s.gold && !J.fireLock && (J.bufFire > 0 || I.fire)) {
@@ -362,20 +376,20 @@ export class Partida {
     if (s.charging) {
       if (!puede || !s.hasCap || s.gold) { s.charging = false; s.charge = 0; J.fireLock = true; } else {
         J.chargeT += DT;
-        s.charge = Math.min(1, J.chargeT / CT.chargeTime);
+        s.charge = Math.min(1, J.chargeT / (CT.chargeTime * K.carga));
         if (!I.fire && s.stun <= 0) this._lanza(J, Math.max(CT.tapCharge, s.charge));
       }
     }
 
     // golpe (con gorra) o empujón (sin gorra)
     if (activo && J.bufHit > 0) {
-      if (s.hasCap && s.hitCd <= 0) {
+      if ((s.hasCap || K.golpe) && s.hitCd <= 0) {
         if (s.charging) { s.charging = false; s.charge = 0; J.fireLock = true; }
         this._encara(J);
-        s.hit = PT.hitTime; s.hitCd = PT.hitCd; J.swingT = PT.hitActive; J.swing = this.nextSwing++;
+        s.hit = PT.hitTime; s.hitCd = PT.hitCd * K.hitCd; J.swingT = PT.hitActive; J.swing = this.nextSwing++;
         J.bufHit = 0; this._ataco(J);
         this.emit('hit', { i: J.i, x: s.x, z: s.z, ang: s.face });
-      } else if (!s.hasCap && this.rules.shove && J.shoveCd <= 0) {
+      } else if (!s.hasCap && !K.golpe && this.rules.shove && J.shoveCd <= 0) {
         this._encara(J);
         s.shove = PT.shoveAnim; J.shoveCd = PT.shoveCd; J.empuje = PT.shoveActive; J.shoveId = this.nextSwing++;
         J.bufHit = 0; this._ataco(J);
@@ -389,15 +403,15 @@ export class Partida {
       s.vx = J.pushX; s.vz = J.pushZ;
       s.push = baja(s.push); J.pushAgo = 0;
     } else if (s.dash > 0) {
-      s.vx = J.dashX * PT.dashSpeed; s.vz = J.dashZ * PT.dashSpeed;
+      s.vx = J.dashX * PT.dashSpeed * K.dashV; s.vz = J.dashZ * PT.dashSpeed * K.dashV;
       s.dash = baja(s.dash);
       J.resbala = 0.12;
     } else {
-      let sp = PT.speed;
+      let sp = PT.speed * K.vel;
       if (s.charging) sp *= PT.chargeMove;
       if (s.slow > 0) sp *= PT.slowMult;
       if (s.gold) sp *= PT.goldSpeed;
-      let rate = ml > 0 ? PT.accel : PT.brake;
+      let rate = ml > 0 ? PT.accel * K.acel : PT.brake * K.freno;
       if (J.resbala > 0) { J.resbala = baja(J.resbala); rate = Math.min(rate, PT.dashSlide); }
       if (s.slip > 0) {
         rate = ml > 0 ? PT.slipAccel : PT.slipAccel * 0.25;
@@ -428,7 +442,7 @@ export class Partida {
       if (this.rival(p.owner, J.i) && dist2(p.x, p.z, s.x, s.z) < WT.sprayR * WT.sprayR) { s.slow = Math.max(s.slow, 0.25); break; }
     }
     // recoger la gorra del piso caminando
-    if (!s.hasCap && !J.sinGorra && J.cap.s.st === 'ground' && J.cap.viva && dist2(J.cap.s.x, J.cap.s.z, s.x, s.z) < CT.groundPick * CT.groundPick) this._atrapa(J);
+    if ((!s.hasCap || K.doble) && !J.sinGorra && J.cap.s.st === 'ground' && J.cap.viva && dist2(J.cap.s.x, J.cap.s.z, s.x, s.z) < CT.groundPick * CT.groundPick) this._atrapa(J);
   }
 
   /** Muerte súbita: si el pasillo entre el muro y un obstáculo se está cerrando, saca al muñeco con calma. */
@@ -449,7 +463,7 @@ export class Partida {
     const s = J.s;
     if (J.aiming) { s.face = s.aim; return; }
     const t = this.blanco(J, s.face, 1.1, PT.hitRange + 1);
-    if (t) s.face = Math.atan2(t.z - s.z, t.x - s.x);
+    if (t) { const a = Math.atan2(t.z - s.z, t.x - s.x); s.face = t === this.state.ball ? s.face + angDelta(s.face, a) * 0.5 : a; } // al balón se le pega hacia donde vas
   }
 
   /** Mejor objetivo dentro del cono (rivales, enemigos, jefe y blancos). */
@@ -467,6 +481,7 @@ export class Partida {
     };
     for (const o of S.players) if (o.alive && this.rival(J.i, o.i)) mira(o, 0);
     for (const o of S.foes) if (o.alive) mira(o, 0);
+    if (S.ball && S.ball.st !== 'cae' && S.ball.st !== 'entra') mira(S.ball, S.ball.r);
     if (S.boss && S.boss.hp > 0) { mira(S.boss, S.boss.r); for (const p of S.boss.parts) if (p.alive) mira(p, 0); }
     for (const o of S.props) if (o.hp > 0 && (o.type === 'blanco' || o.type === 'muneco' || o.type === 'lanzador')) mira(o, 0);
     return best;
@@ -483,7 +498,7 @@ export class Partida {
     const s = J.s;
     s.charging = false; s.charge = 0;
     let ang = s.aim;
-    const sp0 = lerp(CT.speedMin, CT.speedMax, carga);
+    const K = this.K, sp0 = lerp(CT.speedMin, CT.speedMax, carga) * K.gv;
     if (!J.aiming) {
       const t = this.blanco(J, ang, CT.assistMax, CT.assistRange);
       if (t) {
@@ -494,11 +509,13 @@ export class Partida {
       }
     }
     const pw = s.power, sp = sp0 * (pw === 'sticker' ? WT.stickerSpeed : 1);
-    const out = lerp(CT.outMin, CT.outMax, carga);
+    const out = K.rebote || lerp(CT.outMin, CT.outMax, carga) * K.ga;
+    // «Dos por uno»: primero sale la tuya (y te quedas con la otra puesta); si la tuya anda fuera, la segunda es copia y no vuelve
+    const primera = !K.doble || !J.cap.viva, G = primera ? J.cap : this._nuevaGorra(J.i, true);
     const cx = Math.cos(ang), cz = Math.sin(ang), off = PT.radius + CT.radius * 0.6;
-    this._despega(J.cap, s.x + cx * off, s.z + cz * off, cx * sp, cz * sp, out, pw);
-    this._ladoDeQuienLanza(J.cap, s);
-    s.hasCap = false; s.face = s.aim = ang; J.capT = 0;
+    this._despega(G, s.x + cx * off, s.z + cz * off, cx * sp, cz * sp, out, pw);
+    this._ladoDeQuienLanza(G, s);
+    s.hasCap = K.doble && primera; s.face = s.aim = ang; J.capT = 0;
     this._ataco(J);
     this.emit('throw', { i: J.i, x: s.x, z: s.z, ang, charge: carga, power: pw });
     if (pw === 'serigrafia') for (let k = 1; k <= 2; k++) {
@@ -524,8 +541,8 @@ export class Partida {
   _despega(C, x, z, vx, vz, out, power) {
     const s = C.s;
     s.x = x; s.z = z; s.vx = vx; s.vz = vz; s.st = 'out'; s.y = CT.y; s.power = power; s.by = -1; s.bounced = false;
-    s.r = CT.radius * (power === 'sticker' ? WT.stickerScale : 1);
-    C.t = 0; C.v0 = hyp(vx, vz); C.out = out; C.ret = 0; C.defT = 0; C.fade = 0; C.trail = 0; C.portal = 0; C.kills = 0; C.toco = 0; C.llamada = false;
+    s.r = CT.radius * (power === 'sticker' ? WT.stickerScale : 1) * (s.owner < JEFE_ID ? this.K.gr : 1);
+    C.t = 0; C.v0 = hyp(vx, vz); C.out = out; C.ret = 0; C.defT = 0; C.fade = 0; C.trail = 0; C.portal = 0; C.kills = 0; C.toco = 0; C.llamada = false; C.trono = false; C.aviso = null;
     this._marca(C, -1);
     if (!C.viva) { C.viva = true; this.C.push(C); this.state.caps.push(s); }
   }
@@ -533,6 +550,7 @@ export class Partida {
   _quitaGorra(k) {
     const C = this.C[k];
     this._marca(C, -1);
+    if (C.aviso) this.cartas.quitaAviso(C);
     C.viva = false;
     this.C.splice(k, 1); this.state.caps.splice(k, 1);
   }
@@ -559,7 +577,10 @@ export class Partida {
     if (id >= 0 && id < this.n) this.emit('marked', { v: id, by: C.s.owner });
   }
 
-  _regresa(C) { C.s.st = 'return'; C.t = 0; C.ret = Math.max(6, hyp(C.s.vx, C.s.vz)); this._marca(C, -1); }
+  _regresa(C) {
+    if (this.K.truena && C.s.st === 'out' && !C.trono) { this.cartas.quitaAviso(C); this.cartas.truena(C); }
+    C.s.st = 'return'; C.t = 0; C.ret = Math.max(6, hyp(C.s.vx, C.s.vz)); this._marca(C, -1);
+  }
 
   _recoge(C) {
     C.s.st = 'recall'; C.t = 0;
@@ -592,7 +613,7 @@ export class Partida {
     C.t += DT; C.portal = baja(C.portal);
     switch (s.st) {
       case 'out': {
-        const k = clamp(1 - C.t / C.out, 0, 1), sp = C.v0 * (0.3 + 0.7 * k);
+        const k = this.K.rebote ? 0.8 : clamp(1 - C.t / C.out, 0, 1), sp = C.v0 * (0.3 + 0.7 * k);
         let l = hyp(s.vx, s.vz) || 1, dx = s.vx / l, dz = s.vz / l;
         if (s.power === 'tatuaje') {
           const t = this._presa(C);
@@ -602,10 +623,18 @@ export class Partida {
             dx = Math.cos(b); dz = Math.sin(b);
           } else this._marca(C, -1);
         }
+        if (this.K.metiche && s.owner < JEFE_ID && s.power !== 'tatuaje' && C.t > 0.08) { // «Gorra metiche»: se va tantito hacia quien tenga cerca
+          const t = this._presa(C, 5.5);
+          if (t) {
+            const a = Math.atan2(dz, dx), q = angDelta(a, Math.atan2(t.z - s.z, t.x - s.x)), g = this.K.metiche * DT;
+            if (Math.abs(q) < 1.9) { const b = a + clamp(q, -g, g); dx = Math.cos(b); dz = Math.sin(b); }
+          }
+        }
+        if (this.K.truena && !C.aviso && !C.trono && C.t >= C.out - 0.3) this.cartas.avisa(C, C.out - C.t + 0.05);
         s.vx = dx * sp; s.vz = dz * sp;
         if (!this._avanza(C)) return false;
         if (s.st === 'out' && C.t >= C.out) {
-          if (s.ghost) return false;
+          if (s.ghost) { if (this.K.truena) this._regresa(C); return false; }
           if (s.power === 'grafiti' && this.rules.graffitiWall) this._muroTag(C);
           this._regresa(C);
         }
@@ -613,7 +642,7 @@ export class Partida {
       }
       case 'return': {
         if (!vivo) { if (s.owner >= JEFE_ID) return false; this._tira(C, s.vx * 0.3, s.vz * 0.3); break; }
-        const tope = s.owner >= JEFE_ID ? Math.max(9, C.v0) : CT.returnSpeed;
+        const tope = s.owner >= JEFE_ID ? Math.max(9, C.v0) : CT.returnSpeed * this.K.gret;
         C.ret = Math.min(tope, C.ret + CT.returnAccel * DT);
         const a = Math.atan2(s.vz, s.vx), giro = Math.min(CT.turnMax, CT.turnRate + CT.turnRamp * C.t) * DT;
         const b = a + clamp(angDelta(a, Math.atan2(D.z - s.z, D.x - s.x)), -giro, giro);
@@ -662,8 +691,8 @@ export class Partida {
   }
 
   /** A quién persigue una gorra con Tatuaje. */
-  _presa(C) {
-    let best = null, bd = WT.homingRange * WT.homingRange;
+  _presa(C, alcance = WT.homingRange) {
+    let best = null, bd = alcance * alcance;
     const S = this.state, s = C.s;
     const ver = (o) => { const d = dist2(o.x, o.z, s.x, s.z); if (d < bd) { bd = d; best = o; } };
     for (const o of S.players) if (o.alive && o.invuln <= 0 && this.rival(s.owner, o.i)) ver(o);
@@ -684,7 +713,12 @@ export class Partida {
     s.x = e.px; s.z = e.pz;
     const v = hyp(s.vx, s.vz), dot = s.vx * nx + s.vz * nz;
     if (s.power === 'tinta') { this._charco(C); return true; }
-    if (s.ghost) return false;
+    if (this.K.rebote && s.st === 'out') { // «Gorra loca»: rebota y rebota hasta que se cansa
+      s.vx -= nx * 2 * dot; s.vz -= nz * 2 * dot; s.bounced = true; C.toco = 0;
+      this.emit('bounce', { owner: s.owner, x: s.x, z: s.z, nx, nz });
+      return true;
+    }
+    if (s.ghost) { if (this.K.truena) this._regresa(C); return false; }
     // de regreso y rozando (o apenas dando la vuelta): resbala por la orilla en vez de caerse
     if (s.st === 'return' && (dot > -v * 0.55 || C.t < 0.3)) {
       s.vx -= nx * dot; s.vz -= nz * dot;
@@ -705,7 +739,7 @@ export class Partida {
   }
 
   _choques() {
-    const S = this.state, T2 = PT.radius * PT.hitBody;
+    const S = this.state, T2 = PT.radius * PT.hitBody * this.K.cuerpo;
     for (let k = 0; k < this.C.length; k++) {
       const C = this.C[k], s = C.s;
       const desv = s.st === 'deflect';
@@ -872,7 +906,8 @@ export class Partida {
       }
       if (this.modo.id === 'lata') { this._credito(V, J.i); if (S.hot && S.hot.holder === J.i) this._pasaLata(J.i, V.i); continue; }
       this._credito(V, J.i);
-      this.dano(V, J.i, 'zaz', v.x - s.x, v.z - s.z);
+      const da = this.dano(V, J.i, 'zaz', v.x - s.x, v.z - s.z);
+      if (da === 'escudo' && this.K.golpe) { const dx = v.x - s.x, dz = v.z - s.z, l = hyp(dx, dz) || 1; this.empujar(V, dx / l, dz / l, 3, J.i); } // a mano limpia el primer golpe avienta
     }
     if (!this.stage) return;
     for (const F of this.F) {
@@ -1004,7 +1039,7 @@ export class Partida {
     }
     S.freeze = this.modo.respawn ? RT.freezeRespawn : RT.freezeKo;
     if (this.modo.respawn) {
-      v.respawnT = this.modo.id === 'pinta' ? TUNING.pinta.respawn : this.modo.id === 'dorada' ? TUNING.dorada.respawn : TUNING.stage.respawn;
+      v.respawnT = this.fut ? this.fut.espera(v.team) : this.modo.id === 'pinta' ? TUNING.pinta.respawn : this.modo.id === 'dorada' ? TUNING.dorada.respawn : TUNING.stage.respawn;
       if (this.etapa) this.etapa.cayo(V);
     }
   }
@@ -1026,7 +1061,7 @@ export class Partida {
 
   /** El punto de salida más lejos de rivales, gorras y peligros. */
   _dondeRevivir(J) {
-    const S = this.state, sp = (this.stage && this.stage.spawns) || this.esc.def.spawns;
+    const S = this.state, sp = this.fut ? this.fut.vuelta[J.s.team] : (this.stage && this.stage.spawns) || this.esc.def.spawns;
     let best = sp[0], bs = -1e9;
     for (let k = 0; k < sp.length; k++) {
       const [x, z] = sp[k];
@@ -1063,7 +1098,7 @@ export class Partida {
   }
 
   _separa() {
-    const P = this.state.players, r2 = PT.radius * 2, n = this.n;
+    const P = this.state.players, r2 = PT.radius * 2 * this.K.ancho, n = this.n;
     let toco = false;
     for (let i = 0; i < n; i++) {
       const a = P[i]; if (!a.alive) continue;
@@ -1106,9 +1141,9 @@ export class Partida {
     const S = this.state, K = TUNING.cans;
     if (this.latasOn) {
       this.lataTimer -= DT;
-      const max = K.max + (this.n > 5 ? 1 : 0);
+      const max = this.K.latasMax || K.max + (this.n > 5 ? 1 : 0);
       if (this.lataTimer <= 0 && S.cans.length < max) {
-        const ev = (this.mods && this.mods.latas) || this.cfg.cansEvery || K.every;
+        const ev = this.K.latas || (this.mods && this.mods.latas) || this.cfg.cansEvery || K.every;
         this.lataTimer = this.rng.range(ev[0], ev[1]);
         this.ponLata();
       }
@@ -1327,22 +1362,24 @@ export class Partida {
       S.timeLeft = baja(S.timeLeft);
       if (this.modo.id === 'pinta' && S.timeLeft <= 0) { this._finPorPuntos('tiempo'); return; }
     }
+    if (this.fut) { this.fut.reloj(); return; }
     if (this.modo.id === 'dorada') {
       const T = TUNING.dorada;
       const lider = S.teamScore ? Math.max(...S.teamScore) : Math.max(...S.players.map((p) => p.score));
       if (lider >= S.points) { this._finPorPuntos('puntos'); return; }
       if (S.playT >= T.maxTime) { this._finPorPuntos('tiempo'); return; }
     }
-    if (!this.modo.sudden || !this.rules.suddenDeath) {
+    const K = this.K, ya = K.sudAt || RT.suddenAt;
+    if (!K.sudAt && (!this.modo.sudden || !this.rules.suddenDeath)) {
       // sin muerte súbita ninguna ronda es eterna: a los 3 min se da empate
       if (this.modo.rounds && S.playT >= 180) this._finRonda(-1, 'tiempo');
       return;
     }
-    if (S.sudden === 0 && S.playT >= RT.suddenAt) { S.sudden = 1; this.emit('sudden', { st: 1 }); }
-    if (S.sudden === 1 && S.playT >= RT.suddenAt + RT.suddenWarn) { S.sudden = 2; this.emit('sudden', { st: 2 }); }
+    if (S.sudden === 0 && S.playT >= ya) { S.sudden = 1; this.emit('sudden', { st: 1 }); }
+    if (S.sudden === 1 && S.playT >= ya + RT.suddenWarn) { S.sudden = 2; this.emit('sudden', { st: 2 }); }
     if (S.sudden === 2) {
-      const max = Math.max(0, this.esc.hw0 - RT.suddenWidth / 2);
-      this._muros(Math.min(max, this.esc.hw0 - this.esc.hw + RT.suddenSpeed * DT));
+      const max = Math.max(0, this.esc.hw0 - (K.sudW || RT.suddenWidth) / 2);
+      this._muros(Math.min(max, this.esc.hw0 - this.esc.hw + (K.sudV || RT.suddenSpeed) * DT));
     }
     if (this.modo.id !== 'lata' && S.playT >= RT.tieAt) this._finRonda(-1, 'tiempo');
   }
@@ -1385,6 +1422,7 @@ export class Partida {
       if (max >= S.points) this.finPartida = w >= 0 && S.players[w].score === max ? w : this._orden()[0];
     }
     if (S.reta) this._retaFin(w);
+    if (this.finPartida === null && this.cartas.toca()) S.phaseT = CARTAS_T.fin; // lo demás de la espera se lo lleva la carta
     this.emit('roundEnd', { winner: w, team, reason, round: S.round });
   }
 
@@ -1406,6 +1444,7 @@ export class Partida {
 
   _cierraRonda() {
     const S = this.state;
+    if (this.fut && !S.result) { this._nuevaRonda(); return; } // después del gol, saque
     if (this.etapa || !this.modo.rounds) { this._matchEnd(); return; }
     if (this.finPartida !== null && this.finPartida !== undefined) {
       const w = this.finPartida, orden = this._orden(w);
@@ -1421,6 +1460,7 @@ export class Partida {
     }
     // nadie juega para siempre: tras 60 rondas gana quien vaya arriba
     if (S.round >= 60) { this.finPartida = this._orden()[0]; this._cierraRonda(); return; }
+    if (this.cartas.toca()) { this.cartas.abre(); return; } // quien va hasta abajo escoge cómo se juega la que sigue
     this._nuevaRonda();
   }
 
@@ -1433,7 +1473,7 @@ export class Partida {
       const A = S.players[a], B = S.players[b];
       if (primero >= 0 && (eq ? (A.team === t1) !== (B.team === t1) : (a === primero) !== (b === primero))) return (eq ? A.team === t1 : a === primero) ? -1 : 1;
       if (eq && A.team !== B.team) return valor(B) - valor(A) || A.team - B.team;
-      return (eq ? 0 : valor(B) - valor(A)) || B.kos - A.kos || A.falls - B.falls || a - b;
+      return (this.fut ? B.score - A.score : eq ? 0 : valor(B) - valor(A)) || B.kos - A.kos || A.falls - B.falls || a - b;
     });
   }
 
@@ -1557,6 +1597,10 @@ export class Partida {
     if (S.gold) { m(S.gold.x); m(S.gold.z); m(S.gold.holder); }
     if (S.hot) { m(S.hot.holder); m(S.hot.t); }
     if (S.paint) m(S.paint.rev);
+    if (this.fut) this.fut.hash(m);
+    if (S.carta) { m(S.carta.quien); m(S.carta.sel); t(S.carta.id); }
+    for (const b of S.banqueta) { m(b.i); m(b.x); m(b.z); m(b.cd); }
+    for (const g of S.globos) { m(g.x); m(g.z); m(g.t); }
     return h >>> 0;
   }
 }
