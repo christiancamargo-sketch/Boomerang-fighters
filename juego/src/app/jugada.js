@@ -2,8 +2,8 @@
 // LA JUGADA: al acabar la partida se repite el mejor golpe en cámara lenta.
 //   Cinta  → guarda los últimos segundos (30 fotos por segundo) y aparta los mejores golpes.
 //   Jugada → los vuelve a pasar con cámara de cine y marco propio. Se salta con cualquier botón.
-// Trabaja con copias del estado que ya se dibujó: sirve igual aquí, en la compu anfitriona y en
-// quien entró por Wi-Fi. No toca la simulación.
+// Trabaja con copias del estado que ya se dibujó y no toca la simulación. Por Wi-Fi solo graba quien simula y le manda
+// la jugada ya escogida a cada pantalla (net/repeticion.js); los invitados votan para saltarla.
 //
 // En la Cascarita la jugada es un gol. Un modo nuevo solo tiene que agregar su caso en `_anota`.
 // ─────────────────────────────────────────────────────────────
@@ -21,10 +21,10 @@ const copia = (o) => { if (Array.isArray(o)) return o.map(copia); if (!o || type
 const foto = (S, tick) => { const r = {}; for (const k in S) r[k] = k === 'paint' || k === 'result' ? S[k] : copia(S[k]); r.tick = tick; return r; };
 
 export class Cinta {
-  constructor(ses) { this.ses = ses; this.si = !SIN.has(ses.o.cfg.mode) && !ses.o.cfg.stage; this.t = 0; this.n = 0; this.f = []; this.ev = []; this.pen = []; this.top = null; this.ult = null; this.ant = null; }
+  constructor(ses) { this.ses = ses; this.si = ses.tipo !== 'cliente' && !SIN.has(ses.o.cfg.mode) && !ses.o.cfg.stage; this.t = 0; this.n = 0; this.f = []; this.ev = []; this.pen = []; this.top = null; this.ult = null; this.ant = null; }
   /** Una vez por cuadro ya dibujado. `t` avanza con el juego, no con el reloj: la cámara lenta no estira la cinta. */
   graba(S, evs, dt) {
-    if (!this.si) return; const t = this.ses.tipo === 'cliente' ? this.t + dt : S.tick / 60, brinco = t - this.t > .5; this.t = t; if (brinco) { this.f.length = 0; this.pen.length = 0; }
+    if (!this.si) return; const t = S.tick / 60, brinco = t - this.t > .5; this.t = t; if (brinco) { this.f.length = 0; this.pen.length = 0; }
     if (S.phase !== 'play' && S.phase !== 'roundEnd') { if (this.pen.length) this._corta(true); this.f.length = 0; this.ev.length = 0; return; }
     if (evs.length) this.ev.push(...evs); const u = this.f[this.f.length - 1]; if (u && t - u.t < PASO - .002) { this._anota(S, evs, t); return; }
     this.f.push({ t, S: foto(S, ++this.n), evs: this.ev }); this.ev = []; this._anota(S, evs, t); while (this.f.length && t - this.f[0].t > ANTES + DESPUES + .6) this.f.shift(); if (this.pen.length) this._corta(false);
@@ -50,13 +50,13 @@ export class Jugada {
     const M = this.app.mundo, J = ses.jug, a = J[p.by], v = J[p.v], eq = ['equipos', 'cascarita'].includes(ses.o.cfg.mode), col = (j) => (eq ? EQUIPOS[j.team]?.css : j.color) || '#ccff00', tactil = this.app.entrada.ultimo === 'tactil';
     this.giro = (p.dx || (p.x - (this._pos(p.f[0].S)?.x ?? 0))) >= 0 ? -1 : 1; this.antes = { nombres: M.sinNombres, aros: M.sinAros, desenf: M.post.u.desenf.value };
     const tit = p.titulo || (p.doble ? '¡Doble gorrazo!' : CAUSA[p.causa] || CAUSA.gorrazo);
-    this.el = nodo(`<div class="jugada" style="--c:${a ? col(a) : '#ccff00'}"><div class="jvis"><svg class="jrayo"><path/></svg></div><div class="jfr a"><b class="jlt">La jugada</b><span class="jlen"><i></i>Cámara lenta</span></div><div class="jfr b"><div class="jqn">${a ? '<img alt="">' : ''}<div><b>${a ? esc(a.nombre) : tit}</b><span>${a ? tit : ''}${v ? ` <em style="--v:${col(v)}">a ${esc(v.nombre)}</em>` : ''}</span></div></div><span class="jsk">${tactil ? 'Toca para saltar' : 'Cualquier botón: saltar'}</span></div>${['a', 'b', 'c', 'd'].map((k) => `<i class="jrg ${k}">${MARCA}</i>`).join('')}<div class="jtit">${tit}</div><div class="jav"><i></i></div><div class="jpas"><b>La jugada</b></div></div>`);
+    this.el = nodo(`<div class="jugada" style="--c:${a ? col(a) : '#ccff00'}"><div class="jvis"><svg class="jrayo"><path/></svg></div><div class="jfr a"><b class="jlt">La jugada</b><span class="jlen"><i></i>Cámara lenta</span></div><div class="jfr b"><div class="jqn">${a ? `<i data-l="${esc((a.nombre || '?')[0])}"><img alt=""></i>` : ''}<div><b>${a ? esc(a.nombre) : tit}</b><span>${a ? tit : ''}${v ? ` <em style="--v:${col(v)}">a ${esc(v.nombre)}</em>` : ''}</span></div></div><span class="jsk">${tactil ? 'Toca para saltar' : 'Cualquier botón: saltar'}</span></div>${['a', 'b', 'c', 'd'].map((k) => `<i class="jrg ${k}">${MARCA}</i>`).join('')}<div class="jtit">${tit}</div><div class="jav"><i></i></div><div class="jpas"><b>La jugada</b></div></div>`);
     const im = this.el.querySelector('img'); if (im) this.app.retratos.pon(im, () => this.app.retratos.crew(a.char, { playera: PERSONAJE[a.char].playera, gorra: PERSONAJE[a.char].gorra, ...a.look }));
     this.app.raiz.appendChild(this.el); this.tac = this.app.raiz.querySelector('#tactil'); this.tacVe = this.tac.classList.contains('ve'); this.barra = this.el.querySelector('.jav i'); this.raya = this.el.querySelector('.jrayo');
-    const oye = (t, f) => { addEventListener(t, f, true); this.sueltos.push(() => removeEventListener(t, f, true)); }, salta = () => { if (this.r > .55 && this.sal < 0) this.sal = this.r; }; oye('keydown', (e) => { if (!e.repeat) salta(); if (e.code === 'Escape') { e.stopPropagation(); e.preventDefault(); } }); oye('pointerdown', salta); this.salta = salta; this.btn = this._botones();
+    const oye = (t, f) => { addEventListener(t, f, true); this.sueltos.push(() => removeEventListener(t, f, true)); }, red = ses.sala, salta = () => { if (this.r <= .55 || this.sal >= 0) return; if (ses.tipo === 'cliente') { red.pedirSalto(); return; } red?.cortaJugada?.(); this.sal = this.r; }; if (ses.tipo === 'anfitrion') this.sueltos.push(red.on('salta', () => { if (this.sal < 0) this.sal = this.r; })); if (ses.tipo === 'cliente') { const k = this.el.querySelector('.jsk'), t = k.textContent, van = () => { const v = red.votos; k.textContent = v?.van ? `Para saltarla van ${v.van} de ${v.de}` : t; }; this.sueltos.push(red.on('jugada', van)); van(); } oye('keydown', (e) => { if (!e.repeat) salta(); if (e.code === 'Escape') { e.stopPropagation(); e.preventDefault(); } }); oye('pointerdown', salta); this.salta = salta; this.btn = this._botones();
     this.app.audio.play('shake'); this.app.audio.play('spray', { delay: .22 }); this.app.audio.duck(.45, 3);
   }
-  _botones() { return this.app.entrada.mandos().some((g) => g.buttons.some((b) => b.pressed)) || (this.ses.tipo === 'anfitrion' && Object.values(this.ses.sala.inputs({}) || {}).some((i) => i && (i.fire || i.dash || i.hit || i.call))); }
+  _botones() { return this.app.entrada.mandos().some((g) => g.buttons.some((b) => b.pressed)); }
   _pos(S) { const p = this.p, B = p.balon && S.ball; if (B) return B; const c = S.caps?.find((q) => q.id === p.by + 1 && q.st !== 'ground'); return c || S.players[p.by] || null; }
   /** Qué tan rápido corre la cinta a `d` segundos del golpe. */
   _vel(d) { return this.app.movimiento ? (d < -.5 ? 1 : d < -.28 ? lerp(1, .27, (d + .5) / .22) : d < .08 ? .27 : d < .26 ? lerp(.27, .72, (d - .08) / .18) : .72) : .6; }

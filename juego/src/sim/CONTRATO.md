@@ -168,7 +168,8 @@ En el tutorial nadie cae: en lugar de `ko` sale `oops`. Cada paso pone y quita s
 | evento | datos |
 |---|---|
 | `countdown` · `go` | `n` (3,2,1) · `round` |
-| `throw` | `i, x, z, ang, charge, power` (`i` puede ser enemigo o 99) |
+| `throw` | `i, x, z, ang, charge, power, prendido?` (`i` puede ser enemigo o 99; `prendido:true` = lo ganó con la burla) |
+| `burla` · `burlaFin` | `i,x,z` empieza a bailar · `i,ok,premio,x,z` (`ok:false` = se la cortaron o se movió; `premio:true` = quedó prendido) |
 | `catch` · `recall` · `capGround` · `bounce` | `i,x,z,dash` · `i,x,z` · `owner,x,z` · `owner,x,z,nx,nz` |
 | `clank` | `x,z,a,b` (dueños; `b −1` = contra algo duro) |
 | `deflect` | `i, owner, x, z, ret` (`ret:true` = ¡Te la regreso!) |
@@ -215,6 +216,8 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 
 - **Botones con memoria:** dash, golpe y lanzar apretados hasta 0.117 s antes de poder, salen en cuanto se puede.
 - **Lanzar sale en el tick en que se suelta.** Toque rápido = carga 0.3. Si traes `fire` apretado cuando atrapas la gorra, empieza a cargar.
+- **Burla (`burla.js`):** `call` con la gorra puesta baila 1.15 s sin moverse. Caminar, atacar o recibir un golpe la corta. Si la termina con un rival vivo a menos de 6.5 m queda «prendido»: su siguiente tiro sale a toda la carga. Se pierde al tirar o al caer. No está en `state`, solo en eventos.
+- **Genio de los bots (`genios.js`):** si `slots[i].char` es un personaje, su bot pelea a su manera (más pegado, más bandas, más latas…). En la historia no aplica.
 - **`fire` con la gorra fuera la llama** (igual que `call`). Con la dorada puesta, `fire` = golpe.
 - **La puntería aguanta** `player.aimKeep` = 5 ticks (0.08 s) después de que `ax/az` vuelven a 0: quien suelta el clic, el dedo o la palanca derecha junto con el botón tira a donde apuntó, no hacia donde corre.
 - **Ayuda de puntería** solo si `ax/az` son 0 (y ya pasó ese tiempo): completa hasta 0.36 rad de error y se apaga a los 0.66; adelanta la mitad.
@@ -254,6 +257,7 @@ Con `rules.cartas` en gorrazo, equipos y lata, al acabar cada ronda (menos la ú
 - **Quién:** menos puntos; si empatan, a quien menos le ha tocado, luego una persona antes que un bot, luego al azar. En equipos, alguien del equipo que va perdiendo.
 - **Cómo:** por `inputs`, como todo. `mx` a los lados cambia de carta (sostenerla repite), `fire`, `dash` o `hit` escoge; con `ax/az` se señala directo (izquierda, arriba o abajo = la de en medio, derecha): así llega el toque sobre una carta. El botón que ya venía apretado no cuenta.
 - **Tiempos** (`CARTAS_T`): 0.45 s para que caigan, 5 s para escoger, 0.85 s de estampa. Si no contesta vale la que alcanzó a señalar, o una al azar. Los bots se deciden en 1.1–1.9 s. A cambio, el festejo de la ronda baja de 2.6 a 1.9 s.
+- **Mazo:** con solo dos jugadores no salen `metiche` ni `turbo` (acababan la ronda en un parpadeo); en lata no salen `escudo`, `latas` ni `truena`, y `latas` tampoco sale con `powerUps` apagado.
 - `carta.id` es `null` mientras escoge; luego, la carta puesta hasta que acaba su ronda. `phaseT` = lo que falta.
 - **Efectos:** cada carta son números sobre `NEUTRO`; la partida los lee de `this.K`, la pantalla y la predicción del celular con `modsDe(state)`. `rules.carta: 'hielo'` deja una fija toda la partida y sin fase de escoger (pruebas y retos).
 - En «Dos por uno» se traen dos gorras: `hasCap` sigue en `true` al lanzar la primera; trae las dos si `hasCap` y su gorra (`id = i + 1`) no está en `caps`. La segunda viaja como `ghost`.
@@ -273,7 +277,7 @@ Con `rules.banqueta` en gorrazo, equipos y lata de 3 personas en adelante: a los
 Futbol callejero entre dos equipos en las nueve arenas. Primero a `points` (3) o el que lleve más en `time` s (120, solo corre en `play`); empate = gol de oro (`ball.oro`), y si en 45 s nadie anota pierde quien tenga el balón en su mitad (`reason 'lado'`).
 
 - **Cancha:** `defDe(modo, arena, slots)` da la arena con porterías; úsala siempre en lugar de `ARENAS[arena]`. Trae `xg` (línea de gol en `x = ±xg`), `bocas [izq, der]` (ancho de cada portería), `cancha {xr, R}` (esquinas redondas de llantas) y `saque`. Las piezas nuevas de `obstacles` llevan `gol: true` (`poste`, `red`, `llantas`). El equipo 0 cuida la izquierda y el 1 la derecha, siempre.
-- **Quien va solito** cuida una portería más chica, y el equipo con menos gente se levanta más rápido (`respawnT`).
+- **Equipos disparejos:** quien va solito cuida una portería más chica; el equipo con menos gente la tiene todavía más chica, ataca una más grande y se levanta más rápido (`respawnT`). Así, con bots, el equipo con uno más gana cerca de 55 %.
 - **`ball.st`:** `saque` quieto en el centro · `juego` · `cae` por un hueco · `entra` viene del cielo (`y` baja de 8 a 0) · `gol` en la red. `by` = último que lo tocó; `gol` = equipo que acaba de anotar (−1).
 - **Qué lo mueve:** caminar lo lleva; golpe 13 m/s, dash 13.5, empujón 9.5, gorra 4 a 19 según con cuánto llegue (con Sticker ×1.2, tope 21). Desde 14.5 es cañonazo (`kick.fuerte`). La gorra de regreso lo jala. Hay un imán leve hacia la portería contraria. A más de 12.5 m/s le da un balonazo a quien se atraviese (lo avienta, no lo tumba).
 - **Nunca se queda atorado:** la orilla y el bordo de los huecos lo escupen tantito; a los 5 s en el mismo lugar brinca solo y a los 9.5 vuelve al centro.

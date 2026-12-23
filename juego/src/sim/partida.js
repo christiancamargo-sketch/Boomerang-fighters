@@ -13,7 +13,8 @@ import { Cerebro } from './bots.js';
 import { crearEnemigo, tickEnemigos, golpeaEnemigo } from './enemigos.js';
 import { Jefe } from './jefes.js';
 import { Etapa } from './etapa.js';
-import { NIVELES } from './niveles.js';
+import { burla, sinBurla } from './burla.js';
+import { NIVELES, partidito, sellosPartidito } from './niveles.js';
 import { Cascarita, FUT, defDe } from './cascarita.js';
 import { Cartas, NEUTRO, CARTAS_T } from './cartas.js';
 import { Banqueta } from './banqueta.js';
@@ -24,6 +25,8 @@ const VACIO = { mx: 0, mz: 0, ax: 0, az: 0, fire: false, dash: false, hit: false
 
 export class Partida {
   constructor(cfg) {
+    const reta = cfg.stage && NIVELES.find((n) => n.id === cfg.stage && n.type === 'cascarita'); // nivel de la historia que se juega como Cascarita
+    if (reta) cfg = partidito(reta, cfg);
     const modo = MODES[cfg.mode || 'gorrazo'];
     if (!modo) throw new Error(`Modo desconocido: ${cfg.mode}`);
     const slots = cfg.slots || [];
@@ -44,7 +47,8 @@ export class Partida {
     this.cfg = cfg;
     this.modo = modo;
     this.stage = stage;
-    this.rules = { ...RULES, ...(cfg.rules || {}) };
+    this.reta = reta || null;
+    this.rules = { ...RULES, ...(stage && stage.carta ? { carta: stage.carta } : {}), ...(cfg.rules || {}) };
     this.rng = new Rng(mezcla(cfg.seed >>> 0 || 1));
     this.K = NEUTRO;         // lo que cambia la carta loca de esta ronda (cartas.js)
     this.esc = new Escenario(arenaDef);
@@ -116,7 +120,7 @@ export class Partida {
       chargeT: 0, dashX: 0, dashZ: 0, resbala: 0, pushX: 0, pushZ: 0, pushAgo: 9,
       swing: 0, swingT: 0, shoveCd: 0, shoveId: 0, golpe: 0, empuje: 0,
       creditBy: -1, creditT: 0, coy: 0, portalCd: 0, capT: 0, goldT: 0, deadT: 0, cap: null, sinGorra: false,
-      ax: 0, az: 0, brain: null,
+      ax: 0, az: 0, brain: null, burla: 0, burlaB: 0, burlaCd: 0, prendido: false,
     };
     J.cap = this._nuevaGorra(i, false, i + 1);
     this.state.players.push(s);
@@ -249,7 +253,7 @@ export class Partida {
     s.shield = false; s.power = null; s.slow = 0; s.slip = 0; s.marked = false; s.invuln = 0;
     s.gold = false; s.hot = false; s.respawnT = 0;
     J.chargeT = 0; J.resbala = 0; J.shoveCd = 0; J.creditBy = -1; J.creditT = 0; J.coy = 0; J.portalCd = 0;
-    J.swingT = 0; J.empuje = 0; J.bufFire = J.bufDash = J.bufHit = 0; J.fireEdge = J.callEdge = false; J.aimT = 0; J.pushAgo = 9;
+    J.swingT = 0; J.empuje = 0; J.bufFire = J.bufDash = J.bufHit = 0; J.fireEdge = J.callEdge = false; J.aimT = 0; J.pushAgo = 9; sinBurla(J);
     if (!this.stage) J.sinGorra = this.K.golpe;
     this._guardaGorra(J);
     if (this.K.escudo || (this.mods && this.mods.escudo)) s.shield = true;
@@ -372,6 +376,7 @@ export class Partida {
         s.charging = true; J.chargeT = 0; J.bufFire = 0;
       }
     }
+    burla(this, J, ml);
     J.fireEdge = J.callEdge = false;
     if (s.charging) {
       if (!puede || !s.hasCap || s.gold) { s.charging = false; s.charge = 0; J.fireLock = true; } else {
@@ -497,6 +502,8 @@ export class Partida {
   _lanza(J, carga) {
     const s = J.s;
     s.charging = false; s.charge = 0;
+    const prendido = !!J.prendido;
+    if (prendido) { J.prendido = false; carga = 1; }
     let ang = s.aim;
     const K = this.K, sp0 = lerp(CT.speedMin, CT.speedMax, carga) * K.gv;
     if (!J.aiming) {
@@ -517,7 +524,7 @@ export class Partida {
     this._ladoDeQuienLanza(G, s);
     s.hasCap = K.doble && primera; s.face = s.aim = ang; J.capT = 0;
     this._ataco(J);
-    this.emit('throw', { i: J.i, x: s.x, z: s.z, ang, charge: carga, power: pw });
+    this.emit('throw', { i: J.i, x: s.x, z: s.z, ang, charge: carga, power: pw, ...(prendido ? { prendido } : {}) });
     if (pw === 'serigrafia') for (let k = 1; k <= 2; k++) {
       const g = this._nuevaGorra(J.i, true);
       const o = off - WT.tirajeGap * k;
@@ -1504,6 +1511,11 @@ export class Partida {
   _matchEnd() {
     const S = this.state;
     S.phase = 'matchEnd'; S.phaseT = 0;
+    if (this.reta) { // el marcador se vuelve sellos, con las mismas razones que cualquier otro nivel
+      const R = S.result, ok = R.team === 0;
+      R.stars = sellosPartidito(this.reta, S); R.reason = ok ? 'completo' : 'goles'; if (!ok) { R.winner = -1; R.team = -1; }
+      this.emit('stage', { ok, stars: [...R.stars], reason: R.reason });
+    }
     this.emit('matchEnd', { winner: S.result.winner, team: S.result.team, order: [...S.result.order] });
   }
 

@@ -31,7 +31,7 @@ export class Sesion {
     const k = enOrilla ? (this.humanos.every((j) => this.ultIn?.[j.i]?.dash) ? 3 : 1) : this.humanos.some((j) => { const e = this._entrada(j); return e.fire || e.dash || e.hit; }) ? 4 : 2; if (k !== this.prisa) { this.prisa = k; this.app.hud.apura(enOrilla ? 0 : k); }
   }
   cuadro(dt) {
-    if (this.jugada && this.jugada !== 'vista' && this.tipo === 'cliente') { for (const j of this.humanos) this.sala.sendInput(this._entrada(j), j.sub || 0); const S = this.sala.stateAt(); if (S) this.S = S; this.sala.takeEvents(); } // desde aquí también se puede saltar para todos
+    if (this.jugada && this.jugada !== 'vista' && this.tipo === 'cliente') { const S = this.sala.stateAt(); if (S) this.S = S; this.sala.takeEvents(); } // (saltarla se pide con un voto: ver Jugada)
     if (this.jugada) { if (this.jugada !== 'vista' && this.jugada.cuadro(dt)) { if (this.tipo === 'cliente') { this.jugada.cierra(); this.jugada = 'vista'; } else if (this.espera >= 0) { this.espera = -1; this._termina(); } } if (this.jugada !== 'vista') return; }
     const { mundo } = this.app; mundo.movK = this.app.movimiento ? 1 : 0; let evs = this.ev; this.ev = []; this.t += dt;
     if (this.lentoT > 0) { this.lentoT -= dt; if (this.lentoT <= 0) this.escalaT = 1; }
@@ -44,7 +44,8 @@ export class Sesion {
     const S = this.S; for (const e of evs) this._evento(e, S); this.cinta.graba(S, evs, dt); if (mundo.gris.v > 0) mundo.avance(S.boss ? 1 - S.boss.hp / S.boss.maxHp : S.objective?.need ? S.objective.have / S.objective.need : 0);
     const d = this.pausada ? 0 : dt * (this.escalaT < 1 ? Math.max(.35, this.escalaT) : Math.min(2.5, this.prisa)); const B = S.boss, A = this.actua, ant = A && B && [B.act, B.actT, B.actDur]; if (ant) { A.t += dt; const [n, t0, u] = A.t < 1.6 ? ['entra', 0, 1.6] : A.t < 3.4 ? ['burla', 1.6, 1.8] : ['camina', 3.4, 9]; B.act = n; B.actT = A.t - t0; B.actDur = u; }
     mundo.dibuja(S, evs, d, Math.min(1, this.acu / DT)); if (ant) [B.act, B.actT, B.actDur] = ant; if (mundo.jefeV) mundo.jefeV.o.root.visible = !this.sinJefe; this.app.audio.onEvents(evs, S); this.app.hud.cuadro(S, evs, dt);
-    if (S.phase === 'matchEnd' && !this.fin) { this.fin = true; const j = this.cinta.mejor(); this.repite = j; this.espera = j ? .12 : this.o.esperaFin ?? .5; }
+    if (S.phase === 'matchEnd' && !this.fin) { this.fin = true; const j = this.cinta.mejor(); if (this.tipo === 'anfitrion') this.sala.jugada(j); /* los invitados ven la misma, no la suya */ this.repite = j; this.espera = j ? .12 : this.o.esperaFin ?? .5; }
+    if (this.tipo === 'cliente' && this.fin && !this.jugada && !this.repite && this.sala.rep) { this.repite = this.sala.rep; this.espera = 0; }
     if (this.fin && this.espera >= 0 && !this.jugada) { this.espera -= dt; if (this.espera < 0) { if (this.repite) { this.jugada = new Jugada(this, this.repite); this.espera = 0; } else if (this.tipo !== 'cliente') this._termina(); } }
   }
 
@@ -54,6 +55,8 @@ export class Sesion {
       case 'ko': if (this.app.mundo.ultimoGolpe(S)) this.lento(.28, .7); if (c(e.v)) c(e.v).caidas++; if (c(e.by) && e.by !== e.v) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (aj.vibra) { if (loc(e.v)) E.vibra(170, 1, this.solo ? null : this.jug[e.v].dev); else if (loc(e.by)) E.vibra(70, .6, this.solo ? null : this.jug[e.by].dev); } break;
       case 'foeKo': if (c(e.by)) { c(e.by).kos++; if (e.cause === 'deRegreso') c(e.by).regresos++; if (e.cause === 'deBanda') c(e.by).bandas++; } if (loc(e.by) && aj.vibra) E.vibra(45, .45, this.solo ? null : this.jug[e.by].dev); break;
       case 'deflect': if (c(e.i)) c(e.i).desvios++; if (loc(e.i) && aj.vibra) E.vibra(35, .5, this.solo ? null : this.jug[e.i].dev); break;
+      case 'burla': if (this.jug[e.i]) this.app.audio.emote(this.jug[e.i].char, 'risa'); break;
+      case 'burlaFin': if (!e.premio) break; this.app.audio.play('crowd_ooh', { vol: .6, x: e.x, z: e.z }); this.app.audio.play('shield_up', { x: e.x, z: e.z }); if (loc(e.i) && aj.vibra) E.vibra(60, .5, this.solo ? null : this.jug[e.i].dev); break;
       case 'goal': this.lento(.3, .85); if (aj.vibra) for (const j of this.humanos) E.vibra(j.i === e.i ? 260 : 130, j.i === e.i ? 1 : .5, this.solo ? null : j.dev); break;
       case 'kick': if (e.fuerte && loc(e.i) && aj.vibra) E.vibra(50, .6, this.solo ? null : this.jug[e.i].dev); break;
       case 'save': if (loc(e.i) && aj.vibra) E.vibra(60, .7, this.solo ? null : this.jug[e.i].dev); break;

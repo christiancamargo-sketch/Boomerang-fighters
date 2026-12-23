@@ -14,6 +14,8 @@ import { DT, TAU, clamp, lerp, hyp, dist, dist2, angDelta, angHacia } from './ma
 import { Rng, mezcla } from './rng.js';
 import { TUNING, JEFE_ID, dificultad } from './datos.js';
 import { ruta, caminable } from './navega.js';
+import { GENIO, conGenio } from './genios.js';
+import { BURLA } from './burla.js';
 import { planFut, tiraBalon, dashFut, paraMiPorteria } from './cascarita_bots.js';
 
 const PT = TUNING.player, CT = TUNING.cap, N = 16;
@@ -23,7 +25,8 @@ for (let k = 0; k < N; k++) { DX.push(Math.cos(k / N * TAU)); DZ.push(Math.sin(k
 export class Cerebro {
   constructor(m, i, difficulty) {
     this.m = m; this.i = i; this.J = m.J[i]; this.s = this.J.s;
-    this.D = dificultad(difficulty);
+    const g = m.stage ? null : GENIO[this.J.slot.char]; // en la historia los compañeros juegan parejo
+    this.D = g ? conGenio(dificultad(difficulty), this.J.slot.char) : dificultad(difficulty);
     this.rng = new Rng(mezcla(m.cfg.seed >>> 0 || 1, 101 + i * 7));
     this.sal = { mx: 0, mz: 0, ax: 0, az: 0, fire: false, dash: false, hit: false, call: false };
     this.tip = { x: null, z: null, ataca: false, px: 0, pz: 0, empuja: false, lejos: 5, toca: false, solo: null, tipo: null };
@@ -33,6 +36,8 @@ export class Cerebro {
     // manías: cada bot pelea un poco distinto aunque tenga la misma dificultad
     this.valor = this.rng.range(0.25, 1);      // qué tanto se acerca
     this.gustoLatas = this.rng.range(0.6, 1.3);
+    if (g) { this.valor = lerp(g.valor[0], g.valor[1], (this.valor - 0.25) / 0.75); this.gustoLatas *= g.latas; }
+    this.fiesta = g ? g.burla : 0.3; this.bandero = g && this.D.bank > 0 ? g.banda || 0 : 0; this.kosV = this.s.kos;
     this.reinicia();
   }
 
@@ -50,7 +55,7 @@ export class Cerebro {
     this.cercaT = 0; this.golpeT = 0; this.cazaT = 0; this.caza = false; this.torpeza = false; this.miedoT = 0; this.capA = 0;
     this.px = this.s ? this.s.x : 0; this.pz = this.s ? this.s.z : 0; this.quietoT = 0; this.zafa = 0; this.huye = null;
     this.banda = null; this.bandaK = 0; this.cazaVacio = false; this.sitio = null; this.sitioT = 0;
-    this.duelo = false; this.tv = null; this.finta = 0; this.apuntado = false;
+    this.duelo = false; this.tv = null; this.finta = 0; this.apuntado = false; this.baila = 0; this.ganas = 0; this.antojo = 0;
   }
 
   /** Probabilidad de no fijarse en el hueco (menos en Lata Caliente: sus rondas duran el triple). */
@@ -75,10 +80,30 @@ export class Cerebro {
       this._planea();
       this._timon();
     }
+    if (this._burla(o)) return o;
     this._atorado();
     this._manos(o);
     this._pies(o);
     return o;
+  }
+
+  /** Bailar un rato: casi siempre después de sacar a alguien, y nunca con una gorra encima. */
+  _burla(o) {
+    const s = this.s, m = this.m, D = this.D;
+    if (this.baila > 0) {
+      this.baila -= DT;
+      if (!this.amen && !this.apuntado && s.stun <= 0 && s.push <= 0) { o.mx = o.mz = 0; return true; }
+      this.baila = 0; return false;
+    }
+    if (s.kos > this.kosV) { this.kosV = s.kos; if (!m.stage && !m.fut && m.modo.id !== 'pinta' && this.rng.chance(this.fiesta * 0.55)) this.ganas = 2.5; }
+    if (this.ganas <= 0) return false;
+    this.ganas -= DT;
+    if (!s.hasCap || s.gold || s.hot || s.charging || this.carga || this.amen || this.apuntado || s.push > 0 || s.stun > 0 || s.dash > 0) return false;
+    let cerca = 99;
+    for (const p of m.state.players) if (p.alive && m.rival(this.i, p.i)) { const d = dist(p.x, p.z, s.x, s.z); if (p.hasCap && d < 3) return false; if (d < cerca) cerca = d; } // tan pegado, ni loco
+    if (cerca > BURLA.radio - 0.6 && this.ganas > 0.2) return false; // mejor donde lo vean: así trae premio
+    this.ganas = 0; this.baila = BURLA.dura + 0.1 + (1 - Math.min(1, D.rate)) * 0.3;
+    o.call = true; o.mx = o.mz = 0; return true;
   }
 
   // ── 1. Gorras que vienen ─────────────────────────────────
@@ -748,6 +773,8 @@ export class Cerebro {
         if (m.rules.soloBanda && !m.stage) { // Puras bandas: buscar el rebote; si no sale en un rato, empujarlo derecho
           if (d < 9.5) this._buscaBanda(p, true);
           if (this.carga) { this._nuevoError(0.5); this.sinBanda = 0; } else if (ve && d < 8 && (this.sinBanda = (this.sinBanda || 0) + DT) > 1.6) { this.sinBanda = 0; this.carga = clamp((d - 4.4) / 5.2, 0.08, 1); this._nuevoError(1); this.cargaT = 0; this.modoTiro = 'derecho'; }
+        } else if (this.antojo > 0 && !this.libreTiro && d < 9 && p.i !== undefined) { // se le antojó de banda aunque lo tenga enfrente
+          this.antojo--; this._buscaBanda(p, true); if (this.carga) { this.antojo = 0; this._nuevoError(0.45); }
         } else if (ve && !(this.libreTiro && p.solo === 'banda') && d < this._alcance(1) + 0.6 && d < 13) {
           this.carga = clamp((d / (m.K.gv * m.K.ga) - 4.4) / 5.2 + this.rng.range(0, 0.18), 0.08, 1);
           this._nuevoError(1); this.cargaT = 0; this.modoTiro = 'derecho';
@@ -780,7 +807,7 @@ export class Cerebro {
       if (!e.los(s.x, s.z, p.x, p.z, 0.25) || d > this._alcance(Math.max(CT.tapCharge, s.charge)) + 0.7 || p.invuln > 0.25) return; // se tapó: aguanta la carga
     }
     o.fire = false; // suelta
-    this.carga = 0; this.banda = null; this.tiroAng = null; this.tv = null;
+    this.carga = 0; this.banda = null; this.tiroAng = null; this.tv = null; this.antojo = this.bandero && this.rng.chance(this.bandero) ? 26 : 0;
     this.sigTiro = this.t + 0.25 + this.rng.range(0.5, 1.5) / D.rate * (m.modo.id === 'pinta' || s.hot || m.stage ? 0.45 : this.duelo ? 1.5 : 1);
     if (this.lateral) { this.lado = -Math.sign(this.lateral) || 1; this.ladoT = this.t + 0.9; }
     else if (D.bank >= 0.3 && p && this.rng.chance(D.bank)) this.ladoT = this.t + 0.8;

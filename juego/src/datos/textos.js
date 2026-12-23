@@ -5,7 +5,7 @@ export const MODOS = {
   cascarita: { n: 'Cascarita', d: 'Futbol de la calle: dos equipos y un balón gigante que se mueve a gorrazos. Al que tumbas se levanta. Primero a los goles o quien lleve más en 2 minutos.', corto: 'Futbol a gorrazos. Mete el balonzote.', color: '#ff8a1f', gente: '2 a 8', puntos: [2, 3, 5], unidad: 'goles', icono: 'balon' },
   pinta: { n: 'Pinta la barda', d: 'Tu gorra va pintando el piso. Cada gorrazo revienta un manchón. Gana quien tenga más barda al acabar el tiempo.', corto: 'Tu gorra pinta. Tapa más piso que nadie.', color: '#ff6fb5', gente: '2 a 8', puntos: [60, 90, 120], unidad: 'segundos', icono: 'brocha' },
   dorada: { n: 'La gorra dorada', d: 'Quien trae la dorada junta tiempo, pero todos van sobre esa persona. Llega primero a la meta.', corto: 'Póntela y aguanta a todos encima.', color: '#ffc531', gente: '2 a 8', puntos: [20, 30, 45], unidad: 'segundos', icono: 'corona' },
-  lata: { n: 'Lata caliente', d: 'Alguien trae una lata a punto de tronar. Pásala de un gorrazo antes de que reviente.', corto: 'Va a tronar. Que no te toque.', color: '#ff4b3e', gente: '3 a 8', puntos: [3, 5, 7], unidad: 'puntos', icono: 'bomba' },
+  lata: { n: 'Lata caliente', d: 'Alguien trae una lata a punto de tronar. Pásala de un gorrazo: si le truena a otro, ganas 1 punto. Quien queda al final gana 2.', corto: 'Va a tronar. Que no te toque.', color: '#ff4b3e', gente: '3 a 8', puntos: [5, 8, 12], unidad: 'puntos', icono: 'bomba' },
   reta: { n: 'La reta', d: 'Uno contra uno. Quien pierde se sale y entra quien sigue. Junta tres victorias seguidas.', corto: 'El que pierde, sale. Racha de tres.', color: '#9d7bff', gente: '2 a 8', puntos: null, icono: 'espadas' },
   copa: { n: 'Copa INKCAP', d: 'Seis pruebas seguidas, cada una con otro modo y otro escenario. Al final, una taza de campeonato.', corto: 'Seis pruebas. Una taza.', color: '#ffc531', gente: '2 a 8', puntos: null, icono: 'taza' },
   aguante: { n: 'Aguante', d: 'Oleadas de GENERIK que no se acaban y un jefe cada cinco. De 1 a 4 en equipo.', corto: 'Oleadas sin fin. ¿Hasta dónde llegas?', color: '#1fd08a', gente: '1 a 4', puntos: null, icono: 'escudo' },
@@ -14,7 +14,7 @@ export const MODOS = {
   historia: { n: 'Historia', d: 'La Tinta Madre', corto: '', color: '#ccff00', gente: '1 a 4', puntos: null, icono: 'libro' },
 };
 export const ORDEN_MODOS = ['gorrazo', 'cascarita', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'copa', 'aguante'];
-export const COPA = [['gorrazo', 3], ['pinta', 60], ['cascarita', 2], ['dorada', 20], ['lata', 3], ['gorrazo', 5]];
+export const COPA = [['gorrazo', 3], ['pinta', 60], ['cascarita', 2], ['dorada', 20], ['lata', 5], ['gorrazo', 5]];
 
 export const ESCENARIO = {
   callejon: { n: 'El Callejón', d: 'Coladeras abiertas y bardas para rebotar.' }, museo: { n: 'Museo INKCAP', d: 'El láser barre la sala. Avisa, pero no perdona.' }, azotea: { n: 'La Azotea', d: 'Dos techos y un hueco de tres pisos.' }, popup: { n: 'Pop-up Store', d: 'Cae la caja del drop. No te pares debajo.' }, estudio: { n: 'Estudio Inkspiral', d: 'El mandala gira y te lleva.' },
