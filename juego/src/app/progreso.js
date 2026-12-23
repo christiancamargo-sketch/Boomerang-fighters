@@ -53,7 +53,7 @@ export function guardaNivel(id, sellos) { const H = G.d.historia.niveles, a = H[
 
 // ── Logros ──
 // v: [lo que llevas, lo que hace falta]. Se cumple cuando lo primero alcanza a lo segundo.
-const TODOS = ['gorrazo', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'aguante', 'historia'];
+const TODOS = ['gorrazo', 'cascarita', 'equipos', 'pinta', 'dorada', 'lata', 'reta', 'aguante', 'historia'];
 export const LOGROS = [
   { id: 'primer', n: 'Primer gorrazo', d: 'Conecta tu primer gorrazo.', v: (s) => [s.kos, 1] }, { id: 'cien', n: 'Mano caliente', d: 'Conecta 100 gorrazos en total.', v: (s) => [s.kos, 100] }, { id: 'quinientos', n: 'Leyenda de banqueta', d: 'Conecta 500 gorrazos en total.', v: (s) => [s.kos, 500] },
   { id: 'muro', n: 'Aquí no pasa nada', d: 'Desvía 25 gorras a golpes.', v: (s) => [s.desvios, 25] }, { id: 'regreso', n: 'De ida y vuelta', d: 'Pega 50 veces con la gorra de regreso.', v: (s) => [s.regresos, 50] }, { id: 'copa', n: 'La taza es tuya', d: 'Gana una Copa INKCAP.', v: (s) => [s.copas, 1] }, { id: 'aguante', n: 'No se cansan nunca', d: 'Llega a la oleada 10 en Aguante.', v: (s) => [s.aguante, 10] },
