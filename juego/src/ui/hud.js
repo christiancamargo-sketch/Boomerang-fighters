@@ -56,7 +56,7 @@ export class Hud {
       case 'stage': this.grita(e.ok ? '¡Nivel completo!' : { tiempo: '¡Se acabó el tiempo!', objeto: '¡Se perdió!', sinPuntadas: '¡Sin puntadas!' }[e.reason] || '¡Casi!', e.ok ? '' : 'Va de nuevo', e.ok ? '#ccff00' : '#ff4b3e', 2.2); break;
       case 'wave': if (e.total !== 1) this.grita(e.total ? `Oleada ${e.n} de ${e.total}` : `Oleada ${e.n}`, e.total && e.n === e.total ? '¡La última!' : !e.total && e.n % 5 === 0 ? '¡Viene un jefe!' : '', '#f6f4ee', 1.1); break;
       case 'combo': this.grita('¡Doble!', '', '#ccff00', .8); break;
-      case 'propNo': if (this.t - (this.noT || -9) > 2) { this.noT = this.t; this.grita(e.solo === 'banda' ? 'Esa va de rebote' : e.solo === 'zaz' ? 'Esa va de cerca' : 'Aviéntalo al hueco', '', '#f6f4ee', 1.2); } break;
+      case 'propNo': if (this.t - (this.noT || -9) > 2) { this.noT = this.t; this.grita(e.solo === 'banda' ? 'Esa va de rebote' : e.solo === 'zaz' ? 'Esa va de cerca' : 'Aviéntalo al hueco', e.solo === 'banda' ? 'Apúntale a la pared, no a la diana' : '', '#f6f4ee', e.solo === 'banda' ? 1.7 : 1.2); } break;
       case 'steal': this.grita('¡Te robó la gorra!', 'Esquiva hasta recuperarla', '#ff4b3e', 1.4); break;
       case 'bossPhase': this.grita(e.phase >= 3 ? '¡Ya casi!' : '¡Se enojó!', '', '#ff4b3e', .95); break;
       case 'bossHit': if (this.jefe) { this.jefe.classList.remove('dano'); void this.jefe.offsetWidth; if (!e.block) this.jefe.classList.add('dano'); } break;

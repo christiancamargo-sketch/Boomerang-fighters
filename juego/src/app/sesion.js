@@ -43,6 +43,8 @@ export class Sesion {
     const enOrilla = this.humanos.some((j) => S.banqueta?.some((b) => b.i === j.i)); // desde la banqueta se sigue jugando: a velocidad normal, salvo que dejes apretado el dash
     const k = enOrilla ? (this.humanos.every((j) => this.ultIn?.[j.i]?.dash) ? 3 : 1) : this.humanos.some((j) => { const e = this._entrada(j); return e.fire || e.dash || e.hit; }) ? 4 : 2; if (k !== this.prisa) { this.prisa = k; this.app.hud.apura(enOrilla ? 0 : k); }
   }
+  /** La práctica no lleva cuenta regresiva: en cuanto Osote termina de hablar, el control ya es tuyo. */
+  derecho() { for (let k = 0; k < 600 && /intro|countdown/.test(this.S.phase); k++) { this.m.step(this.jug.map(() => NADA)); this.ev.push(...this.m.takeEvents().filter((e) => e.e !== 'countdown')); } }
   cuadro(dt) {
     if (this.jugada && this.jugada !== 'vista' && this.tipo === 'cliente') { const S = this.sala.stateAt(); if (S) this.S = S; this.sala.takeEvents(); } // (saltarla se pide con un voto: ver Jugada)
     if (this.jugada) { if (this.jugada !== 'vista' && this.jugada.cuadro(dt)) { if (this.tipo === 'cliente') { this.jugada.cierra(); this.jugada = 'vista'; } else if (this.espera >= 0) { this.espera = -1; this._termina(); } } if (this.jugada !== 'vista') return; }
