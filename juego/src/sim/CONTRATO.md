@@ -248,9 +248,9 @@ Lo que llega redondeado: posición 1 mm, ángulos 10⁻⁴, contadores de jugado
 | cuerpo que cuenta contra gorras | 0.85 | igual, ×0.72 en dash | el quiebre se siente justo |
 | perdón de orilla | 0 | 5 ticks (2 empujado) | menos caídas «yo ni pisé» |
 | protección al reaparecer | — | 1.5 s | modos con reaparición |
-| protección de salida | 0.6 s, gastada en el 3-2-1 | 2 s desde el «¡ya!» (no en Lata Caliente) | con 8, en 48 % de las rondas alguien caía antes de 2 s; ahora 14 % |
+| protección de salida | 0.6 s, gastada en el 3-2-1 | 2.5 s desde el «¡ya!» (no en Lata Caliente) | con 8, en 48 % de las rondas alguien caía antes de 2 s; con protección de 2 s, 10 a 14 %. Los 2.5 alcanzan a cubrir el primer cruce: de a dos, las rondas de menos de 3 s bajan de 11 a 5 % |
 | perder la protección | al atacar, pasado 0.3 s | al atacar, siempre | nadie tira y se queda protegido |
-| salida de dos personas | a 13 m o más | a 20 m o más (`lejosDeDos`), como La Reta | las rondas de menos de 3 s bajan de 16 a 10 % |
+| salida de dos personas | a 13 m o más | a 20 m o más (`lejosDeDos`), como La Reta | las rondas de dos de menos de 3 s bajan de 16 a 10 % |
 | salir de una cripta | — | 0.35 s de protección | nadie te caza en la boca |
 | Gorra Dorada con mucha gente | cada segundo vale 1 | desde 0:50 vale 2 y desde 1:30 vale 3 (`dorada.prisa`, `valeDorada(playT)`) | con 8 siempre se acababan los 3 min sin que nadie llegara a 30 |
 | Lata Caliente: mecha | 10–20 s | según cuántos quedan en pie: 4–6 s con 7–8, 5.5–9 con 4, 7–12 con 2 (`lata.mecha`) | la ronda de 8 baja de 73 a 46 s |

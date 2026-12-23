@@ -33,7 +33,7 @@ export const TUNING = {
     shoveCd: 0.8,
     shoveKick: 4,         // m que patea una gorra ajena caída
     slowMult: 0.5,
-    spawnInvuln: 2,       // desde el «¡ya!»; se pierde en cuanto ataca
+    spawnInvuln: 2.5,     // desde el «¡ya!»; se pierde en cuanto ataca. Alcanza a cubrir el primer cruce (el primer tiro sale a los 2.3 s)
     lejosDeDos: 20,       // m: con solo dos jugadores salen por lo menos a esto
     respawnInvuln: 1.5,   // se pierde en cuanto ataca
     hitBody: 0.85,        // fracción del radio del cuerpo que cuenta contra gorras
