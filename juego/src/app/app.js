@@ -57,7 +57,7 @@ export class App {
     c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.pausar(true); });
     c.addEventListener('webglcontextrestored', () => { const M = this.mundo, v = M.entorno, n = M.entorno = entornoEstudio(M.r); for (const s of [M.escena, this.vitrina?.escena, this.retratos?.s]) if (s && s.environment === v) s.environment = n; v?.dispose?.(); });
   }
-  cuadro(dt) { this.entrada.cuadro(); if (this.sesion) { this.sesion.cuadro(dt); const p = this.sesion?.S?.players[this.sesion.humanos[0]?.i]; this.tactil.estado(p); } else if (this.cine.on) this.cine.cuadro(dt); else if (this.vitrinaOn) this.vitrina.dibuja(dt); this.ui.cuadro(dt); }
+  cuadro(dt) { this.entrada.cuadro(); if (this.sesion) { this.sesion.cuadro(dt); const p = this.sesion?.S?.players[this.sesion.humanos[0]?.i]; this.mundo.pulgares = this.entrada.ultimo === 'tactil'; this.tactil.estado(p, p && this.mundo.aPantalla(p.x, .8, p.z)); } else if (this.cine.on) this.cine.cuadro(dt); else if (this.vitrinaOn) this.vitrina.dibuja(dt); this.ui.cuadro(dt); }
   aplicaAjustes() { const a = this.G.aj; audio.volumes({ music: a.musica, sfx: a.efectos, voice: a.voces }); this.mundo.sacudeK = a.sacudida; this.raiz.classList.toggle('quieto', !this.movimiento); if (a.calidad === 'auto') this.mundo.calidadFija = false; else { this.mundo.calidadFija = true; this.mundo.calidad(a.calidad); } }
   completa() { const d = document, e = d.documentElement; if (d.fullscreenElement) d.exitFullscreen?.(); else (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e)?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch?.(() => {}); }
   async web(u) { if (await this.ui.modal('salirWeb', { u })) globalThis.open(u, '_blank', 'noopener'); }

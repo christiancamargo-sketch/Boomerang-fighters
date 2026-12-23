@@ -33,3 +33,7 @@
 .obj .barra i{background:var(--neon)}
 /* Avisos de latas y golpes en celular parado: debajo del objetivo, de las puntadas y de la carta */
 @media (orientation:portrait){#hud:has(.vidas) .feed{top:calc(var(--u)*15 + var(--sa))}#hud:has(.vidas .jg:nth-child(2)) .feed{top:calc(var(--u)*17.8 + var(--sa))}#hud:has(~ #cartas .cl-ficha):has(.vidas) .feed{top:calc(var(--u)*20.2 + var(--sa))}#hud:has(.vidas .jg:nth-child(3)) .feed{top:calc(var(--u)*24.4 + var(--sa))}}
+/* Objetivo en celular acostado: cabe en un renglón y deja ver la esquina de la cancha */
+@media (max-height:480px) and (orientation:landscape){.obj{max-width:calc(var(--u)*34);padding:calc(var(--u)*.7) calc(var(--u)*1.1)}.obj b{font-size:calc(var(--u)*1.62)}.obj .x{font-size:calc(var(--u)*1.15)}}
+/* Tu muñeco quedó debajo del botón: se transparenta para que no te pierdas */
+.tb.lanza{transition:opacity .15s}.tb.lanza.encima{opacity:.42}

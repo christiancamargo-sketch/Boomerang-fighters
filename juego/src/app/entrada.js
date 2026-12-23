@@ -52,5 +52,6 @@ export class Tactil {
     for (const [s, k] of [['.dash', 'dash'], ['.golpe', 'hit'], ['.burla', 'call']]) { const b = q(s); b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); this.v[k] = true; this.toq[k] = performance.now(); b.classList.add('on'); e.preventDefault(); }); const f = () => { this.v[k] = false; b.classList.remove('on'); }; b.addEventListener('pointerup', f); b.addEventListener('pointercancel', f); }
   }
   lee() { const o = { ...this.v }, t = performance.now(); for (const k in this.toq) { if (t - this.toq[k] < TOQUE) o[k] = true; delete this.toq[k]; } return o; }
-  estado(p) { this.r.classList.toggle('singorra', !!p && !p.hasCap); this.r.classList.toggle('dashcd', !!p && p.dashCd > 0); }
+  /** q: dónde está tu muñeco en la pantalla. Si quedó debajo de LANZA, el botón se hace transparente. */
+  estado(p, q) { const L = this.r.querySelector('.lanza'), b = q && p.alive && innerWidth > innerHeight ? L.getBoundingClientRect() : null; L.classList.toggle('encima', !!b && q.x > b.left - 14 && q.y > b.top - 14); this.r.classList.toggle('singorra', !!p && !p.hasCap); this.r.classList.toggle('dashcd', !!p && p.dashCd > 0); }
 }
