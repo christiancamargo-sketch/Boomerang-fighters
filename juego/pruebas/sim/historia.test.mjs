@@ -139,3 +139,29 @@ test('Cascarita en la historia: en fácil les falta uno y en normal se gana casi
   assert.equal(f.state.players.filter((p) => p.team === 1).length, f.state.players.filter((p) => p.team === 0).length - 1);
   let g = 0; for (let s = 0; s < 10; s++) g += juega(N.id, 500 + s * 13, 1, 'normal').r.stars[0]; assert.ok(g >= 7, `ganó ${g} de 10`);
 });
+
+test('el momento de cada jefe: sale en las fases 2 y 3, avisa a tiempo y siempre se puede llegar a un lugar seguro', () => {
+  for (const [stage, tipo] of [['c1j', 'borrabardas'], ['c2j', 'zumbona'], ['c4j', 'espresso'], ['c5j', 'cabra'], ['c6j', 'copiadora'], ['c6j', 'generico']]) {
+    const vistas = { 1: 0, 2: 0, 3: 0 }, olas = new Set();
+    for (const seed of [5, 41]) {
+      const m = createMatch({ mode: 'historia', stage, seed, intro: 0, slots: bots(1, 'dificil') }); const S = m.state, E = m.esc;
+      for (let k = 0; k < 60 * 240 && S.phase !== 'matchEnd'; k++) {
+        m.step(null); const B = S.boss;
+        for (const e of m.takeEvents()) {
+          if (e.e !== 'bossAct' || e.act !== 'momento' || e.type !== tipo) continue;
+          vistas[B.phase]++; olas.add(`${B.phase}:${e.ola}`);
+          assert.ok(S.tele.length, `${tipo}: momento sin aviso`);
+          const T = S.tele.filter((t) => t.by === 99), dur = Math.min(...T.map((t) => t.dur)); assert.ok(dur >= 0.6, `${tipo}: aviso de ${dur}`);
+          const seguro = (x, z) => !T.some((t) => m.enAviso(t, x, z, TUNING.player.radius * 0.45)), L = [];
+          for (let x = -E.hw + 0.6; x < E.hw; x += 0.5) for (let z = -E.hd + 0.6; z < E.hd; z += 0.5) if (E.libre ? E.libre(x, z, 0.4) : true) L.push([x, z, seguro(x, z)]);
+          const S1 = L.filter((p) => p[2]); let peor = 0;
+          for (const p of L) if (!p[2]) peor = Math.max(peor, Math.min(...S1.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1]))));
+          assert.ok(peor <= TUNING.player.speed * (dur - 0.35), `${stage} ${tipo} tanda ${e.ola}: lo seguro queda a ${peor.toFixed(1)} m con ${dur.toFixed(2)} s`);
+        }
+      }
+    }
+    assert.equal(vistas[1], 0, `${tipo}: en la fase 1 no hay momento`);
+    assert.ok(vistas[2] >= 2 && vistas[3] >= 3, `${tipo}: ${JSON.stringify(vistas)}`);
+    assert.ok(olas.has('2:1') && olas.has('3:2'), `${tipo}: tandas ${[...olas]}`);
+  }
+});

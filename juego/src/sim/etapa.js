@@ -231,13 +231,14 @@ export class Etapa {
   jefeCaido(b) {
     for (const F of [...this.m.F]) if (F.s.alive) { F.s.alive = false; F.s.act = 'ko'; F.s.actT = 0; F.s.actDur = 0.5; this.m.emit('foeKo', { id: F.s.id, type: F.s.type, by: -1, cause: 'jefe', x: F.s.x, z: F.s.z, dx: 0, dz: 0 }); if (F.tele) this.m.quitaAviso(F.tele); }
     this.cola.length = 0;
-    if (this.type === 'jefe') { this.S.objective.have = this.S.objective.need; this.esperaFin = this.jefes.length ? 2.2 : 1.4; }
+    if (this.type === 'jefe') { this.S.objective.have = this.S.objective.need; this.esperaFin = 2.6; } // da tiempo de ver cómo se rinde
     else if (this.type === 'infinito') this.esperaJefe = 2;
   }
 
   _extra() {
     const e = this.S.objective.extra;
     if (!e) return;
+    if (e.type === 'tiempo' && this.esperaFin > 0) return; // ya ganaste: el reloj no sigue
     if (e.type === 'tiempo') { e.have = Math.floor(this.S.playT); e.done = this.S.playT <= e.value; }
     else if (e.type === 'intacto') { e.have = this.valioso ? this.valioso.hp : 0; e.done = e.have >= e.value; }
     else { e.have = Math.min(e.value, this.cuenta[e.type] || 0); e.done = e.have >= e.value; }

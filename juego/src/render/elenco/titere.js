@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { openPack } from '../modelos.js';
 import { PACK_OBJ } from '../fx.js';
 import { vinil, vestir } from '../materiales.js';
-import { atlasCalcas, RECT } from './calcas.js';
+import { atlasCalcas, acomoda, RECT } from './calcas.js';
 import eH from '../../../recursos/modelos/elenco.json';
 import eB from '../../../recursos/modelos/elenco.bin';
 
@@ -46,7 +46,7 @@ export const hay = (id) => !!PACK_E.head.elenco[id];
 function junta(id, lista, calca) {
   const E = defDe(id), I = Object.fromEntries(E.h.map((h, i) => [h[0], i])), R = lista.map((p) => PACK_E.raw(p.m)), n = R.reduce((a, r) => a + r.n, 0), ni = R.reduce((a, r) => a + r.idx.length, 0);
   const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), jnt = new Uint8Array(n * 4), wgt = new Uint8Array(n * 4), idx = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), tin = calca ? null : new Uint8Array(n * 4), luz = calca ? null : new Float32Array(n), uv = calca ? new Float32Array(n * 2) : null, tramos = [];
-  let o = 0, io = 0;
+  let o = 0, io = 0; if (calca) acomoda(); // sin el acomodo, la primera figura salía con el atlas entero pegado
   lista.forEach((p, k) => {
     const r = R[k], h = E.h[I[p.b]], s = p.s || 1, sx = p.x ? -1 : 1, c = Math.cos(p.ry || 0), q = Math.sin(p.ry || 0), T = p.l ? [h[2], h[3], h[4]] : [0, 0, 0]; if (!h) throw new Error(`hueso ${p.b} no existe en ${id}`);
     for (let i = 0; i < r.n; i++) {

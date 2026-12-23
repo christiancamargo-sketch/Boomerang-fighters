@@ -124,6 +124,12 @@ Actos de todos: `entra` 1.6 (inmune) · `fase` 1.3 (inmune; avienta a los cercan
 | copiadora | tapa cerrada = coraza; se abre al imprimir | `espera` · `imprime` 2.4★ (a los 1.1 s salen clones; si le pegas antes → `atascada` 2.6★ y no salen) · `hojas` 0.95 (3/5/7 líneas) → `traga` 1.4★ · `escaneo` 1.05 + 1.7 (línea que barre; se puede cruzar con dash) → `traga`★ |
 | generico | de frente bloquea; roba gorras y hay que empujarlo o pegarle para que las suelte | `pasea` · `avisaGorras` 0.9 → 3 o 5 gorras grises → `cansado` 1.3★ · `robo` 1.2 (círculo 4.6) → `cargado` 4.5★ (parts `gorra` con `of` = dueño, giran alrededor) · `salto` 0.95 → `atorado` 1.9★ · fase 2+: `avisaRueda` 0.95 → `rueda` → `cansado` 1.9★ · llama clones |
 
+**Su momento** (`momentos.js`): acto `momento`, solo en fases 2 y 3 (al entrar a la fase y luego cada 6 ataques). Llega por tandas, 2 en la fase 2 y 3 en la fase 3; cada tanda vuelve a emitir `bossAct` con `ola` 0, 1, 2. Siempre deja un lugar seguro al que da tiempo de llegar caminando, y al acabar el jefe queda abierto★.
+
+| borrabardas | zumbona | espresso | cabra | copiadora | generico | calaca |
+|---|---|---|---|---|---|---|
+| media calle a franjas, luego la otra media → `mareado` 2.4★ | círculos en caracol → `recarga` 2.2★ | anillos de tazas que se abren → `enfria` 2.2★ | 2 o 3 brincos seguidos sobre ti → `aturdida` 2.8★ | estrella de 8 hojas y otra por los huecos → `traga` 2.4★ | copia los de los demás → `cansado` 2.8★ | no lo usa: se parte en calquitas (`separa`) |
+
 Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dificultad (piso 0.6 s); los descansos por 1 / 0.88 / 0.76.
 
 `parts[]`: `{id, kind, x, z, r, face, hp, alive, act, actT, …}` · `mini` (+`vx,vz`): `nace` 0.6 → `sigue` → `avisa` 0.75 → `salta` 0.4 → `ko` 0.5 · `valvula` (+`k, ang, t`): `cerrada` | `abierta` (en fase 3 se cierra sola a los 11 s) · `gorra` (+`of`): `robada`.
@@ -136,6 +142,7 @@ Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dif
 { id, cap, arena, type, lives /* 0 = infinitas */, time, spawns, nuevo /* lo que presenta */,
   waves: [{ at?, foes: [{ type, n, from, nivel?, meta? }] }],
   boss, boss2, need, hp, pos, path, vel, nivel, simul, props, extra: { type, value },
+  carta /* carta loca fija todo el nivel */, aliado /* cascarita: quién te completa */,
   mods: { peligros, latas:[min,max]|false, tipos, ritmo, cupo, jefeHp, escudo } }
 ```
 
@@ -150,12 +157,13 @@ Las duraciones de aviso se multiplican por 1 / 0.93 / 0.86 por fase y por la dif
 | defensa | pasan todas las oleadas y la `tinta` sigue viva | oleadas / total |
 | carrera | juntando `need` gotas antes de `time` | gotas |
 | jefe | tumbando a `boss` (y luego a `boss2`) | daño / vida |
+| cascarita | ganarle al equipo GENERIK (`need` goles o `time`). La partida corre en modo `cascarita` (`state.stage` es `null`); al cerrar salen `stars` y el evento `stage`. Si se pierde: `reason: 'goles'` | — |
 | tutorial | los 9 pasos de `TUTORIAL` | del paso; además `step, idx, total` |
 | libre | nunca; muñecos que se levantan a los 2 s | — |
 
 `objective = {type, have, need, t, extra: null | {type, value, have, done}}`; `wave = {n, total}` (total 0 en aguante).
-`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (enemigos tirados a un hueco, o que cayeron por prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer).
-Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sinPuntadas` · `objeto` · `tiempo`.
+`extra.type` (`EXTRAS`): `tiempo` ≤ value s · `intacto` vida ≥ value · y contadores: `bandas, regresos, desvios, zaz, vacios` (enemigos tirados a un hueco, o que cayeron por prensa, láser o cabra), `combo` (2+ con una gorra), `latas`, `racha` (KO sin caer). Solo en `cascarita`: `goleada` (ganar por `value` goles o más).
+Sellos: `[terminarlo, extra, sin perder puntadas]`. `reason`: `completo` · `sinPuntadas` · `objeto` · `tiempo` · `goles`.
 
 `props[]`: `{id, type, x, z, r, hp, maxHp, ang, solo, t}` · `blanco` (`solo:'banda'` = solo cuenta de rebote) · `muneco` (`solo`: `zaz`, `vacio`) · `marca` · `gota` · `carrito` (`ang` = hacia dónde va) · `tinta`. Con `hp 0` se queda 0.5 s.
 

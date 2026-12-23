@@ -44,7 +44,7 @@ export const NIVELES = [
     waves: [{ foes: [f('rociador', 1, 'e')] }, { foes: [f('rociador', 2, 'lados'), f('copia', 1)] }, { foes: [f('caja', 2, 'lados'), f('rociador', 1)] }, { foes: [f('rociador', 2), f('copia', 3)] }],
     extra: { type: 'bandas', value: 2 } },
   { id: 'c2n3', cap: 2, arena: 'estudio', type: 'duelo', lives: 3, need: 6, nivel: 0, nuevo: 'clon', extra: { type: 'desvios', value: 1 } },
-  { id: 'c2j', cap: 2, arena: 'estudio', type: 'jefe', boss: 'zumbona', lives: 3, vida: [[1.15, 1.1, 1.1, 1.1]], extra: { type: 'tiempo', value: 85 } },
+  { id: 'c2j', cap: 2, arena: 'estudio', type: 'jefe', boss: 'zumbona', lives: 3, vida: [[1.15, 1, 0.9, 0.8]], extra: { type: 'tiempo', value: 85 } },
 
   // ── 3 · Sticker: panteón Spooky y museo ──
   { id: 'c3n1', cap: 3, arena: 'panteon', type: 'escolta', lives: 3, hp: 8, nuevo: 'portales', mods: { ritmo: 0.95 }, path: [[-10.2, 2], [-7.4, 2.6], [-6.9, 4.7], [-4.2, 6.4], [-0.6, 6.2], [0, 2], [0.2, -0.6], [3, 0], [7.4, 0.6], [10, -2.4], [10, -6]], spawns: [[-11.2, 4], [-9.6, 4.2], [-8.4, 0.2], [-11, -2.6]],

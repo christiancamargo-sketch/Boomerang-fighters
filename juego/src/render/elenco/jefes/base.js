@@ -20,7 +20,7 @@ export class Jefe extends Actor {
   }
   /** Avisos del jefe que nacieron con este acto. */
   avisos(kind) { return (this.S?.tele || []).filter((t) => t.by === 99 && (!kind || t.kind === kind)); }
-  lluviaDe(geo, max = 14, mat) { return this.lluvia ||= new Lluvia(this.w, geo, max, mat); }
+  lluviaDe(geo, max = 14, mat) { return this.lluvia ||= new Lluvia(this.w, geo, Math.max(max, this.maxLluvia || 0), mat); }
   /**
    * Avienta una pieza por cada círculo avisado: sale de `desde(i)` a los `sale` s y cae cuando el aviso se cumple.
    * punta: true = vuela de punta (modelo con la punta hacia -Y) · queda = s que se queda clavada.

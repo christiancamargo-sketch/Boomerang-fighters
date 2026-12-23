@@ -28,7 +28,7 @@ const TEXTOS = [...new Set([
   'nace', 'camina', 'avisa', 'ataca', 'recupera', 'aturdido', 'esquiva', 'ko',
   'entra', 'fase', 'burla', 'rendido', 'apunta', 'rueda', 'atorado', 'barrido', 'mareado', 'brochazos', 'acecha', 'salta', 'rebote', 'clavada', 'trazo', 'recarga', 'aguijones',
   'flota', 'pega', 'avisaMordida', 'mordida', 'mareada', 'calcas', 'separa', 'despegada', 'espera', 'chorro', 'sopla', 'tazas', 'estrella', 'presion', 'enfria', 'desfogue',
-  'trota', 'rasca', 'embiste', 'aturdida', 'frena', 'salto', 'coz', 'imprime', 'atascada', 'hojas', 'escaneo', 'traga', 'pasea', 'avisaGorras', 'robo', 'cargado', 'avisaRueda', 'cansado',
+  'trota', 'rasca', 'embiste', 'aturdida', 'frena', 'salto', 'coz', 'imprime', 'atascada', 'hojas', 'escaneo', 'traga', 'pasea', 'avisaGorras', 'robo', 'cargado', 'avisaRueda', 'cansado', 'momento',
   'mini', 'valvula', 'gorra', 'sigue', 'cerrada', 'abierta', 'robada',
   'blanco', 'muneco', 'lanzador', 'marca', 'gota', 'carrito', 'tinta', 'banda', 'zaz', 'vacio',
   'saque', 'juego', 'cae', 'gol', 'oro', 'lado',

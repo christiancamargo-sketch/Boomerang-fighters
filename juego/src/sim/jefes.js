@@ -7,6 +7,7 @@
 import { DT, PI, TAU, clamp, lerp, hyp, dist, dist2, angDelta, angHacia, angNorm, baja } from './mate.js';
 import { TUNING, BOSSES, BOSS_SCALE, JEFE_ID } from './datos.js';
 import { crearEnemigo, TOCA, deFrente as adelante } from './enemigos.js';
+import { momentos, CADA } from './momentos.js';
 
 const PT = TUNING.player;
 const sonda = { x: 0, z: 0 }, SIN = [];
@@ -24,7 +25,7 @@ export class Jefe {
     };
     m.state.boss = this.s;
     this.toque = this.s; this.golpe = 0; this.t = null; this.k = 0; this.cadena = 0; this.ang = 0; this.solo = true;
-    this.x0 = x; this.z0 = z; this.x1 = x; this.z1 = z; this.vars = {}; this.teles = []; this.nParte = 0; this.pausa = {};
+    this.x0 = x; this.z0 = z; this.x1 = x; this.z1 = z; this.vars = {}; this.teles = []; this.nParte = 0; this.pausa = {}; this.ola = 0; this.sinMomento = 0;
     if (this.R.ini) this.R.ini(this);
     m.emit('bossAct', { type, act: 'entra', dur: 1.6, ang: this.s.face });
   }
@@ -44,7 +45,7 @@ export class Jefe {
     this.A = A;
     if (A && A.vuln) s.vuln = true;
     if (A && A.ini) A.ini(this);
-    m.emit('bossAct', { type: s.type, act: s.act, dur: s.actDur, ang: s.face });
+    m.emit('bossAct', { type: s.type, act: s.act, dur: s.actDur, ang: s.face, ...(act === 'momento' ? { ola: this.ola } : {}) });
   }
 
   tick() {
@@ -81,6 +82,11 @@ export class Jefe {
   decide() {
     this.t = this.presa();
     if (!this.t) { this.acto('burla', 0.8); return; }
+    if (this.R.actos.momento && this.s.phase > 1 && --this.sinMomento <= 0) { // su número especial: al entrar a la fase y luego cada tanto
+      this.sinMomento = CADA * 2; this.ola = 0; this.cadena = this.s.phase; this.enCadena = false;
+      this.acto('momento', 1);
+      return;
+    }
     this.R.decide(this);
   }
 
@@ -205,7 +211,7 @@ export class Jefe {
 
   sube(f) {
     const s = this.s, m = this.m;
-    s.phase = f; this.cadena = 0; this.k = 0;
+    s.phase = f; this.cadena = 0; this.k = 0; this.sinMomento = 0;
     this.limpia();
     s.vx = s.vz = 0;
     this.acto('fase', 1.3);
@@ -845,6 +851,8 @@ const REGLAS = {
     },
   },
 };
+
+for (const [k, A] of Object.entries(momentos(salto))) REGLAS[k].actos.momento = A;
 
 function valvulas(b) {
   const s = b.s;
