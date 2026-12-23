@@ -12,6 +12,7 @@ import { gorraArriba } from '../net/control-arte.js';
 import { MODOS, ESCENARIO } from '../datos/textos.js';
 import { PERSONAJE, COLORES, EQUIPOS, CREW } from '../datos/crew.js';
 import { PLAYERAS, GORRAS, PLAYERA, GORRA } from '../datos/ropa.js';
+import { RASTRO } from '../datos/rastros.js';
 import { Sesion } from '../app/sesion.js';
 
 const dura = (ms) => new Promise((k) => setTimeout(k, ms));
@@ -23,7 +24,7 @@ const comoSeLlama = (n, char) => (n && n !== 'Jugador' ? n : hay(PERSONAJE, char
 /** Lo que llega por la red puede traer cualquier cosa: aquí solo pasan personajes y ropa que sí existen. */
 export function revisa(p) {
   const char = hay(PERSONAJE, p?.char) ? p.char : 'lienzo', C = PERSONAJE[char], l = p?.look || {};
-  return { char, look: { playera: hay(PLAYERA, l.playera) ? l.playera : C.playera, gorra: hay(GORRA, l.gorra) ? l.gorra : C.gorra } };
+  return { char, look: { playera: hay(PLAYERA, l.playera) ? l.playera : C.playera, gorra: hay(GORRA, l.gorra) ? l.gorra : C.gorra, rastro: hay(RASTRO, l.rastro) ? l.rastro : 'tinta' } };
 }
 
 // ── Memoria de esta pestaña ──
