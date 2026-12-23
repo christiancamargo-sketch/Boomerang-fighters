@@ -99,7 +99,7 @@ export const ARENAS = {
       bola(-8.4, 5.3, 0.7, 1.8, 'arbol'), bola(8.4, -5.3, 0.7, 1.8, 'arbol'),
     ],
     voids: [hoyo(-5, 2.1, 1.5, 2.4, 'fosa'), hoyo(5, -2.1, 1.5, 2.4, 'fosa')],
-    spawns: [[-11, -6.3], [11, 6.3], [11, -6.3], [-11, 6.3], [0, -6.8], [0, 6.8], [-8, 0], [8, 0]],
+    spawns: [[-11, -6.3], [11, 6.3], [11, -6.3], [-11, 6.3], [0, -6.8], [0, 6.8], [-9.6, 1.8], [9.6, -1.8]],
     gold: [[0, 0]],
     // x,z = centro de la boca (en la cara de la cripta); nx,nz = hacia dónde sales; to = índice del par
     hazards: {
