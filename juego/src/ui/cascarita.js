@@ -18,12 +18,14 @@ export class FutUI {
   luego(s, fn) { this.cola.push({ t: this.t + s, fn }); }
   yo() { const l = this.h.s.jug.filter((j) => j.local && j.kind !== 'bot'); return l.length === 1 ? l[0] : null; }
 
+  quita() { this.app.raiz.classList.remove('engol'); this.cola.length = 0; }
+
   /** Regresa true si ya atendió el evento (para que hud.js no lo repita). */
   evento(e, S) {
     const H = this.h, yo = this.yo();
     switch (e.e) {
       case 'countdown': if (e.n === 3) this._saque(S, yo); return false;
-      case 'go': H._cuenta(S.teamScore[0] + S.teamScore[1] ? '¡Rueda!' : '¡Cascarita!', true); return true;
+      case 'go': H.r.querySelectorAll('.letrero.arriba').forEach((q) => q.remove()); H._cuenta(S.teamScore[0] + S.teamScore[1] ? '¡Rueda!' : '¡Cascarita!', true); return true;
       case 'ko': return H.s.humanos.length > 0 && !H.s.jug.some((j) => j.local && j.kind !== 'bot' && (j.i === e.by || j.i === e.v)); // con tanto tumbado, solo se anuncian los tuyos
       case 'save': H.noticia(`<em style="--a:${H.col(e.i)}">${H.nom(e.i)}</em><span>la sacó de la raya</span>`); return true;
       case 'goal': this._gol(e, S, yo); return true;
@@ -38,10 +40,10 @@ export class FutUI {
   }
   _gol(e, S, yo) {
     const H = this.h, J = H.s.jug, j = J[e.i], c = EQUIPOS[e.team].css, mio = j && yo && yo.i === e.i, n = j ? esc(j.nombre) : '', cara = j && H.r.querySelector(`.jg img[data-j="${j.i}"]`)?.src, largo = e.own ? '¡AUTOG@L!' : e.oro ? '¡GOL DE ORO!' : '¡GO@OL!';
-    const quien = e.own ? (mio ? 'Tuyo' : `De ${n}`) : j ? (mio ? '¡Lo metiste tú!' : `De ${n}`) : `De ${NADIE[e.con] || 'nadie'}`; const pase = e.asist >= 0 && J[e.asist] ? ` · pase de ${yo && yo.i === e.asist ? 'ti' : esc(J[e.asist].nombre)}` : '', sub = e.own ? PENA[(S.tick + e.i) % PENA.length] : `${j ? COMO[e.con] || 'Como pudo' : 'Se metió solito'}${pase}`;
+    const quien = e.own ? (mio ? 'Tuyo' : `De ${n}`) : j ? (mio ? '¡Lo metiste tú!' : `De ${n}`) : `De ${NADIE[e.con] || 'nadie'}`; const pase = e.asist >= 0 && J[e.asist] ? (yo && yo.i === e.asist ? ' · pase tuyo' : ` · pase de ${esc(J[e.asist].nombre)}`) : '', sub = e.own ? PENA[(S.tick + e.i) % PENA.length] : `${j ? COMO[e.con] || 'Como pudo' : 'Se metió solito'}${pase}`;
     let k = 0; const letras = [...largo].map((l) => `<i style="--k:${k++}"${l === ' ' ? ' class="es"' : ''}>${l === '@' ? `<b>${ico('balon')}</b>` : l === ' ' ? '&nbsp;' : l}</i>`).join('');
     this.g?.remove(); const g = this.g = nodo(`<div class="gol${e.own ? ' own' : ''}${e.oro ? ' oro' : ''}" style="--c:${e.oro ? '#ffc531' : c};--e:${c}"><div class="gol-b"></div><div class="gol-l n${largo.length}">${letras}</div><div class="gol-q">${cara ? `<span class="gol-f"><img class="ya" src="${cara}" alt=""></span>` : ''}<div><b>${quien}</b><span>${sub}</span></div><div class="gol-m">${[0, 1].map((t) => `<em style="--e:${EQUIPOS[t].css}" class="${t === e.team ? 'si' : ''}">${e.score[t]}</em>`).join('<i>a</i>')}</div></div></div>`);
-    H.r.appendChild(g); this.luego(e.fin ? 1.95 : 2.55, () => { g.classList.add('sale'); this.luego(.3, () => g.remove()); });
+    H.r.appendChild(g); this.app.raiz.classList.add('engol'); this.luego(e.fin ? 1.95 : 2.55, () => { g.classList.add('sale'); this.app.raiz.classList.remove('engol'); this.luego(.3, () => g.remove()); });
   }
   _fin(e, S, yo) {
     const g = e.reason === 'puntos' || e.reason === 'oro', T = EQUIPOS[e.team], m = S.teamScore, sub = `${Math.max(...m)} a ${Math.min(...m)}`, mia = yo && yo.team === e.team, dice = () => this.h.grita(mia ? '¡Ganaron!' : T.nombre, e.reason === 'lado' ? 'Se quedó el balón del otro lado' : `${mia ? T.nombre : 'Gana la cascarita'} · ${sub}`, T.css, 2.4, 'abajo');

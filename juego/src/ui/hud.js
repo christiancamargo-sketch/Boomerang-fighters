@@ -26,7 +26,7 @@ export class Hud {
   teclas() { const u = this.app.entrada.ultimo; if (u === 'mando') return { mover: ['Palanca'], lanzar: ['X', 'RT'], dash: ['A'], golpe: ['B'] }; if (u === 'tactil') return { mover: ['Palanca izquierda'], lanzar: ['LANZA'], dash: ['DASH'], golpe: ['GOLPE'] }; const A = TECLAS.t1.ayuda; return { mover: [A.mover, '←↑↓→'], lanzar: ['Clic', A.lanzar], dash: [A.dash, 'Q'], golpe: ['Clic der.', A.golpe] }; }
   pistas(ses) { if (!ses.humanos.length || this.app.entrada.ultimo === 'tactil' || this.nivel?.type === 'tutorial') return; if ((this.app.G.d.stats.partidas || 0) > 4 && ses.solo) return; const k = this.teclas(), K = (l) => l.map((x) => `<kbd>${x}</kbd>`).join(''); const n = nodo(`<div class="pista"><span>${K(k.mover)} Mover</span><span>${K(k.lanzar)} Lanzar</span><span>${K(k.golpe)} Golpe</span><span>${K(k.dash)} Dash</span></div>`); this.r.appendChild(n); this.pistaT = 9; this.pi = n; }
   oculta(si) { this.r.classList.toggle('no', si); this.cartas.r.classList.toggle('no', si); }
-  quita() { this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; }
+  quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; }
 
   /** Letrero de lo que pasa MIENTRAS se juega: arriba, chico, para no tapar la pelea. */
   avisa(txt, sub = '', color = '', dur = 1.2) { this.grita(txt, sub, color, dur, 'arriba'); }

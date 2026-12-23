@@ -137,6 +137,7 @@ export class Publico {
     switch (e.e) {
       case 'ko': this.brinca(x, z, .95); break; case 'foeKo': this.brinca(x, z, .45); break; case 'bossKo': this.brinca(x, z, 1.2); this.ola(2); break;
       case 'hit': case 'deflect': case 'catch': this.brinca(x, z, .26); break; case 'goldTake': case 'dropLand': this.brinca(x, z, .55); break; case 'clank': this.brinca(x, z, .2); break;
+      case 'goal': this.brinca(x, z, 1.25); this.ola(e.fin ? 2 : 1); break; case 'save': this.brinca(x, z, .8); break; case 'ballBounce': if (e.what === 'poste' && e.v > 5) this.brinca(x, z, .7); break; case 'kick': if (e.fuerte) this.brinca(x, z, .4); break;
       case 'roundEnd': this.ola(1); break; case 'matchEnd': { this.fin = true; this.ola(1); const g = S.players?.[e.winner]; if (g) this.invade(g.x, g.z, S); break; }
       case 'press': if (e.st === 'down') this.susto(x, z, SUSTO.press); break; case 'laser': if (e.st === 'on') this.susto(0, z, SUSTO.laser); break; case 'gore': if (e.st === 'crash' || e.st === 'run') this.susto(x, z, 1); break;
       default: if (SUSTO[e.e]) this.susto(x, z, SUSTO[e.e]);
@@ -154,7 +155,7 @@ export class Publico {
     if (!this.n) return; const u = this.u; u.uT.value = (u.uT.value + dt) % 3600; for (const e of evs || []) this.evento(e, S);
     for (const b of u.uB.value) b.z = Math.min(99, b.z + dt); u.uSu.value.z = Math.min(99, u.uSu.value.z + dt);
     // ¿dónde está lo bueno? donde haya más gente viva, y con más peso quien carga el tiro
-    let x = 0, z = 0, w = 0; for (const p of S.players || []) if (p.alive && !p.benched) { const k = 1 + (p.charge || 0) * 2 + (p.gold ? 2 : 0); x += p.x * k; z += p.z * k; w += k; } if (S.boss) { x += S.boss.x * 5; z += S.boss.z * 5; w += 5; } if (w) { x /= w; z /= w; } const q = 1 - Math.exp(-3 * dt); this.mx += (x - this.mx) * q; this.mz += (z - this.mz) * q; u.uMira.value.set(this.mx, this.mz);
+    let x = 0, z = 0, w = 0; for (const p of S.players || []) if (p.alive && !p.benched) { const k = 1 + (p.charge || 0) * 2 + (p.gold ? 2 : 0); x += p.x * k; z += p.z * k; w += k; } if (S.boss) { x += S.boss.x * 5; z += S.boss.z * 5; w += 5; } if (S.ball) { x += S.ball.x * 9; z += S.ball.z * 9; w += 9; } if (w) { x /= w; z /= w; } const q = 1 - Math.exp(-3 * dt); this.mx += (x - this.mx) * q; this.mz += (z - this.mz) * q; u.uMira.value.set(this.mx, this.mz);
     const fin = this.fin && S.phase === 'matchEnd', tenso = S.phase === 'play' && (S.sudden || S.hot || S.boss) ? 1 : 0; if (this.fin && S.phase !== 'matchEnd') this.fin = false;
     if (this.olaN > 0) { this.olaT += dt / 1.7; if (this.olaT >= this.olaN + .25) this.olaN = 0; } u.uOla.value.set(this.olaT % 1, this.olaN > 0 ? Math.min(1, this.olaT * 6, (this.olaN + .25 - this.olaT) * 6) : 0);
     if (this.dentro) u.uInv.value = Math.min(1, u.uInv.value + Math.max(0, dt) / 1.25); const suave = 1 - Math.exp(-4 * dt); this.fiesta += ((fin && u.uInv.value > .3 ? 1 : 0) - this.fiesta) * suave; u.uFiesta.value = this.fiesta; u.uAnimo.value += ((tenso ? .8 : S.phase === 'countdown' ? .5 : .12) - u.uAnimo.value) * suave;

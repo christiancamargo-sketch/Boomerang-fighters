@@ -13,6 +13,7 @@
 //   referencia que va al principio de cada sprite.
 // ─────────────────────────────────────────────────────────────────────────────
 import { ARENA, JEFES, PEGA_JEFE, PRESTADAS, TECNICAS, reglaDe, CARTA_SUENA } from './mapa.js';
+import { sonidosFut } from './cascarita.js';
 
 const W = typeof window !== 'undefined' ? window : globalThis;
 const AC = () => W.AudioContext || W.webkitAudioContext || null;
@@ -566,9 +567,10 @@ const HAZ = {
   globoCae(e) { toca('puddle', { x: e.x, rate: 1.3, vol: 0.75 }); if (e.a && e.a.length) { toca('paint_ko', { x: e.x, rate: 1.4, vol: 0.45 }); if (voz(e.a[0])) gestoVoz(voz(e.a[0]), 'dolor', { x: e.x, rate: 1.18, vol: 0.35, delay: 0.03 }); } },
   sudden(e) { if (e.st === 1) { toca('sudden', {}); agacha(0.6, 1.0); toca('crowd_ooh', { delay: 0.3, vol: 0.7 }); } },
   countdown(e) { toca('cuenta', { rate: e.n <= 1 ? 1.122 : 1 }); agacha(0.4, 0.3); },
-  go() { toca('ya', {}); agacha(0.45, 0.45); },
+  go(e, S) { toca('ya', {}); agacha(0.45, 0.45); if (S && S.ball) toca('whistle', { delay: 0.05, vol: 0.7 }); },
   roundEnd(e, S) {
     if (S && S.stage) return;
+    if (S && S.ball && (e.reason === 'tiempo' || e.reason === 'lado')) for (let k = 0; k < 3; k++) toca('whistle', { delay: k * 0.24, vol: 0.8, force: true }); // silbatazo final
     toca('round_end', { delay: P.final ? 0.35 : 0, vol: 0.8 });
     if (e.winner >= 0 || e.team >= 0) P.rem = remate('ronda_ganada', { delay: 0.55 });
     if (voz(e.winner)) gestoVoz(voz(e.winner), 'porra', { delay: 1.0 });
@@ -578,7 +580,7 @@ const HAZ = {
     P.fin = ya();
     if (P.rem) { P.rem.stop(); P.rem = null; }
     const g = S && S.players && S.players[e.winner], hay = !!S && !!S.players && S.players.some((p) => p.kind === 'human');
-    const gano = P.gente.some((q) => q && q.local) ? P.gente.some((q, i) => q && q.local && (i === e.winner || (S.mode === 'equipos' && S.players[i] && S.players[i].team === e.team))) : (!hay || !g || g.kind === 'human' || e.team >= 0);
+    const gano = P.gente.some((q) => q && q.local) ? P.gente.some((q, i) => q && q.local && (i === e.winner || ((S.mode === 'equipos' || S.mode === 'cascarita') && S.players[i] && S.players[i].team === e.team))) : (!hay || !g || g.kind === 'human' || e.team >= 0);
     remate(gano ? 'victoria' : 'derrota', { delay: 0.2 });
   },
   stage(e) { P.fin = ya(); remate(e.ok ? 'victoria' : 'derrota', { delay: 0.35 }); },
@@ -631,6 +633,8 @@ const HAZ = {
   },
 };
 
+Object.assign(HAZ, sonidosFut({ toca, agacha, remate, gestoVoz, voz, mio }));
+
 /** Lo que no es un evento: giros de gorra, pasos, tic de la lata, segundos con la dorada, bandas… */
 function continuo(S, A) {
   const t = ya();
@@ -677,6 +681,7 @@ function continuo(S, A) {
       if (S.sudden) v = S.sudden === 1 ? 0.6 : 1;
       if (S.timeLeft != null && S.timeLeft <= 10 && S.timeLeft > 0) v = Math.max(v, 1);
       if (S.hot && S.hot.t < 4) v = Math.max(v, 0.7);
+      if (S.ball && S.ball.oro) v = 1; // gol de oro
     }
     if (v !== tension) audio.setTension(v);
   }
