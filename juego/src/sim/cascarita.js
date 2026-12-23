@@ -58,8 +58,8 @@ export function bandos(slots) {
   return n;
 }
 
-/** Media portería según cuántos la cuidan: solito, portería chica; y si son menos que los otros, tantito más. */
-const bocaDe = (base, cuidan, atacan) => Math.round(base * (cuidan < 2 ? 0.66 : 1) * clamp(Math.sqrt(cuidan / atacan), 0.8, 1) * 20) / 20;
+/** Ancho de la portería según cuántos la cuidan: solito, chica; si son menos que los otros se achica más y si son más, crece tantito. */
+const bocaDe = (base, cuidan, atacan) => Math.round(base * (cuidan < 2 ? 0.66 : 1) * clamp(Math.sqrt(cuidan / atacan), 0.75, 1.15) * 20) / 20;
 
 /** La arena con porterías. Mismo formato que ARENAS[id], más `xg`, `bocas`, `cancha` y `saque`. n = [cuántos a la izquierda, a la derecha]. */
 export function canchaDe(id, n = [2, 2]) {
@@ -214,7 +214,7 @@ export class Cascarita {
   /** Segundos en el piso: el equipo con menos gente se levanta más rápido. */
   espera(team) {
     const n = [0, 0]; for (const p of this.m.state.players) n[p.team]++;
-    return TUNING.stage.respawn * clamp(n[team] / Math.max(1, n[1 - team]), 0.6, 1);
+    return TUNING.stage.respawn * clamp((n[team] / Math.max(1, n[1 - team])) ** 1.5, 0.45, 1);
   }
 
   fin(team, reason) {

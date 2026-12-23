@@ -1,12 +1,12 @@
 // Cascarita: miles de balonazos al azar sin nadie que los toque. ¿Queda algún rincón de donde no se pueda sacar?
-//   node pruebas/cascarita_tiros.mjs [tiros por arena=600] [arena]
+//   node pruebas/cascarita_tiros.mjs [tiros por arena=600] [arena|todas] [equipos=1-1]   (4-3: cuatro contra tres, con sus porterías)
 import { createMatch, ARENA_IDS } from '../src/sim/index.js';
 import { FUT } from '../src/sim/cascarita.js';
 import { Rng } from '../src/sim/rng.js';
 
-const [N = 600, SOLO] = process.argv.slice(2), PR = 0.45; let malos = 0, tot = 0;
+const [N = 600, CUAL = 'todas', EQ = '1-1'] = process.argv.slice(2), SOLO = CUAL === 'todas' ? '' : CUAL, EQUIPOS = EQ.split('-').flatMap((n, t) => Array(+n).fill(t)), PR = 0.45; let malos = 0, tot = 0;
 for (const arena of SOLO ? [SOLO] : ARENA_IDS) {
-  const m = createMatch({ mode: 'cascarita', arena, seed: 5, intro: 0, slots: [0, 1].map((team) => ({ kind: 'human', team })) }), S = m.state, b = S.ball, e = m.esc, r = new Rng(4242), c = { gol: 0, hoyo: 0, reposo: 0, rueda: 0 }, enc = []; let minimo = 9;
+  const m = createMatch({ mode: 'cascarita', arena, seed: 5, intro: 0, slots: EQUIPOS.map((team) => ({ kind: 'human', team })) }), S = m.state, b = S.ball, e = m.esc, r = new Rng(4242), c = { gol: 0, hoyo: 0, reposo: 0, rueda: 0 }, enc = []; let minimo = 9;
   for (let q = 0; q < +N; q++) {
     m.takeEvents(); S.players.forEach((p) => { p.alive = false; p.respawnT = 0; }); S.phase = 'play'; S.timeLeft = 99; S.result = null; S.teamScore = [0, 0]; S.freeze = 0; m.fut.reinicia(); m.fut.tiro = null;
     const [x, z] = e.puntoLibre(r, 0.8, 0.9), v = r.range(3, FUT.vmax), a = r.range(0, 6.2832); Object.assign(b, { x, z, y: 0, vx: Math.cos(a) * v, vz: Math.sin(a) * v, st: 'juego', t: 0 });

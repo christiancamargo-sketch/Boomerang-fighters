@@ -113,7 +113,7 @@ test('un gorrazo tumba 2.5 s y reaparece en su mitad', () => {
 test('porterías: quien va solito cuida una más chica; todas caben y están libres', () => {
   assert.ok(defDe('cascarita', 'cafe', humanos(2)).bocas[0] < 3.8); const d = defDe('cascarita', 'cafe', [{ team: 0 }, { team: 1 }, { team: 1 }]);
   assert.ok(d.bocas[0] < d.bocas[1]); assert.equal(defDe('gorrazo', 'cafe').goles, undefined);
-  for (const id of ARENA_IDS) for (const n of [[1, 1], [1, 2], [4, 4]]) {
+  for (const id of ARENA_IDS) for (const n of [[1, 1], [1, 2], [2, 1], [2, 3], [4, 3], [4, 4]]) {
     const c = canchaDe(id, n), e = new Escenario(c);
     assert.equal(c, canchaDe(id, n), 'se reutiliza');
     for (const s of [-1, 1]) assert.ok(e.holgura(s * (c.xg - 1.2), 0) >= FUT.r && e.orilla(s * (c.xg - 1.5), 0) > 1, `${id}: algo tapa la portería`);
@@ -142,4 +142,12 @@ test('de 2 a 8 jugadores, las cuatro dificultades y las nueve arenas: estado san
     let t = 0; for (; m.state.phase !== 'matchEnd' && t < 60 * 60 * 5; t++) { m.step(null); m.takeEvents(); if (t % 60 === 0) revisa(m, `${arena} ${n}`); }
     assert.equal(m.state.phase, 'matchEnd', `${arena} no terminó`); assert.equal(m.state.players.filter((p) => p.team === m.state.result.team).every((p) => p.wins === 1), true);
   });
+});
+
+test('con número impar, el equipo con uno más no arrasa', () => {
+  const g = [0, 0]; for (let k = 0; k < 72; k++) {
+    const n = [3, 5, 7][k % 3], m = createMatch({ mode: 'cascarita', arena: ARENA_IDS[k % 9], seed: 400 + k * 31, intro: 0, slots: Array.from({ length: n }, (_, i) => ({ kind: 'bot', team: (i + k) % 2, difficulty: 'normal' })) });
+    for (let t = 0; t < 60 * 420 && m.state.phase !== 'matchEnd'; t++) { m.step([]); m.takeEvents(); } g[m.state.result.team === k % 2 ? 0 : 1]++;
+  }
+  assert.ok(g[0] <= 50 && g[1] <= 46, `ganó el equipo grande ${g[0]} y el chico ${g[1]}`);
 });
