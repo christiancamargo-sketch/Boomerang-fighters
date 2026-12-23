@@ -17,34 +17,39 @@ const MAXG = 24, MAXC = 8, MAXL = 24, ESC = 1.2; // ESC: igual que en mundo.js
 
 export class EscenaCartas {
   /** retrato: (j, listo) → manda a pedir la foto de esa persona y llama listo(img) cuando ya está. */
-  constructor(mundo, { retrato, banqueta } = {}) { this.M = mundo; this.K = NEUTRO; this.f = { tam: 1, cab: 1, gor: 1, man: 1, luna: 0, hielo: 0, osc: 0 }; this.aro = 1; this.luz = new Map(); this.cal = new Map(); this.pint = new Map(); this.copias = new Map(); this.ojos = []; if (banqueta && retrato) this._atlas(retrato); }
+  constructor(mundo, { retrato, banqueta } = {}) { this.M = mundo; this.K = NEUTRO; this.f = { tam: 1, cab: 1, gor: 1, man: 1, luna: 0, hielo: 0, osc: 0 }; this.aro = 1; this.luz = new Map(); this.cal = new Map(); this.gua = new Map(); this.pint = new Map(); this.copias = new Map(); this.ojos = []; if (banqueta && retrato) this._atlas(retrato); }
 
   ronda() { this.luz.clear(); this.cal.clear(); this.pint.clear(); for (const c of this.copias.values()) c.visible = false; }
 
   // ── Cada cuadro ──
   cuadro(S, dt) {
     const M = this.M, K = this.K = modsDe(S), f = this.f, t = M.t, v = 7;
-    f.tam = damp(f.tam, K.tam, v, dt); f.cab = damp(f.cab, K.cabeza, v, dt); f.gor = damp(f.gor, K.id === 'gigante' ? 2.05 : K.id === 'chiquitos' ? .95 : 1, v, dt); f.man = damp(f.man, K.golpe ? 1.9 : 1, v, dt); f.luna = damp(f.luna, K.luna ? 1 : 0, 4, dt); f.hielo = damp(f.hielo, K.hielo ? 1 : 0, 3, dt); f.osc = damp(f.osc, K.oscuro ? 1 : 0, 3.2, dt); this.aro = K.tam < 1 ? .72 : K.cabeza > 1 ? 1.12 : 1;
+    f.tam = damp(f.tam, K.tam, v, dt); f.cab = damp(f.cab, K.cabeza, v, dt); f.gor = damp(f.gor, K.id === 'gigante' ? 2.05 : K.id === 'chiquitos' ? .95 : 1, v, dt); f.man = damp(f.man, K.golpe ? 2 : 1, v, dt); f.luna = damp(f.luna, K.luna ? 1 : 0, 4, dt); f.hielo = damp(f.hielo, K.hielo ? 1 : 0, 3, dt); f.osc = damp(f.osc, K.oscuro ? 1 : 0, 3.2, dt); this.aro = K.tam < 1 ? .72 : K.cabeza > 1 ? 1.12 : 1;
     this.toco ||= K !== NEUTRO; if (this.toco) { this._muñecos(S, dt, t); this._gorras(S, dt, t); this._hielo(t); this._noche(S, dt, t); if (K === NEUTRO && f.osc < .01 && f.hielo < .01 && Math.abs(f.tam - 1) + Math.abs(f.cab - 1) + Math.abs(f.gor - 1) + Math.abs(f.man - 1) + f.luna < .01) { this._deja(); this.toco = false; } }
     for (const [i, p] of this.pint) { const j = M.jug.get(i); p.t -= dt; if (!j || p.t <= 0 || !j.vivo) { this.pint.delete(i); continue; } if (!j.m.muerto) j.m.destello(.62 * Math.min(1, p.t / .7), p.c); if (R() < dt * 9) M.fx.gotas.suelta(j.x + (R() - .5) * .5, .9 + R() * .5, j.z + (R() - .5) * .5, 0, .4, 0, .05, p.c, 0); }
     this._banqueta(S, dt, t); this._globos(S, t);
   }
   /** Todo de regreso a su tamaño exacto. */
-  _deja() { for (const v of this.M.jug.values()) { v.m.root.scale.setScalar(ESC); for (const b of ['head', 'handL', 'handR']) v.m.B(b).scale.setScalar(1); } if (this.hie) this.hie.visible = false; if (this.noc) this.noc.visible = false; }
+  _deja() { for (const v of this.M.jug.values()) { v.m.root.scale.setScalar(ESC); v.m.B('head').scale.setScalar(1); v.m.eje.position.x = 0; this._guantes(v, 0); } if (this.hie) this.hie.visible = false; if (this.noc) this.noc.visible = false; }
 
   _muñecos(S, dt, t) {
     const M = this.M, K = this.K, f = this.f, jugando = S.phase === 'play';
     for (const v of M.jug.values()) {
       const p = S.players[v.j.i], m = v.m; if (!p) continue; m.root.scale.setScalar(ESC * f.tam); if (m.muerto || p.benched || !p.alive) { const c = this.copias.get(v.j.i); if (c) c.visible = false; continue; }
-      m.B('head').scale.setScalar(f.cab); m.B('handL').scale.setScalar(f.man); m.B('handR').scale.setScalar(f.man); if (f.gor !== 1) { m.gorra.scale.multiplyScalar(f.gor); if (m.gorra.parent === m.socket) m.gorra.position.y += (f.gor - 1) * .05; }
+      m.B('head').scale.setScalar(f.cab); this._guantes(v, f.man - 1); if (f.gor !== 1) { m.gorra.scale.multiplyScalar(f.gor); if (m.gorra.parent === m.socket) m.gorra.position.y += (f.gor - 1) * .05; }
       const sp = Math.hypot(p.vx, p.vz); let y = 0;
       if (f.luna > .01) { v.lun = (v.lun ?? v.j.i * 1.3) + dt * (1.7 + Math.min(sp, 6) * .42); y = f.luna * (.10 + .06 * Math.sin(t * 1.6 + v.j.i) + Math.abs(Math.sin(v.lun)) * Math.min(1, sp / 3.5) * .85 + (p.dash > 0 ? .3 : 0)); v.alto = damp(v.alto || 0, y, 10, dt); m.root.position.y = v.alto; m.eje.rotation.z = Math.sin(t * 1.2 + v.j.i) * .07 * f.luna; }
       if (v.et.visible) v.et.position.y = 2.28 * ESC * f.tam + (f.cab - 1) * 1.25 + (f.gor - 1) * .75 + (v.alto || 0) * (f.luna > .01 ? 1 : 0) + (v.et.position.y - 2.28 * ESC);
       if (!jugando) { this._doble(S, v, p, f, t); continue; }
       if (K.hielo && sp > 2 && R() < dt * 26) M.fx.part.pon({ tipo: 0, x: v.x + (R() - .5) * .4, y: .08, z: v.z + (R() - .5) * .4, vx: -p.vx * .15, vy: .5 + R() * .6, vz: -p.vz * .15, s0: .12, s1: .4, vida: .45, color: '#e4f7ff', al: .75 });
-      if (K.id === 'turbo') { if (sp > 5) M.estelas.punto(`tb${v.j.i}`, v.x, .5, v.z, M.colorDe(v.j.i), .34); if (R() < dt * 5) M.fx.humo(v.x, 1.9, v.z, 1, '#ffffff', .22, .5, .5); }
+      if (K.id === 'turbo') { m.eje.rotation.z += Math.sin(t * 74 + v.j.i) * .035; m.eje.position.x = Math.sin(t * 61 + v.j.i * 2) * .018; if (sp > 3.2) M.estelas.punto(`tb${v.j.i}`, v.x, .62, v.z, M.colorDe(v.j.i), .8); if (sp > 6 && R() < dt * 16) M.fx.part.pon({ tipo: 2, x: v.x + (R() - .5) * .6, y: .3 + R() * 1.3, z: v.z + (R() - .5) * .6, vx: -p.vx * .5, vy: 0, vz: -p.vz * .5, s0: .3, s1: .05, vida: .22, color: '#fff3d0', sigue: 1, ad: 1, brillo: 1.6 }); if (R() < dt * 6) M.fx.humo(v.x, 2.1, v.z, 1, '#ffffff', .24, .5, .6); }
       this._doble(S, v, p, f, t);
     }
+  }
+  /** A mano limpia: guantes de box de vinil, uno en cada mano. */
+  _guantes(v, k) {
+    let g = this.gua.get(v.j.i); if (k < .02) { if (g) g[0].visible = g[1].visible = false; return; }
+    if (!g) { g = [guante(-1), guante(1)]; v.m.B('handL').add(g[0]); v.m.B('handR').add(g[1]); this.gua.set(v.j.i, g); } for (const x of g) { x.visible = true; x.scale.setScalar(k * (1 + Math.max(0, Math.sin(this.M.t * 8 + v.j.i)) * .05)); }
   }
   /** Dos por uno: la segunda gorra va encima de la primera; si la tuya anda volando, te queda la copia. */
   _doble(S, v, p, f, t) {
@@ -113,23 +118,23 @@ export class EscenaCartas {
     for (const b of l) {
       let c = this.cal.get(b.i); if (!c) { c = { x: b.x, z: b.z, t: 0, f: 0, sp: 0, tir: 9, lado: 1 }; this.cal.set(b.i, c); } const ax = c.x, az = c.z, lejos = Math.hypot(b.x - c.x, b.z - c.z) > 2.5; c.x = lejos ? b.x : damp(c.x, b.x, 26, dt); c.z = lejos ? b.z : damp(c.z, b.z, 26, dt); c.t += dt; c.tir += dt; const v = dt > 0 && !lejos ? Math.hypot(c.x - ax, c.z - az) / dt : 0; c.sp = damp(c.sp, v, 12, dt); c.f += dt * (3 + c.sp * 1.7); if (Math.abs(c.x - ax) > .002) c.lado = Math.sign(c.x - ax);
       const e = Math.min(1, c.t / .34), pop = 1 + 2.7 * (e - 1) ** 3 + 1.7 * (e - 1) ** 2, anda = Math.min(1, c.sp / 4), tiro = c.tir < .3 ? Math.sin(c.tir / .3 * Math.PI) : 0, brinco = Math.abs(Math.sin(c.f)) * .16 * anda + (fin ? Math.abs(Math.sin(t * 7 + b.i)) * .14 : 0), q = 1 + (1 - Math.abs(Math.sin(c.f))) * -.09 * anda + tiro * .18 - b.charge * .13 + Math.sin(t * 2.6 + b.i) * .015, gir = -c.lado * anda * .10 + Math.sin(c.f) * .11 * anda + (b.charge > 0 ? Math.sin(t * 40) * .03 * b.charge : 0) - Math.cos(b.face) * (tiro * .28 - b.charge * .16);
-      this.aC.a.setXYZW(n, c.x, .06 + brinco, c.z, 1.52 * Math.max(.01, pop)); this.aC.b.setXYZW(n, 1 / Math.sqrt(q), q, gir, b.i); n++;
+      this.aC.a.setXYZW(n, c.x, .06 + brinco, c.z, 2.2 * Math.max(.01, pop)); this.aC.b.setXYZW(n, 1 / Math.sqrt(q), q, gir, b.i); n++;
     }
     this.mC.geometry.instanceCount = n; this.aC.a.needsUpdate = this.aC.b.needsUpdate = true;
-    for (const b of l) { const v = M.jug.get(b.i); if (!v?.j.local || M.sinNombres) continue; const c = this.cal.get(b.i), s = v.et.userData.s; v.et.visible = true; v.et.position.set(c.x, 1.72 + Math.abs(Math.sin(t * 4)) * .08, c.z); v.et.scale.set(s.x * 1.12, s.y * 1.12, 1); }
+    for (const b of l) { const v = M.jug.get(b.i); if (!v?.j.local || M.sinNombres) continue; const c = this.cal.get(b.i), s = v.et.userData.s; v.et.visible = true; v.et.position.set(c.x, 2.42 + Math.abs(Math.sin(t * 4)) * .08, c.z); v.et.scale.set(s.x * 1.12, s.y * 1.12, 1); }
   }
   _globos(S, t) {
     const l = S.globos || [], en = S.banqueta || []; if (!l.length && !en.length) { if (this.mG) this.mG.count = 0; return; } if (!this.mG) { this.mG = new THREE.InstancedMesh(geoGlobo(), new THREE.MeshStandardMaterial({ roughness: .16, envMapIntensity: 1.3 }), MAXG); this.mG.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXG * 3), 3); this.mG.frustumCulled = false; this.mG.castShadow = true; this.mG.renderOrder = 6; this.M.escena.add(this.mG); }
     let n = 0; const pon = (x, y, z, s, ry, rz, c) => { if (n >= MAXG) return; _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rz, ry, rz * .6)), _s.set(s, s * (1 + Math.sin(t * 16 + n) * .07), s)); this.mG.setMatrixAt(n, _m); this.mG.setColorAt(n, c); n++; };
-    for (const g of l) { const k = clamp(g.t / g.dur, 0, 1), d = Math.hypot(g.x - g.x0, g.z - g.z0); pon(g.x0 + (g.x - g.x0) * k, .75 * (1 - k) + .15 + (1.9 + d * .17) * 4 * k * (1 - k), g.z0 + (g.z - g.z0) * k, 1.12, t * 5, t * 7 + g.id, this.M.colorDe(g.by)); }
-    if (S.phase === 'play') for (const b of en) { if (b.cd > .25) continue; const c = this.cal.get(b.i); if (c) pon(c.x + Math.cos(b.face) * .5 - Math.cos(b.face) * b.charge * .55, .92 + b.charge * .5, c.z + .12 + Math.sin(b.face) * .2, (.62 + b.charge * .5) * clamp(1 - b.cd * 4, .05, 1), 0, Math.sin(t * 5) * .15, this.M.colorDe(b.i)); }
+    for (const g of l) { const k = clamp(g.t / g.dur, 0, 1), d = Math.hypot(g.x - g.x0, g.z - g.z0); pon(g.x0 + (g.x - g.x0) * k, .75 * (1 - k) + .15 + (1.5 + d * .09) * 4 * k * (1 - k), g.z0 + (g.z - g.z0) * k, 2, t * 5, t * 7 + g.id, this.M.colorDe(g.by)); }
+    if (S.phase === 'play') for (const b of en) { if (b.cd > .25) continue; const c = this.cal.get(b.i); if (c) pon(c.x + Math.cos(b.face) * .72 - Math.cos(b.face) * b.charge * .8, 1.2 + b.charge * .75, c.z + .12 + Math.sin(b.face) * .2, (1.15 + b.charge * .75) * clamp(1 - b.cd * 4, .05, 1), 0, Math.sin(t * 5) * .15, this.M.colorDe(b.i)); }
     this.mG.count = n; this.mG.instanceMatrix.needsUpdate = true; this.mG.instanceColor.needsUpdate = true;
   }
 
   // ── Marcas del piso ──
   marcas(S, A, V) {
     const t = this.M.t, en = S.banqueta || [], ciclo = espera(en.length || 1); for (const g of S.globos || []) V.circulo(g.x, g.z, BANQUETA.r * (.55 + .45 * clamp(g.t / g.dur, 0, 1)), clamp(g.t / g.dur, 0, 1), this.M.colorDe(g.by), .95);
-    for (const b of en) { const c = this.cal.get(b.i) || b, v = this.M.jug.get(b.i), col = this.M.colorDe(b.i), yo = !!v?.j.local; A.pon(c.x, c.z, .74, b.face, clamp(b.cd / ciclo, 0, 1), yo, col, t); if (!yo || S.phase !== 'play') continue; const [x, z] = dondeCae(S, b), l = Math.hypot(x - c.x, z - c.z), al = b.cd > 0 ? .3 : .95; V.mira(c.x, c.z, Math.atan2(z - c.z, x - c.x), Math.max(1.3, l - .5), col, al); V.circulo(x, z, BANQUETA.r * (b.cd > 0 ? .6 : 1), 0, col, al); }
+    for (const b of en) { const c = this.cal.get(b.i) || b, v = this.M.jug.get(b.i), col = this.M.colorDe(b.i), yo = !!v?.j.local; A.pon(c.x, c.z, .86, b.face, clamp(b.cd / ciclo, 0, 1), yo, col, t); if (!yo || S.phase !== 'play') continue; const [x, z] = dondeCae(S, b), l = Math.hypot(x - c.x, z - c.z), al = b.cd > 0 ? .3 : .95; V.mira(c.x, c.z, Math.atan2(z - c.z, x - c.x), Math.max(1.3, l - .5), col, al); V.circulo(x, z, BANQUETA.r * (b.cd > 0 ? .6 : 1), 0, col, al); }
   }
 
   /** Cámara: tu lugar en la orilla también cuenta. */
@@ -146,11 +151,16 @@ export class EscenaCartas {
     }
   }
 
-  dispose() { for (const c of this.copias.values()) { c.removeFromParent(); c.children.forEach((m) => m.material.dispose()); } for (const o of [this.hie, this.noc, this.mC, this.mG]) if (o) { o.removeFromParent(); o.material.dispose(); if (o !== this.mG) o.geometry.dispose(); else o.dispose(); } for (const o of this.ojos) o.removeFromParent(); this.tx?.dispose(); this.tx = null; }
+  dispose() { for (const c of this.copias.values()) { c.removeFromParent(); c.children.forEach((m) => m.material.dispose()); } for (const o of [this.hie, this.noc, this.mC, this.mG]) if (o) { o.removeFromParent(); o.material.dispose(); if (o !== this.mG) o.geometry.dispose(); else o.dispose(); } for (const o of this.ojos) o.removeFromParent(); for (const g of this.gua.values()) for (const x of g) x.removeFromParent(); this.tx?.dispose(); this.tx = null; }
 }
 
 
-let _gGlobo = null, _gOjos = null, _mOjos = null;
+let _gGlobo = null, _gOjos = null, _mOjos = null, _gGua = null, _mGua = null;
+const tinte = (g, c) => { g = g.toNonIndexed(); const n = g.attributes.position.count, k = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.set(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(k, 3)); return g; };
+function guante(lado) {
+  if (!_gGua) { const rojo = [.62, .012, .012], bl = [.9, .88, .83], a = new THREE.SphereGeometry(.21, 16, 12).scale(1, 1.08, 1.12).translate(0, -.13, .03), d = new THREE.SphereGeometry(.095, 10, 8).scale(1, 1.25, 1).translate(.17, -.08, .1), p = new THREE.CylinderGeometry(.125, .145, .12, 14).translate(0, .085, 0); _gGua = mergeGeometries([tinte(a, rojo), tinte(d, rojo), tinte(p, bl)]); _mGua = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .28, clearcoat: .6, clearcoatRoughness: .2 }); }
+  const m = new THREE.Mesh(_gGua, _mGua); m.castShadow = true; m.frustumCulled = false; if (lado < 0) m.rotation.y = Math.PI * .5; return m;
+}
 /** Globo con nudo: se comparte entre partidas. */
 function geoGlobo() { if (_gGlobo) return _gGlobo; const a = new THREE.SphereGeometry(.25, 16, 12), p = a.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > 0 ? 1 : 1 + y * .35; p.setXYZ(i, p.getX(i) * k, y * 1.12, p.getZ(i) * k); } a.computeVertexNormals(); const b = new THREE.ConeGeometry(.075, .1, 8).translate(0, -.32, 0); _gGlobo = mergeGeometries([a.toNonIndexed(), b.toNonIndexed()]); return _gGlobo; }
 function ojos() {

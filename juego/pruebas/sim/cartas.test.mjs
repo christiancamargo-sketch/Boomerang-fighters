@@ -90,6 +90,12 @@ test('en Lata Caliente no salen las que ahí no tienen chiste; sin latas de téc
   for (let k = 0; k < 40; k++) assert.ok(!g.cartas._saca().includes('latas'));
 });
 
+test('de a dos no salen Gorra metiche ni Doble café (acababan la ronda en un parpadeo)', () => {
+  const m = createMatch({ mode: 'gorrazo', arena: 'cafe', seed: 5, points: 99, slots: bots(2), rules: { cartas: true } }), v = new Set();
+  for (let k = 0; k < 24; k++) for (const id of m.cartas._saca()) v.add(id);
+  assert.ok(v.size >= 12); assert.ok(!v.has('metiche') && !v.has('turbo'));
+});
+
 test('la Reta, el Reto del día y la historia no llevan cartas aunque se pidan', () => {
   for (const c of [{ mode: 'reta', arena: 'cafe' }, { mode: 'pinta', arena: 'cafe' }, { mode: 'historia', stage: 'c1n1' }]) assert.equal(createMatch({ ...c, seed: 1, slots: bots(2), rules: { cartas: true } }).cartas.toca(), false, c.mode);
 });

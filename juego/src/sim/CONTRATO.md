@@ -258,7 +258,7 @@ Con `rules.cartas` en gorrazo, equipos y lata, al acabar cada ronda (menos la ú
 - **Efectos:** cada carta son números sobre `NEUTRO`; la partida los lee de `this.K`, la pantalla y la predicción del celular con `modsDe(state)`. `rules.carta: 'hielo'` deja una fija toda la partida y sin fase de escoger (pruebas y retos).
 - En «Dos por uno» se traen dos gorras: `hasCap` sigue en `true` al lanzar la primera; trae las dos si `hasCap` y su gorra (`id = i + 1`) no está en `caps`. La segunda viaja como `ghost`.
 
-`node pruebas/sim/medir-cartas.mjs 45 4` (4 bots de los cuatro niveles, todos los escenarios): mediana de ronda entre 6.8 s (Doble café) y 15.4 s (Con todo y parche), sin carta 8.7; ninguna pasa de 45 s ni tiene más de 2 % de empates, y el orden de quién gana más sigue siendo el de los niveles.
+`node pruebas/sim/medir-cartas.mjs 45 4` (4 bots de los cuatro niveles, todos los escenarios): mediana de ronda entre 6.8 s (Doble café) y 15.4 s (Bien parchados), sin carta 8.7; ninguna pasa de 45 s ni tiene más de 2 % de empates, y el orden de quién gana más sigue siendo el de los niveles.
 
 ## 13. La banqueta (`banqueta.js`)
 
