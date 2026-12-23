@@ -19,16 +19,28 @@ Este documento manda. Si el código y la spec no coinciden, se corrige uno de lo
 | `gorrazo` | ¡Gorrazo! | Último en pie gana la ronda. A N puntos. | 2–8 |
 | `equipos` | Crew vs Crew | Igual, por equipos (2v2, 3v3, 4v4). Sin fuego amigo. | 2–8 |
 | `pinta` | Pinta la Barda | 90 s. Tu gorra pinta el piso por donde vuela; un KO suelta un manchón grande de tu color. Se reaparece a los 2 s. Gana quien tenga más piso. | 2–8 (solos o equipos) |
+| `cascarita` | Cascarita | Futbol de la calle por equipos: un balón gigante que se mueve con el cuerpo, el golpe y a gorrazos. A 3 goles o 2 minutos; empate = gol de oro. Quien cae se levanta a los 2.5 s. | 2–8 |
 | `dorada` | La Gorra Dorada | Una gorra dorada en el centro. Quien la trae puesta suma 1 punto por segundo, pero no puede lanzar (solo golpe/empujón y dash). KO = la suelta. Gana quien llegue a 30. Se reaparece a los 2 s. | 2–8 |
 | `lata` | Lata Caliente | La lata se pega a alguien y explota; gorrazos y golpes la pasan. | 3–8 |
 | `reta` | La Reta | 1 contra 1, el ganador se queda. | 2–8 |
-| `copa` | Copa INKCAP | Torneo: 5 rondas que mezclan modos y arenas al azar; puntos por lugar (gana la copa quien junte más). La maneja la capa de juego: la sim solo corre cada partida. | 2–8 |
+| `copa` | Copa INKCAP | Torneo: 6 pruebas que mezclan modos y arenas, con cartas locas en las que van por rondas; puntos por lugar (gana la copa quien junte más). La maneja la capa de juego: la sim solo corre cada partida. | 2–8 |
 | `diario` | Reto del Día | Tú contra 3 bots difíciles, misma arena y regla para todos hoy. | 1 |
 | `aguante` | Aguante | Cooperativo, oleadas sin fin de Genéricos; ¿cuánto duran? | 1–4 |
 | `historia` | Historia | Campaña, 1–4 en cooperativo. | 1–4 |
 | `practica` | Entrenamiento | Tutorial guiado + arena libre con muñecos de prueba. | 1 |
 
 Se conservan todas las reglas de v0.2/v0.3: una pega = KO, la gorra regresa, muerte súbita a los 20 s (solo en `gorrazo`, `equipos`, `reta`), empujón sin gorra, "Te la regreso", clank, gorra caída que vuelve a los 3 s, atraparla en dash recarga el dash, vacíos con crédito, caja DROP, 6 latas de técnica.
+
+### 1.1 Lo que se agregó en la segunda etapa
+
+- **Cartas locas** (`src/sim/cartas.js`, `src/datos/cartas.js`): 15 cartas. Entre rondas, quien va en último lugar escoge una de tres y la siguiente ronda cambia para todos. La primera ronda va sin carta. Encendidas de fábrica en `gorrazo` y en la Copa.
+- **La banqueta:** quien queda fuera camina por la orilla y avienta globos de pintura que manchan, empujan poquito y alentan; no eliminan. Medido con bots, no cambia quién gana.
+- **La burla** (`src/sim/burla.js`): 1.15 s de baile sin defensa. Terminarla con un rival a menos de 6.5 m deja el siguiente tiro a tope.
+- **La jugada** (`src/app/jugada.js`): repetición de unos 4 s del mejor golpe. Por Wi-Fi se salta por votos.
+- **Premios chistosos** (`src/app/chistes.js`): hasta 4 por partida, uno por persona, calculados de lo que pasó.
+- **Escenarios vivos** (`src/render/publico.js`, `vivos.js`, `clima.js`): público de juguete, animalitos que reaccionan y tres ambientes de hora y clima por arena. La semilla de la partida decide cuál, así todos ven lo mismo.
+- **Ambiente sonoro** (`src/audio/ambiente.js`): lluvia, grillos, viento, gente y máquinas tejidos por código según arena y clima.
+- **Bots con genio propio** (`src/sim/genios.js`): cada personaje pelea distinto dentro de la misma dificultad.
 
 ## 2. Historia: «La Tinta Madre»
 
