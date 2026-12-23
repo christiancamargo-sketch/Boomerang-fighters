@@ -37,14 +37,14 @@ function geoJuguete(fino) {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * (nu + 1) + i, d = a + nu + 1; if (j > 0 || v0 > 0) I.push(a, d, a + 1); if (j < nv - 1 || v1 < 1) I.push(a + 1, d, d + 1); }
   };
   const k = fino ? 1 : 0; const R = (a, b) => (k ? a : b);
-  elip([0, .265, 0], [.165, .215, .145], R(8, 6), R(5, 4), 1, 0, { oc: .95 }); // cuerpo
-  for (const s of [-1, 1]) { elip([s * .085, .055, .035], [.072, .058, .105], 5, 3, 5, 6, { oc: .8 }); elip([s * .205, .27, .02], [.052, .125, .056], 5, 3, 1, s < 0 ? 2 : 3, { giro: s * .42 }); elip([s * .262, .165, .03], [.052, .05, .052], 5, 3, 0, s < 0 ? 2 : 3); elip([s * .19, .835, -.02], [.088, .092, .05], R(6, 5), R(4, 3), 0, s < 0 ? 5 : 7); }
-  elip([0, .625, 0], [.278, .25, .252], R(12, 9), R(7, 5), 0, 1); // cabeza
-  elip([0, .555, .205], [.118, .082, .075], R(7, 5), 3, 4, 1, { oc: 1.1 }); // hociquito
+  elip([0, .265, 0], [.165, .215, .145], R(12, 6), R(7, 4), 1, 0, { oc: .95 }); // cuerpo
+  for (const s of [-1, 1]) { elip([s * .085, .055, .035], [.072, .058, .105], 5, 3, 5, 6, { oc: .8 }); elip([s * .205, .27, .02], [.052, .125, .056], R(8, 5), R(5, 3), 1, s < 0 ? 2 : 3, { giro: s * .42 }); elip([s * .262, .165, .03], [.052, .05, .052], R(8, 5), R(5, 3), 0, s < 0 ? 2 : 3); elip([s * .19, .835, -.02], [.088, .092, .05], R(10, 5), R(6, 3), 0, s < 0 ? 5 : 7); }
+  elip([0, .625, 0], [.278, .25, .252], R(20, 9), R(11, 5), 0, 1); // cabeza (en la fiesta del final se ve de cerca: con pocos lados se notaba el polígono)
+  elip([0, .555, .205], [.118, .082, .075], R(10, 5), R(5, 3), 4, 1, { oc: 1.1 }); // hociquito
   elip([0, .592, .272], [.034, .025, .02], 5, 2, 3, 1); // nariz
   for (const s of [-1, 1]) elip([s * .108, .658, .224], [.031, .046, .022], 5, 3, 3, 8); // ojos
-  elip([0, .652, -.006], [.292, .262, .270], R(12, 9), R(4, 2), 2, 4, { v1: .5, oc: 1.05 }); // gorra
-  { const b = P.length / 3, n = R(6, 4); for (const [cara, y] of [[1, .668], [-1, .650]]) for (let i = 0; i <= n; i++) { const a = (i / n - .5) * Math.PI * .92, x = Math.sin(a), z = Math.cos(a); P.push(x * .272, y, z * .235, x * .235, y - .012 - x * x * .03, .19 + z * .235); N.push(0, cara, .12, 0, cara, .25); A.push(2, 4, cara > 0 ? .92 : .5, 2, 4, cara > 0 ? 1 : .55); } const f = (n + 1) * 2; for (let i = 0; i < n; i++) { const a = b + i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); const d = a + f; I.push(d, d + 2, d + 1, d + 2, d + 3, d + 1); } }
+  elip([0, .652, -.006], [.292, .262, .270], R(20, 9), R(6, 2), 2, 4, { v1: .5, oc: 1.05 }); // gorra
+  { const b = P.length / 3, n = R(10, 4); for (const [cara, y] of [[1, .668], [-1, .650]]) for (let i = 0; i <= n; i++) { const a = (i / n - .5) * Math.PI * .92, x = Math.sin(a), z = Math.cos(a); P.push(x * .272, y, z * .235, x * .235, y - .012 - x * x * .03, .19 + z * .235); N.push(0, cara, .12, 0, cara, .25); A.push(2, 4, cara > 0 ? .92 : .5, 2, 4, cara > 0 ? 1 : .55); } const f = (n + 1) * 2; for (let i = 0; i < n; i++) { const a = b + i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); const d = a + f; I.push(d, d + 2, d + 1, d + 2, d + 3, d + 1); } }
   elip([0, 1.10, .04], [.40, .26, .40], R(10, 8), 2, 2, 9, { v1: .5, oc: 1.05 }); elip([.12, .82, .06], [.016, .30, .016], 4, 2, 3, 9); // paraguas (solo cuando llueve)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); GEO[fino] = g; return g.clone();
 }

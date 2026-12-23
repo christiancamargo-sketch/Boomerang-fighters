@@ -2,7 +2,7 @@
 // HUD: marcador, reloj, objetivo, jefe, cuenta regresiva, letreros de KO, tutorial y pistas.
 // ─────────────────────────────────────────────────────────────
 import { ico } from './iconos.js';
-import { esc, nodo, tiempo } from './nucleo.js';
+import { esc, nodo, tiempo, tecla } from './nucleo.js';
 import { CAUSA, MODOS, LATA } from '../datos/textos.js';
 import { NIVEL, TUTORIAL, EXTRA, JEFES } from '../historia/historia.js';
 import { EQUIPOS, PERSONAJE } from '../datos/crew.js';
@@ -25,17 +25,19 @@ export class Hud {
   }
   /** dev: con qué juega esa persona cuando hay varias en esta pantalla; sin él, lo último que se usó. */
   teclas(dev) { const u = dev && !this.s?.solo ? (dev[0] === 'm' ? 'mando' : dev) : this.app.entrada.ultimo; if (TECLAS[u]) { const A = TECLAS[u].ayuda; return { mover: [A.mover], lanzar: [A.lanzar], dash: [A.dash], golpe: [A.golpe], burla: [A.burla] }; } if (u === 'mando') return { mover: ['Palanca'], lanzar: ['X', 'RT'], dash: ['A'], golpe: ['B'], burla: ['Y'] }; if (u === 'tactil') return { mover: ['Palanca izquierda'], lanzar: ['LANZA'], dash: ['DASH'], golpe: ['GOLPE'], burla: ['BURLA'] }; const A = TECLAS.t1.ayuda; return { mover: [A.mover, '←↑↓→'], lanzar: ['Clic', A.lanzar], dash: [A.dash, 'Q'], golpe: ['Clic der.', A.golpe], burla: [A.burla] }; }
-  pistas(ses) { if (!ses.humanos.length || this.app.entrada.ultimo === 'tactil' || this.nivel?.type === 'tutorial') return; if ((this.app.G.d.stats.partidas || 0) > 4 && ses.solo) return; const K = (l) => l.map((x) => `<kbd>${x}</kbd>`).join(''), fila = (k) => `<span>${K(k.mover)} Mover</span><span>${K(k.lanzar)} Lanzar</span><span>${K(k.golpe)} Golpe</span><span>${K(k.dash)} Dash</span><span>${K(k.burla)} Burla</span>`, H = ses.humanos, tec = ses.solo ? [] : H.filter((j) => TECLAS[j.dev]), hay = H.find((j) => j.dev?.[0] === 'm');
+  pistas(ses) { if (!ses.humanos.length || this.app.entrada.ultimo === 'tactil' || this.nivel?.type === 'tutorial') return; if ((this.app.G.d.stats.partidas || 0) > 4 && ses.solo) return; const K = (l) => l.map(tecla).join(''), fila = (k) => `<span>${K(k.mover)} Mover</span><span>${K(k.lanzar)} Lanzar</span><span>${K(k.golpe)} Golpe</span><span>${K(k.dash)} Dash</span><span>${K(k.burla)} Burla</span>`, H = ses.humanos, tec = ses.solo ? [] : H.filter((j) => TECLAS[j.dev]), hay = H.find((j) => j.dev?.[0] === 'm');
     // Dos en un teclado: cada quien con sus teclas, y si además hay controles, un renglón para todos ellos.
     const n = nodo(tec.length ? `<div class="pista filas">${tec.map((j) => `<div><em style="--c:${this.col(j.i)}">${this.nom(j.i)}</em>${fila(this.teclas(j.dev))}</div>`).join('')}${hay ? `<div><em>Controles</em>${fila(this.teclas(hay.dev))}</div>` : ''}</div>` : `<div class="pista">${fila(this.teclas())}</div>`); this.r.appendChild(n); this.pistaT = 9; this.pi = n; }
+  /** Soltaste el teclado y agarraste el control (o al revés): las teclas que se están leyendo cambian contigo. */
+  cambia() { if (!this.s) return; if (this.pi && !this.pi.matches('.filas')) { const t = this.pistaT; this.pi.remove(); this.pi = null; this.pistas(this.s); this.pistaT = t; } if (this.tut && !this.tut.matches('.bien')) this._ficha(this.tutT); }
   oculta(si) { this.r.classList.toggle('no', si); this.cartas.r.classList.toggle('no', si); }
   quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; delete this.app.raiz.dataset.paso; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; this.tk = ''; this.app.mundo.techo = null; }
 
   /** Letrero de lo que pasa MIENTRAS se juega: arriba, chico, para no tapar la pelea. */
   avisa(txt, sub = '', color = '', dur = 1.2) { this.grita(txt, sub, color, dur, 'arriba'); }
-  grita(txt, sub = '', color = '', dur = 1.5, donde = '') { if (this.let) this.let.remove(); const n = this.let = nodo(`<div class="letrero ${donde}"><div class="g"${color ? ` style="--c:${color}"` : ''}>${txt}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`); this.r.appendChild(n); const g = donde === 'arriba' ? null : n.querySelector('.g'); if (g && !g.querySelector('.lados')) { /* en un renglón: si no cabe se encoge, no se parte */ g.style.whiteSpace = 'nowrap'; const k = this.r.clientWidth * .94 / g.offsetWidth; if (k < 1) g.style.fontSize = `${(parseFloat(getComputedStyle(g).fontSize) * k).toFixed(1)}px`; } clearTimeout(this.letT); this.letT = setTimeout(() => { n.classList.add('sale'); setTimeout(() => n.remove(), 220); }, dur * 1000); }
+  grita(txt, sub = '', color = '', dur = 1.5, donde = '') { if (this.let) this.let.remove(); const n = this.let = nodo(`<div class="letrero ${donde}"><div class="g"${color ? ` style="--c:${color}"` : ''}>${txt}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`); this.r.appendChild(n); if (donde === 'arriba') { const q = n.lastChild; this.app.mundo?.fx?.letreros.bajo(1 - 2 * (n.offsetTop + q.offsetTop + q.offsetHeight) / this.r.clientHeight, dur); } const g = donde.startsWith('arriba') ? null : n.querySelector('.g'); if (g && !g.querySelector('.lados')) { /* en un renglón: si no cabe se encoge, no se parte */ g.style.whiteSpace = 'nowrap'; const k = this.r.clientWidth * .94 / g.offsetWidth; if (k < 1) g.style.fontSize = `${(parseFloat(getComputedStyle(g).fontSize) * k).toFixed(1)}px`; } clearTimeout(this.letT); this.letT = setTimeout(() => { n.classList.add('sale'); setTimeout(() => n.remove(), 220); }, dur * 1000); }
   /** Solo quedan bots: avisa que la ronda va más rápido (k = 2 o 4; 0 lo quita). */
-  apura(k) { if (!k) { this.ap?.remove(); this.ap = null; return; } if (!this.ap) { this.pi?.remove(); this.pi = null; const t = this.app.entrada.ultimo === 'tactil', b = this.teclas().lanzar; this.ap = nodo(`<div class="pista apura"><b>×2</b><span>Solo quedan bots</span><span><kbd>${t ? 'RÁPIDO' : b[b.length - 1]}</kbd> ${t ? 'Déjalo apretado' : 'Más rápido'}</span></div>`); this.r.appendChild(this.ap); } this.ap.firstChild.textContent = `×${k}`; }
+  apura(k) { if (!k) { this.ap?.remove(); this.ap = null; return; } if (!this.ap) { this.pi?.remove(); this.pi = null; const t = this.app.entrada.ultimo === 'tactil', b = this.teclas().lanzar; this.ap = nodo(`<div class="pista apura"><b>×2</b><span>Solo quedan bots</span><span>${tecla(t ? 'RÁPIDO' : b[b.length - 1])} ${t ? 'Déjalo apretado' : 'Más rápido'}</span></div>`); this.r.appendChild(this.ap); } this.ap.firstChild.textContent = `×${k}`; }
   noticia(html) { const n = nodo(`<div>${html}</div>`); this.feed.appendChild(n); while (this.feed.children.length > 4) this.feed.firstChild.remove(); setTimeout(() => { n.classList.add('sale'); setTimeout(() => n.remove(), 260); }, 3400); }
   nom(i) { const j = this.s.jug[i]; return j ? esc(j.nombre) : ''; }
   col(i) { const j = this.s.jug[i]; return (j && this.eq ? EQUIPOS[j.team]?.css : j?.color) || '#c9c5ba'; }
@@ -54,14 +56,14 @@ export class Hud {
       case 'retaNext': this.noticia(`<em style="--a:${this.col(e.in)}">${this.nom(e.in)}</em><span>entra a la reta</span>`); break;
       case 'roundEnd': if (!this.coop) { if (this.modo === 'lata' && this._finLata(e, S, loc)) break; if (e.reason === 'dobleKo') this.grita('¡Empate!', 'Nadie quedó en pie', '#f6f4ee', 2); else if (e.winner < 0) this.grita('¡Tiempo!', 'Esta ronda no es de nadie', '#f6f4ee', 2); else if (this.eq) this.grita(EQUIPOS[e.team].nombre, S.result || S.teamScore?.[e.team] >= S.points ? '¡Gana la partida!' : 'gana la ronda', EQUIPOS[e.team].css, 2.2, 'abajo'); else { const fin = ['pinta', 'dorada'].includes(this.modo) || S.players[e.winner].score >= (this.modo === 'reta' ? 99 : S.points) || (this.modo === 'reta' && S.players[e.winner].streak >= 3); const yo = this.s.solo && loc(e.winner); this.grita(yo ? '¡Es tuya!' : this.nom(e.winner), fin ? (yo ? '¡Ganaste la partida!' : '¡Gana la partida!') : yo ? 'Ganaste la ronda' : 'gana la ronda', this.col(e.winner), 2.2, 'abajo'); } } break;
       case 'stage': this.grita(e.ok ? '¡Nivel completo!' : { tiempo: '¡Se acabó el tiempo!', objeto: '¡Se perdió!', sinPuntadas: '¡Sin puntadas!' }[e.reason] || '¡Casi!', e.ok ? '' : 'Va de nuevo', e.ok ? '#ccff00' : '#ff4b3e', 2.2); break;
-      case 'wave': if (e.total !== 1) this.grita(e.total ? `Oleada ${e.n} de ${e.total}` : `Oleada ${e.n}`, e.total && e.n === e.total ? '¡La última!' : !e.total && e.n % 5 === 0 ? '¡Viene un jefe!' : '', '#f6f4ee', 1.1); break;
-      case 'combo': this.grita('¡Doble!', '', '#ccff00', .8); break;
-      case 'propNo': if (this.t - (this.noT || -9) > 2) { this.noT = this.t; this.grita(e.solo === 'banda' ? 'Esa va de rebote' : e.solo === 'zaz' ? 'Esa va de cerca' : 'Aviéntalo al hueco', e.solo === 'banda' ? 'Apúntale a la pared' : '', '#f6f4ee', e.solo === 'banda' ? 1.7 : 1.2); } break;
-      case 'steal': this.grita('¡Te robó la gorra!', 'Esquiva hasta recuperarla', '#ff4b3e', 1.4); break;
-      case 'bossPhase': this.grita(e.phase >= 3 ? '¡Ya casi!' : '¡Se enojó!', '', '#ff4b3e', .95); break;
+      case 'wave': if (e.total !== 1) this.avisa(e.total ? `Oleada ${e.n} de ${e.total}` : `Oleada ${e.n}`, e.total && e.n === e.total ? '¡La última!' : !e.total && e.n % 5 === 0 ? '¡Viene un jefe!' : '', '#f6f4ee', 1.5); break;
+      case 'combo': this.avisa('¡Doble!', '', '#ccff00', 1); break;
+      case 'propNo': if (this.t - (this.noT || -9) > 2) { this.noT = this.t; this.avisa(e.solo === 'banda' ? 'Esa va de rebote' : e.solo === 'zaz' ? 'Esa va de cerca' : 'Aviéntalo al hueco', e.solo === 'banda' ? 'Apúntale a la pared' : '', '#f6f4ee', e.solo === 'banda' ? 1.7 : 1.2); } break;
+      case 'steal': this.avisa('¡Te robó la gorra!', 'Esquiva hasta recuperarla', '#ff4b3e', 1.4); break;
+      case 'bossPhase': this.avisa(e.phase >= 3 ? '¡Ya casi!' : '¡Se enojó!', '', '#ff4b3e', 1.2); break;
       case 'bossHit': if (this.jefe) { this.jefe.classList.remove('dano'); void this.jefe.offsetWidth; if (!e.block) this.jefe.classList.add('dano'); } break;
       case 'bossKo': this.grita('¡Listo!', JEFES[e.type]?.nombre || '', '#ccff00', 1); break;
-      case 'objective': if (e.type === 'tutorial') this._tutorial(e, S); else if (e.type === 'infinito') this.grita(`Oleada ${e.have} limpia`, '', '#ccff00', 1.2); break;
+      case 'objective': if (e.type === 'tutorial') this._tutorial(e, S); else if (e.type === 'infinito') this.avisa(`Oleada ${e.have} limpia`, '', '#ccff00', 1.2); break;
       case 'oops': if (this.modo === 'historia') this.avisa('¡Uy!', 'Aquí no pasa nada. Otra vez.', '#f6f4ee', .9); break;
       default:
     }
@@ -79,7 +81,11 @@ export class Hud {
   }
   _cuenta(n, ya) { this.cc?.remove(); const c = this.cc = nodo(`<div class="cuentac ${ya ? 'ya' : 'va'}">${n}</div>`); this.r.appendChild(c); setTimeout(() => c.remove(), 900); }
   _tutorial(e, S) {
-    const R = this.app.raiz; if (e.ok) { this.tut?.classList.add('bien'); delete R.dataset.paso; return; } const T = TUTORIAL[e.step]; if (!T) return; const k = this.teclas(), m = /\{(\w+)\}/.exec(T.ayuda)?.[1], q = T[this.app.entrada.ultimo] || {}; R.dataset.paso = m; this.cap.hv = null; this.tut?.remove(); const n = this.tut = nodo(`<div class="tuto"><img data-r="crew:osote:feliz" alt=""><div><b>${T.t}</b><p>${q.d || T.d}</p><div class="tk">${(q.k || k[m] || []).map((x) => `<kbd>${x}</kbd>`).join('')}</div></div><div class="hv"></div></div>`); this.r.appendChild(n); this.app.ui._imgs(n); this.app.audio.babble('osote', T.t); this.hv = n.querySelector('.hv'); this._hvU = '';
+    const R = this.app.raiz; if (e.ok) { this.tut?.classList.add('bien'); delete R.dataset.paso; return; } const T = TUTORIAL[e.step]; if (!T) return; this._ficha(T); this.app.audio.babble('osote', T.t);
+  }
+  /** La ficha del paso, con las teclas de lo que se trae en la mano en este momento. */
+  _ficha(T) {
+    const R = this.app.raiz, hv = this.tut && this.hv?.textContent, k = this.teclas(), m = /\{(\w+)\}/.exec(T.ayuda)?.[1], q = T[this.app.entrada.ultimo] || {}; this.tutT = T; R.dataset.paso = m; this.cap.hv = null; this.tut?.remove(); const n = this.tut = nodo(`<div class="tuto"><img data-r="crew:osote:feliz" alt=""><div><b>${T.t}</b><p>${q.d || T.d}</p><div class="tk">${(q.k || k[m] || []).map(tecla).join('')}</div></div><div class="hv">${hv || ''}</div></div>`); this.r.appendChild(n); this.app.ui._imgs(n); this.hv = n.querySelector('.hv'); this._hvU = '';
   }
 
   cuadro(S, evs, dt) {

@@ -95,7 +95,7 @@ export function creaPlayera(lod = 0, corte = 'puesta') {
   const anillo = (f) => (lod ? f.filter((q) => !q[3]) : f); // en la versión ligera se saltan las filas marcadas
   for (let r = 1; r < R; r++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, q = [B[r][i], B[r][j], B[r + 1][j], B[r + 1][i]]; if (q.some((v) => v < 0)) continue; const en = r >= r0 && r < r1; if (en && (min(i, N - i) < c && min(j, N - j) <= c && (i < c || i >= N - c) || (i >= N / 2 - c && i < N / 2 + c))) continue; const e = i < N / 2 ? 0 : 1; cara(q[0], q[3], q[2], q[1], uv(r, i, e), uv(r + 1, i, e), uv(r + 1, j, e), uv(r, j, e)); }
   // dobladillo: ranura de la costura, tira doblada, canto redondo y vuelta por dentro
-  const PERFIL = anillo([[.0010, -.0022, .72], [.0045, .0026, .97], [.010, .0044, 1, 1], [.026, .0044, 1], [.036, .0032, .97, 1], [.0415, -.0018, .80], [.0425, -.0080, .60, 1], [.040, -.0140, .42], [.020, -.0165, .30], [-.075, -.0185, .20]]);
+  const PERFIL = anillo([[.0010, -.0022, .72], [.0045, .0026, .97], [.010, .0044, 1, 1], [.026, .0044, 1], [.036, .0032, .97, 1], [.0415, -.0018, .80], [.0425, -.0080, .60, 1], [.040, -.0140, .42], [.020, -.0165, .30], [-.075, -.0360, .20]]); // el forro se mete hacia adentro: si sube recto, los pliegues lo dejan asomarse como astillas negras
   { let ant = B[1], vAnt = BASTA; for (const [d, sale, ti] of PERFIL) { const A = B[1].map((p, i) => { const q = B[0][i], t = d / .040, h = hypot(nx[p], nz[p]) || 1, x = lerp(X[p], X[q], min(1.1, t)) + nx[p] / h * sale, z = lerp(Z[p], Z[q], min(1.1, t)) + nz[p] / h * sale, k = pt(x, BASTA - d, z); TI[k] = ti; return k; }), y = max(BAJO - .004, sale < -.01 ? BAJO : BASTA - d);
     for (let i = 0; i < N; i++) { const j = (i + 1) % N, e = i < N / 2 ? 0 : 1; cara(A[i], ant[i], ant[j], A[j], uv(1, i, e, y), uv(1, i, e, vAnt), uv(1, j, e, vAnt), uv(1, j, e, y)); } ant = A; vAnt = y; } }
   // mangas: costura de la sisa, tela y puño
@@ -107,7 +107,7 @@ export function creaPlayera(lod = 0, corte = 'puesta') {
     let d = 0; for (let k = 1; k <= K; k++) { d += G[k].reduce((q, p, l) => q + L3(p, G[k - 1][l]), 0) / P; tira(ant, G[k], vM(dA), vM(d)); ant = G[k]; dA = d; }
     // el puño abre parejo: sale en ángulo recto al eje de la manga
     const q0 = G[K]; q0.forEach((p) => { const a = nx[p] * eje[0] + ny[p] * eje[1]; nx[p] -= eje[0] * a; ny[p] -= eje[1] * a; const h = hypot(nx[p], ny[p], nz[p]) || 1; nx[p] /= h; ny[p] /= h; nz[p] /= h; });
-    for (const [q, sale, ti] of PERFIL) { const A = mete(q0, sale * .92, q * (q < 0 ? 1.1 : .80), ti, 1), v = sale < -.01 ? d + .032 : d + q * .80; tira(ant, A, vM(dA), vM(v)); ant = A; dA = v; }
+    for (const [q, sale, ti] of PERFIL) { const A = mete(q0, sale * .92, q * (q < 0 ? .60 : .80), ti, 1), v = sale < -.01 ? d + .032 : d + q * .80; tira(ant, A, vM(dA), vM(v)); ant = A; dA = v; }
   });
   // cuello acanalado: tira de cardigán que sube desde el borde y se mete tantito
   { const Nc = lod ? 24 : 84, Pc = lod ? [[.006, -.006], [.008, .008], [-.004, .022], [-.016, .014], [-.017, -.03]] : [[.0065, -.007], [.0095, .002], [.0070, .013], [.0010, .0215], [-.0075, .0235], [-.0145, .018], [-.0165, .006], [-.017, -.035]]; let ant = null;

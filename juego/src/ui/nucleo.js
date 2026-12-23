@@ -5,6 +5,8 @@
 // ─────────────────────────────────────────────────────────────
 import { ico } from './iconos.js';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** Una tecla o un botón de control: A, B, X y Y llevan el color que traen en la mano. */
+export const tecla = (x) => `<kbd${/^[ABXY]$/.test(x) ? ` class="b${x}"` : ''}>${x}</kbd>`;
 export const nodo = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 export const tiempo = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const num = (n) => Math.round(n).toLocaleString('es-MX');
@@ -29,17 +31,18 @@ export class UI {
     raiz.addEventListener('scroll', (e) => this._mas(e.target), true); addEventListener('resize', () => this._sombras());
     // Botón «atrás» del teléfono o del navegador: regresa dentro del juego en vez de sacarte.
     raiz.addEventListener('click', () => { try { if (!history.state?.gorrazo) history.pushState({ gorrazo: 1 }, ''); } catch { /* sin historial */ } }); addEventListener('popstate', () => { if (app.sesion && !this.pila.length) app.pausar(); else if (!this.ocupada) this.atras(); });
-    app.entrada.nav = (d, ev) => this.nav(d, ev); app.entrada.alCambiar = () => this.ayudas();
+    app.entrada.nav = (d, ev) => this.nav(d, ev); app.entrada.alCambiar = () => { this.ayudas(); app.hud?.cambia(); };
   }
   get top() { return this.pila[this.pila.length - 1]; }
   _viva(b) { return this.top && this.top.el.contains(b) && !b.disabled && !this.ocupada; }
 
   _monta(id, p, modal) {
+    if (!modal) this.avs.querySelectorAll('[data-solo="consejo"]').forEach((x) => x.remove()); /* el consejo es de la pantalla que se va */
     const P = this.app.pantallas[id](this.app, p || {}); P.id = id; P.p = p; P.modal = modal; P.abrio = modal ? this.f : null; const el = P.el = document.createElement('section'); el.className = `pan ${modal ? 'modal' : ''} p-${id} ${P.clase || ''}`; if (!modal && PLIEGOS.includes(id)) el.dataset.pliego = `INKCAP · Pliego ${PLIEGOS.indexOf(id) + 1} de ${PLIEGOS.length} · Hecho en México`; el.innerHTML = P.html; this.capas.appendChild(el); this.pila.push(P); P.vivo?.(el); this._imgs(el); el.querySelectorAll('[data-e]').forEach((x, i) => x.style.setProperty('--i', x.dataset.e || i)); requestAnimationFrame(() => { el.classList.add('dentro'); this._sombras(); });
     const m = !P.sinMemoria && this.memoria[id], f = (m && el.querySelector(`[data-k="${CSS.escape(m)}"]`)) || el.querySelector('[data-f].primero') || el.querySelector('[data-f]:not([data-a=volver]):not([data-tab])') || el.querySelector('[data-f]'); this.f = null; if (f) this.foco(f, false); if (modal && this.app.entrada.ultimo === 'tactil' && el.firstElementChild) el.firstElementChild.scrollTop = 0; this.ayudas(); if (P.escena !== undefined) this.app.escena(P.escena); if (P.musica) this.app.musica(P.musica); return P;
   }
   _quita(P, ya) { const i = this.pila.indexOf(P); if (i >= 0) this.pila.splice(i, 1); P.sale?.(); P.el.classList.remove('dentro'); P.el.classList.add('sale'); P.el.inert = true; const e = P.el; if (ya) e.remove(); else setTimeout(() => e.remove(), P.modal ? 200 : 140); }
-  _imgs(el) { el.querySelectorAll('img[data-r]').forEach((im) => { const [t, id, x] = im.dataset.r.split(':'); im.removeAttribute('data-r'); this.app.retratos.pon(im, () => (t === 'crew' ? this.app.retratos.crew(id, undefined, x || 'normal') : t === 'jefe' ? this.app.retratos.jefe(id, x) : this.app.retratos.prenda(t, id))); }); }
+  _imgs(el) { el.querySelectorAll('img[data-r]').forEach((im) => { const [t, id, x, y] = im.dataset.r.split(':'); im.removeAttribute('data-r'); this.app.retratos.pon(im, () => (t === 'crew' ? this.app.retratos.crew(id, y ? this.app.G.look(id) : undefined, x || 'normal') /* con «:yo» sale con la ropa que trae puesta */ : t === 'jefe' ? this.app.retratos.jefe(id, x) : this.app.retratos.prenda(t, id))); }); }
   /** Vuelve a pintar parte de una pantalla sin perder el foco. */
   pinta(el, html) { const k = this.f && el.contains(this.f) ? this.f.dataset.k || this.f.dataset.a || this.f.dataset.paso : null; el.innerHTML = html; this._imgs(el); if (k) { const n = [...el.querySelectorAll('[data-f]')].find((x) => (x.dataset.k || x.dataset.a || x.dataset.paso) === k) || el.querySelector('[data-f]'); this.f = null; if (n) this.foco(n, false); } this._sombras(); }
 
@@ -93,7 +96,7 @@ export class UI {
   atras() { const P = this.top; if (!P) return; if (P.atras === false) return; this.app.snd('ui_back'); this.accion = 'atras'; try { if (P.atras) P.atras(); else if (P.modal) this.cierra(); else this.ir('principal'); } finally { this.accion = null; } }
 
   // ── Ayudas de botones al pie ──
-  ayudas() { const P = this.top, u = this.app.entrada.ultimo; this.r.classList.toggle('toque', u === 'tactil'); this.r.classList.toggle('mando', u === 'mando'); if (!P || P.ayudas === false || u === 'tactil') { this.ay.innerHTML = ''; return; } const M = u === 'mando', K = (k, t) => `<span><kbd${M ? ` class="b${k}"` : ''}>${k}</kbd>${t}</span>`; const l = [K(M ? 'A' : 'Enter', 'Elegir')]; if (P.atras !== false) l.push(K(M ? 'B' : 'Esc', P.txtAtras || 'Volver')); for (const [m, k, t] of P.teclas || []) l.unshift(K(M ? m : k, t)); this.ay.innerHTML = l.join(''); }
+  ayudas() { const P = this.top, u = this.app.entrada.ultimo; this.r.classList.toggle('toque', u === 'tactil'); this.r.classList.toggle('mando', u === 'mando'); if (!P || P.ayudas === false || u === 'tactil') { this.ay.innerHTML = ''; return; } const M = u === 'mando', K = (k, t) => `<span>${M ? tecla(k) : `<kbd>${k}</kbd>`}${t}</span>`; const l = [K(M ? 'A' : 'Enter', 'Elegir')]; if (P.atras !== false) l.push(K(M ? 'B' : 'Esc', P.txtAtras || 'Volver')); for (const [m, k, t] of P.teclas || []) l.unshift(K(M ? m : k, t)); this.ay.innerHTML = l.join(''); }
   /** solo: de los avisos con el mismo nombre se queda nada más el último, para que no se apilen sobre la pantalla. */
   aviso(txt, { icono = 'ok', color = '#ccff00', dur = 3200, img = '', solo = '' } = {}) { if (solo) this.avs.querySelectorAll(`[data-solo="${solo}"]`).forEach((x) => x.remove()); const n = nodo(`<div class="aviso" style="--c:${color}">${img ? `<img ${img}>` : ico(icono)}<p>${txt}</p></div>`); this.avs.appendChild(n); this._imgs(n); if (solo) n.dataset.solo = solo; while (this.avs.children.length > 3) this.avs.firstChild.remove(); setTimeout(() => { n.classList.add('fuera'); setTimeout(() => n.remove(), 260); }, dur); }
   cuadro(dt) { for (const P of this.pila) P.cuadro?.(dt); }

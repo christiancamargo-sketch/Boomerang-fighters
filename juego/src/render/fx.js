@@ -95,14 +95,23 @@ function letrero(txt, c, borde) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); /* los más viejos se tiran; el que siga en pantalla se vuelve a subir solo */ if (letras.size > 40) { const [v, q] = letras.entries().next().value; q.t.dispose(); letras.delete(v); } return o;
 }
 class Letreros {
-  constructor(grupo) { this.g = grupo; this.v = []; }
-  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; s.position.set(x, y, z); this.g.add(s); this.v.push({ s, t: 0, vida, tam, w: L.w, x, y, z }); }
+  constructor(grupo) { this.g = grupo; this.v = []; this.topeT = 0; }
+  pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z }; this._aparta(o); s.position.set(o.x, o.y, o.z); this.g.add(s); this.v.push(o); }
+  /** Dos letreros casi juntos no se enciman: el nuevo se pone arriba o abajo del que ya estaba. */
+  _aparta(o) {
+    const c = this.cam; if (!c) return; const T = Math.tan(c.fov * Math.PI / 360), caja = (q) => { const p = VL.set(q.x, q.y, q.z).applyMatrix4(c.matrixWorldInverse), m = -p.z * T; return { x: p.x / m, y: p.y / m, l: q.tam * q.w / 2 / m, h: q.tam / 2 / m, m }; };
+    for (let n = 0, hacia = 0; n < 4; n++) { const a = caja(o); if (a.m <= 0) return; const b = this.v.filter((q) => q.vida - q.t > .2).map(caja).find((b) => b.m > 0 && Math.abs(a.x - b.x) < (a.l + b.l) * .95 && Math.abs(a.y - b.y) < (a.h + b.h) * .78); if (!b) return; hacia ||= a.y > b.y && b.y < .4 ? 1 : -1; const d = (b.y + hacia * (a.h + b.h) * .84 - a.y) * a.m; VL.setFromMatrixColumn(c.matrixWorld, 1); o.x += VL.x * d; o.y += VL.y * d; o.z += VL.z * d; }
+  }
+  /** Hay un aviso arriba: mientras dure, ningún letrero sube más allá de `y` (−1 abajo … 1 arriba). */
+  bajo(y, s) { this.tope = Math.min(.78, y - .03); this.topeT = s; }
+  /** Se acabó la ronda: lo que siga flotando se despide pronto para no tapar a quien ganó. */
+  despide(s = .4) { for (const o of this.v) o.vida = Math.min(o.vida, o.t + s); }
   /** Que el letrero quepa: si su lugar está en pantalla, se recorre (o se encoge) para no salir mocho cuando la cámara se acerca. */
   _cabe(o, cam) {
     const s = o.s, p = VL.copy(s.position).applyMatrix4(cam.matrixWorldInverse), m = -p.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect; let l = s.scale.x / 2; if (p.z > -.1 || Math.abs(p.x) > m + l * .5) return;
-    if (l > m * .6) { s.scale.multiplyScalar(m * .6 / l); l = m * .6; } const t = m * .97 - l, d = Math.max(-t, Math.min(t, p.x)) - p.x; if (d) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 0), d);
+    if (l > m * .6) { s.scale.multiplyScalar(m * .6 / l); l = m * .6; } const t = m * .97 - l, d = Math.max(-t, Math.min(t, p.x)) - p.x; const M = m / cam.aspect, h = s.scale.y / 2, y = p.y - h < M ? Math.min(0, M * (this.topeT > 0 ? this.tope : .78) - h - p.y) : 0; /* ni debajo del marcador */ if (d) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 0), d); if (y) s.position.addScaledVector(VL.setFromMatrixColumn(cam.matrixWorld, 1), y);
   }
-  update(dt, cam) { for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); if (cam?.isPerspectiveCamera) this._cabe(o, cam); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } }
+  update(dt, cam) { this.cam = cam?.isPerspectiveCamera ? cam : null; this.topeT -= dt; for (let i = this.v.length - 1; i >= 0; i--) { const o = this.v[i]; o.t += dt; const a = Math.min(1, o.t / .16), e = 1 + 2.9 * (a - 1) ** 3 + 1.9 * (a - 1) ** 2, f = Math.max(0, (o.t - o.vida + .22) / .22), k = o.tam * e * (1 - f * .3); o.s.scale.set(k * o.w, k, 1); o.s.position.set(o.x, o.y + .55 * (1 - Math.exp(-o.t * 3)), o.z); if (cam?.isPerspectiveCamera) this._cabe(o, cam); o.s.material.opacity = 1 - f; if (o.t >= o.vida) { o.s.removeFromParent(); o.s.material.dispose(); this.v.splice(i, 1); } } }
 }
 
 export class Efectos {

@@ -48,7 +48,7 @@ export class Sesion {
   cuadro(dt) {
     if (this.jugada && this.jugada !== 'vista' && this.tipo === 'cliente') { const S = this.sala.stateAt(); if (S) this.S = S; this.sala.takeEvents(); } // (saltarla se pide con un voto: ver Jugada)
     if (this.jugada) { if (this.jugada !== 'vista' && this.jugada.cuadro(dt)) { if (this.tipo === 'cliente') { this.jugada.cierra(); this.jugada = 'vista'; } else if (this.espera >= 0) { this.espera = -1; this._termina(); } } if (this.jugada !== 'vista') return; }
-    const { mundo } = this.app; mundo.movK = this.app.movimiento ? 1 : 0; let evs = this.ev; this.ev = []; this.t += dt;
+    const { mundo } = this.app; mundo.movK = this.app.movimiento ? 1 : 0; mundo.callado = this.quieta; let evs = this.ev; this.ev = []; this.t += dt;
     if (this.lentoT > 0) { this.lentoT -= dt; if (this.lentoT <= 0) this.escalaT = 1; }
     if (this.tipo === 'cliente') { if (!this.pausada) for (const j of this.humanos) this.sala.sendInput(this._entrada(j), j.sub || 0); const S = this.sala.stateAt(); if (S) { this.S = S; evs = evs.concat(this.sala.takeEvents()); } if (!this.S) return; }
     else if (!this.pausada && !this.quieta && !this.fin) {

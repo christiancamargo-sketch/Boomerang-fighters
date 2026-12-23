@@ -3,7 +3,7 @@
 // la ficha chica que recuerda cuál está puesta; y las ayudas de quien está en la banqueta.
 // Solo enseña `state.carta` y `state.banqueta`: la elección viaja como cualquier otro botón.
 // ─────────────────────────────────────────────────────────────
-import { esc, nodo } from './nucleo.js';
+import { esc, nodo, tecla } from './nucleo.js';
 import { CARTA, CARTA_N, dibujoCarta } from '../datos/cartas.js';
 import { CARTAS_T } from '../sim/cartas.js';
 import { PERSONAJE, EQUIPOS } from '../datos/crew.js';
@@ -18,7 +18,7 @@ export class CartasUI {
   _dev(j) { return j?.local && j.kind !== 'bot' ? j.dev : null; }
 
   cuadro(S, evs) {
-    const c = S.carta, viva = S.phase === 'carta' && c; for (const e of evs) if (e.e === 'banqueta' && this._dev(this.hud.s.jug[e.i]) && (this.hud.s.solo || !this.yaBanca)) { this.yaBanca = true; /* entre varios se explica una vez por partida: luego tapaba la pelea a cada caída */ this.hud.avisa(this.hud.s.solo ? '¡A la banqueta!' : `${this.hud.nom(e.i)}, ¡a la banqueta!`, 'Avienta globos desde la orilla', '#ccff00', 1.9); }
+    const c = S.carta, viva = S.phase === 'carta' && c; for (const e of evs) if (e.e === 'banqueta' && this._dev(this.hud.s.jug[e.i]) && (this.hud.s.solo || !this.yaBanca)) { this.yaBanca = true; /* entre varios se explica una vez por partida: luego tapaba la pelea a cada caída */ this.hud.grita(this.hud.s.solo ? '¡A la banqueta!' : `${this.hud.nom(e.i)}, ¡a la banqueta!`, 'Avienta globos desde la orilla', '#ccff00', 1.9, `arriba${S.banqueta?.find((b) => b.i === e.i)?.z < 0 ? ' baja' : ''}`); } /* si caíste en la orilla del fondo, el letrero se va para abajo: arriba te tapaba a ti */
     if (S.phase === 'countdown' && this.fase !== 'countdown') this._parche(S); this.fase = S.phase;
     if (viva && !this.mesa) this._abre(S, c); if (this.mesa && !viva) this._cierra(); if (this.mesa) this._mesa(S, c, evs); this._ficha(S, c); this._banca(S);
   }
@@ -36,7 +36,7 @@ export class CartasUI {
     const J = this.hud.s.jug, j = J[c.quien], dev = this._dev(j), solo = this.hud.s.solo, eq = this.hud.eq, col = eq ? EQUIPOS[j.team].css : j.color, tactil = this.app.entrada.ultimo === 'tactil'; this.hud.let?.remove(); this.hud.let = null;
     const mano = j.kind !== 'bot' && !j.local, tit = dev && solo ? '¡Te toca escoger!' : `${esc(j.nombre)} escoge`, sub = 'Le cambia la siguiente ronda a todos';
     const K = dev === 'tactil' || (tactil && dev) ? null : dev?.[0] === 'm' || (dev === 't1' && solo && this.app.entrada.ultimo === 'mando') ? ['Palanca', 'X'] : dev === 't2' ? ['← →', TECLAS.t2.ayuda.lanzar] : dev ? [solo ? '← →' : 'A D', TECLAS.t1.ayuda.lanzar] : 0;
-    const ayuda = K ? `<span><kbd>${K[0]}</kbd> Cambiar</span><span><kbd>${K[1]}</kbd> ¡Esta!</span>` : K === null ? '<span>Toca la carta que quieras</span>' : mano ? '<span>Está escogiendo desde su celular</span>' : '<span>A ver con qué sale…</span>';
+    const ayuda = K ? `<span>${tecla(K[0])} Cambiar</span><span>${tecla(K[1])} ¡Esta!</span>` : K === null ? '<span>Toca la carta que quieras</span>' : mano ? '<span>Está escogiendo desde su celular</span>' : '<span>A ver con qué sale…</span>';
     const carta = (id, i) => { const C = CARTA[id], n = CARTA_N.indexOf(id) + 1; return `<button class="cl-c" data-i="${i}" data-id="${id}" style="--c:${C.c};--i:${i};--g:${(i - 1) * 3.5}deg" ${dev ? '' : 'tabindex="-1"'} aria-label="${C.n}. ${C.d}"><span class="cl-g"><span class="cl-f"><span class="cl-arte">${dibujoCarta(id)}</span><i class="cl-num">${String(n).padStart(2, '0')}<small>/${CARTA_N.length}</small></i><span class="cl-tx"><b>${C.n}</b><small>${C.d}</small></span><span class="cl-pie"><i>INKCAP</i><i>Carta loca</i></span></span><span class="cl-r"><span>${this.app.logo}</span></span></span></button>`; };
     const n = this.mesa = nodo(`<div class="cl ${dev ? 'mia' : ''}" style="--pj:${col}"><div class="cl-fondo"></div><div class="cl-banda"></div><div class="cl-cab"><span class="cl-foto"><img alt=""></span><span class="cl-tit"><b>${tit}</b><small>${sub}</small></span></div><div class="cl-mesa">${SPLAT}${c.ops.map(carta).join('')}</div><div class="cl-baja"><p class="cl-dice"><b></b><span></span></p><div class="cl-fila"><div class="cl-reloj"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="a" cx="22" cy="22" r="18" pathLength="100"/></svg><b>5</b></div><div class="cl-ay">${ayuda}</div></div></div></div>`);
     this.r.appendChild(n); const im = n.querySelector('.cl-foto img'), look = { playera: PERSONAJE[j.char].playera, gorra: PERSONAJE[j.char].gorra, ...j.look }; this.app.retratos.pon(im, () => this.app.retratos.crew(j.char, look, 'feliz'));
@@ -64,7 +64,7 @@ export class CartasUI {
   _banca(S) {
     const s = this.hud.s, l = S.phase === 'play' ? (S.banqueta || []).filter((b) => this._dev(s.jug[b.i])) : [], T = this.tac(), tactil = this.app.entrada.ultimo === 'tactil', b = l[0], si = !!b && (s.solo || s.humanos.every((j) => l.some((q) => q.i === j.i))); T.classList.toggle('banca', !!b && tactil); T.classList.toggle('carga', !!b && b.cd > 0); const puede = si && s.tipo === 'local' && s.humanos.every((j) => l.some((q) => q.i === j.i)); T.classList.toggle('adelanta', puede);
     if (!si || tactil) { if (this.banca) { this.banca.remove(); this.banca = null; } return; }
-    if (!this.banca) { this.hud.pi?.remove(); this.hud.pi = null; const k = this.hud.teclas(this._dev(s.jug[b.i])), K = (q) => `<kbd>${q}</kbd>`; this.banca = nodo(`<div class="cl-banca"><b>La banqueta</b><span>${K(k.mover[0])} Camina</span><span class="gl">${K(k.lanzar[k.lanzar.length - 1])} Globo<i></i></span>${puede ? `<span class="ad">${K(k.dash[0])} Adelantar ×3</span>` : ''}</div>`); this.r.appendChild(this.banca); }
+    if (!this.banca) { this.hud.pi?.remove(); this.hud.pi = null; const k = this.hud.teclas(this._dev(s.jug[b.i])), K = tecla; this.banca = nodo(`<div class="cl-banca"><b>La banqueta</b><span>${K(k.mover[0])} Camina</span><span class="gl">${K(k.lanzar[k.lanzar.length - 1])} Globo<i></i></span>${puede ? `<span class="ad">${K(k.dash[0])} Adelantar ×3</span>` : ''}</div>`); this.r.appendChild(this.banca); }
     this.banca.classList.toggle('carga', b.cd > 0); this.banca.querySelector('.ad')?.classList.toggle('si', s.prisa === 3);
   }
 }
