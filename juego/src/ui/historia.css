@@ -50,3 +50,5 @@
 @media (max-height:480px) and (orientation:landscape),(max-width:560px) and (orientation:portrait){.obj.corta>b{display:none}.obj.corta .barra{margin-top:0}}
 /* Aviso de «le falta uno» en celular parado: un renglón, sin tocar las orillas */
 @media (max-width:560px) and (orientation:portrait){.letrero.arriba .g{font-size:calc(var(--u)*2.85);max-width:94vw;text-align:center}}
+/* Celular parado: la vida del jefe baja junto a BURLA; a media cancha tapaba al muñeco cuando se iba a la orilla */
+@media (max-width:560px) and (orientation:portrait){#hud:has(~ #tactil.ve) .bjefe{left:calc(14px + var(--si));right:calc(98px + var(--sd));width:auto;translate:none;bottom:calc(186px + var(--sb))}#hud:has(~ #tactil.ve) .bjefe b{font-size:calc(var(--u)*2.2)}}
