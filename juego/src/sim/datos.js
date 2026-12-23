@@ -173,10 +173,10 @@ export const BOSS_SCALE = [1, 1.4, 1.8, 2.2];
 /** Los enemigos por oleada se multiplican por esto según cuántos juegan. */
 export const FOE_SCALE = [1, 1.35, 1.65, 1.9];
 
-export const STAGE_TYPES = ['oleadas', 'duelo', 'blancos', 'escolta', 'defensa', 'carrera', 'jefe', 'tutorial', 'infinito', 'libre'];
+export const STAGE_TYPES = ['oleadas', 'duelo', 'blancos', 'escolta', 'defensa', 'carrera', 'jefe', 'tutorial', 'infinito', 'libre', 'cascarita'];
 
 /** Objetivo propio del nivel (segundo sello). value = meta. */
-export const EXTRAS = ['tiempo', 'bandas', 'regresos', 'desvios', 'zaz', 'vacios', 'combo', 'latas', 'racha', 'intacto'];
+export const EXTRAS = ['tiempo', 'bandas', 'regresos', 'desvios', 'zaz', 'vacios', 'combo', 'latas', 'racha', 'intacto', 'goleada'];
 
 /** Pasos del tutorial en orden (la interfaz los narra). */
 export const TUTORIAL = ['mover', 'lanzar', 'atrapar', 'llamar', 'dash', 'golpe', 'desviar', 'vacio', 'lata'];

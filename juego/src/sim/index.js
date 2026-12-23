@@ -8,7 +8,7 @@ import { Partida } from './partida.js';
 export const createMatch = (cfg) => new Partida(cfg);
 
 export { ARENAS, ARENA_IDS } from './arenas.js';
-export { NIVELES, nivel } from './niveles.js';
+export { NIVELES, nivel, planteles } from './niveles.js';
 export {
   TUNING, MODES, RULES, POWERUPS, FOES, BOSSES, STAGE_TYPES, DIFFICULTY, STORY_DIFFICULTY,
   KO_CAUSES, EXTRAS, TUTORIAL, JEFE_ID, FOE_ID0,

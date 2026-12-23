@@ -21,3 +21,6 @@ export const COLORES = [
   { nombre: 'Verde', css: '#1fd08a' }, { nombre: 'Morado', css: '#9d7bff' }, { nombre: 'Rojo', css: '#ff4b3e' }, { nombre: 'Blanco', css: '#f1f1f4' },
 ];
 export const EQUIPOS = [{ nombre: 'Crew Tinta', css: '#4cc3ff' }, { nombre: 'Crew Neón', css: '#d7ff3a' }];
+const NEON = EQUIPOS[1], GENERIK = { nombre: 'GENERIK', css: '#ff4b3e' };
+/** En la historia, el equipo de enfrente son los GENERIK (nombre y color); en lo demás, la Crew Neón. */
+export const rivales = (generik) => { EQUIPOS[1] = generik ? GENERIK : NEON; };

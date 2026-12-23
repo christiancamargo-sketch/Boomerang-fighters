@@ -4,7 +4,11 @@
 //     → { root, update(dt, s, tiempo), evento(e, S), fuera(dt)?, dispose() }
 // Se esculpen en herramientas/modelos/elenco*.py; la animación vive en ./elenco/.
 // ─────────────────────────────────────────────────────────────
-import { crearEnemigo } from './elenco/enemigos.js';
-import { crearJefe } from './elenco/jefes.js';
-import { crearProp } from './elenco/objetos.js';
-export { crearEnemigo, crearJefe, crearProp };
+import { crearEnemigo as enemigo } from './elenco/enemigos.js';
+import { crearJefe as jefe } from './elenco/jefes.js';
+import { crearProp as objeto } from './elenco/objetos.js';
+import { conSenal, conPico } from './elenco/senales.js';
+/** Un pico neón brinca sobre el jefe (o su válvula, o sus calquitas) cuando ahí sí le duele. */
+export const crearJefe = (tipo, c) => conPico(jefe(tipo, c), c.mundo);
+export const crearEnemigo = (tipo, c) => conSenal(enemigo(tipo, c), c.mundo, 'foe');
+export const crearProp = (tipo, c) => conSenal(objeto(tipo, c), c.mundo, tipo);

@@ -38,7 +38,7 @@ const MIS = [
   { id: 'goles', t: (n) => `Mete ${n} goles en la Cascarita`, n: [2, 4, 6], k: 'goles' },
 ];
 export function misiones() { const h = hoy(), m = G.d.misiones; if (m.fecha !== h) { let s = semillaDe(h); const l = [...MIS], out = []; while (out.length < 3) { s = Math.imul(s ^ (s >>> 13), 1540483477) >>> 0; const q = l.splice(s % l.length, 1)[0], i = (s >>> 8) % 3; out.push({ id: q.id, n: q.n[i], va: 0, xp: 25 + i * 10, gotas: 25 + i * 10, ok: false }); } G.d.misiones = { fecha: h, lista: out }; G.guarda(); } return G.d.misiones.lista.map((q) => ({ ...q, txt: MIS.find((x) => x.id === q.id).t(q.n) })); }
-function avanzaMisiones(r) { misiones(); const out = [], v = { kos: r.kos || 0, gano: r.gano ? 1 : 0, uno: 1, desvios: r.desvios || 0, regresos: r.regresos || 0, goles: golesDe(r), nivel: r.modo === 'historia' && r.gano ? 1 : 0 }; for (const q of G.d.misiones.lista) { if (q.ok) continue; q.va = Math.min(q.n, q.va + v[MIS.find((x) => x.id === q.id).k]); if (q.va >= q.n) { q.ok = true; out.push(q); } } return out; }
+function avanzaMisiones(r) { misiones(); const out = [], v = { kos: r.kos || 0, gano: r.gano ? 1 : 0, uno: 1, desvios: r.desvios || 0, regresos: r.regresos || 0, goles: golesDe(r), nivel: (r.modo === 'historia' || r.nivel) && r.gano ? 1 : 0 }; for (const q of G.d.misiones.lista) { if (q.ok) continue; q.va = Math.min(q.n, q.va + v[MIS.find((x) => x.id === q.id).k]); if (q.va >= q.n) { q.ok = true; out.push(q); } } return out; }
 
 // ── Premio diario: 7 días; faltar un día no castiga, solo no avanza ──
 export const SEMANA = [{ gotas: 30 }, { gotas: 45 }, { gotas: 60 }, { gotas: 75 }, { gotas: 90 }, { gotas: 110 }, { gotas: 160, prenda: true }];

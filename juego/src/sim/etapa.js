@@ -70,7 +70,8 @@ export class Etapa {
   }
 
   _ponJefe(type) {
-    const hp = this.m.mods.jefeHp || 1;
+    // `vida` del nivel: ajuste por jefe y por cuántos juegan, para que ninguno se acabe en un suspiro ni se haga eterno
+    const V = this.st.vida && this.st.vida[this.nJefe = (this.nJefe ?? -1) + 1], hp = (this.m.mods.jefeHp || 1) * (V ? V[Math.min(this.m.n, 4) - 1] : 1);
     this.m.jefe = null;
     this.m.ponJefe(type, { hp });
     this.S.objective.need = this.S.boss.maxHp; this.S.objective.have = 0;
@@ -223,6 +224,9 @@ export class Etapa {
     const o = this.S.objective;
     if (this.type === 'oleadas' || this.type === 'duelo') o.have = Math.min(o.need, o.have + 1);
   }
+
+  /** Golpe que sí le dolió al jefe: también cuenta para el segundo sello. */
+  golpeJefe(by, causa) { this._cuentaCausa(causa, by); this.racha++; this.cuenta.racha = Math.max(this.cuenta.racha, this.racha); }
 
   jefeCaido(b) {
     for (const F of [...this.m.F]) if (F.s.alive) { F.s.alive = false; F.s.act = 'ko'; F.s.actT = 0; F.s.actDur = 0.5; this.m.emit('foeKo', { id: F.s.id, type: F.s.type, by: -1, cause: 'jefe', x: F.s.x, z: F.s.z, dx: 0, dz: 0 }); if (F.tele) this.m.quitaAviso(F.tele); }

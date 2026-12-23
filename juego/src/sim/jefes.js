@@ -186,12 +186,13 @@ export class Jefe {
       if (this.R.bloqueo) this.R.bloqueo(this, by);
       return 'bloqueo';
     }
-    this.duele(by, causa === 'teLaRegreso' ? 2 : 1, x, z);
+    this.duele(by, causa === 'teLaRegreso' ? 2 : 1, x, z, causa);
     return 'pega';
   }
 
-  duele(by, dmg, x, z) {
+  duele(by, dmg, x, z, causa) {
     const s = this.s, m = this.m;
+    if (m.etapa) m.etapa.golpeJefe(by, causa);
     s.hp = Math.max(0, s.hp - dmg);
     s.invuln = 0.55;
     if (by >= 0 && by < m.n) m.state.players[by].score += 5 * dmg;

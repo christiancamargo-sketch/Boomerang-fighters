@@ -105,3 +105,37 @@ test('práctica: los muñecos se levantan y nunca se acaba', () => {
   const m = createMatch({ mode: 'practica', arena: 'callejon', seed: 3, slots: bots(1) }), ev = corre(m, 60 * 60);
   assert.ok(de(ev, 'propKo').length > 5 && de(ev, 'propSpawn').length > 5); assert.equal(m.state.phase, 'play');
 });
+
+test('carta fija: el nivel la trae puesta desde el principio, no se vota y también afecta a los malos', () => {
+  const de0 = NIVELES.filter((n) => n.carta); assert.ok(de0.length >= 1 && de0.length <= 3, 'pocas, para que sean sorpresa');
+  for (const n of de0) {
+    const { m, ev } = juega(n.id, 41, 1);
+    assert.equal(m.state.carta.id, n.carta, n.id); assert.equal(m.state.carta.quien, -1); assert.equal(de(ev, 'cartas').length, 0, 'nadie la escoge');
+  }
+  // sin carta en el nivel, la historia sigue sin cartas
+  assert.equal(juega('c1n1', 41, 1).m.state.carta, null);
+});
+
+test('Cascarita en la historia: de 1 a 4 personas, la crew contra los GENERIK, y el marcador se vuelve sellos', () => {
+  const N = NIVELES.find((n) => n.type === 'cascarita');
+  for (const n of [1, 2, 3, 4]) {
+    const m = createMatch({ mode: 'historia', stage: N.id, seed: 3, intro: 0, slots: humanos(n) }), S = m.state;
+    assert.equal(S.mode, 'cascarita'); assert.equal(S.points, N.need);
+    assert.ok(S.players.slice(0, n).every((p) => p.team === 0 && p.kind === 'human'), 'las personas van juntas');
+    const mios = S.players.filter((p) => p.team === 0).length, suyos = S.players.filter((p) => p.team === 1); assert.equal(mios, suyos.length); assert.ok(mios >= 2 && suyos.every((p) => p.kind === 'bot'));
+  }
+  for (const [goles, ok, st] of [[[3, 0], true, [true, true, true]], [[3, 2], true, [true, false, false]], [[1, 3], false, [false, false, false]]]) {
+    const m = createMatch({ mode: 'historia', stage: N.id, seed: 3, intro: 0, slots: humanos(1) }), ev = [];
+    while (m.state.phase !== 'play') m.step(null);
+    m.state.teamScore[0] = goles[0]; m.state.teamScore[1] = goles[1]; m.fut.fin(ok ? 0 : 1, 'puntos');
+    for (let k = 0; k < 600 && m.state.phase !== 'matchEnd'; k++) { m.step(null); ev.push(...m.takeEvents()); }
+    const R = m.state.result; assert.deepEqual(R.stars, st); assert.equal(R.reason, ok ? 'completo' : 'goles'); assert.equal(R.winner >= 0, ok);
+    assert.deepEqual(de(ev, 'stage').map((e) => [e.ok, e.reason]), [[ok, R.reason]]);
+  }
+});
+
+test('Cascarita en la historia: en fácil les falta uno y en normal se gana casi siempre', () => {
+  const N = NIVELES.find((n) => n.type === 'cascarita'), f = createMatch({ mode: 'historia', stage: N.id, seed: 1, difficulty: 'facil', slots: humanos(2) });
+  assert.equal(f.state.players.filter((p) => p.team === 1).length, f.state.players.filter((p) => p.team === 0).length - 1);
+  let g = 0; for (let s = 0; s < 10; s++) g += juega(N.id, 500 + s * 13, 1, 'normal').r.stars[0]; assert.ok(g >= 7, `ganó ${g} de 10`);
+});
