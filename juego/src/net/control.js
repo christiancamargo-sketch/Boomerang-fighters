@@ -219,10 +219,13 @@ function pantallaSala() {
   foto.addEventListener('pointerdown', (e) => { x0 = e.clientX; foto.setPointerCapture(e.pointerId); });
   foto.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 34) cambia(e.clientX < x0 ? 1 : -1); x0 = null; });
   el.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { perfil.gorra = b.dataset.g; vibra(8); suena(660, 880, 0.05); pinta(2); manda(); }));
-  entradaN.addEventListener('change', () => { perfil.name = entradaN.value.trim().slice(0, 14); manda(); });
+  // El nombre se manda solo al dejar de escribir. Tocar «Listo» no saca el cursor del campo en todos los celulares: ahí también se guarda.
+  let nt = 0; const nombra = () => { clearTimeout(nt); const n = [...entradaN.value.trim()].slice(0, 14).join(''); if (n !== (perfil.name || '')) { perfil.name = n; manda(); } };
+  entradaN.addEventListener('input', () => { clearTimeout(nt); nt = setTimeout(nombra, 600); });
+  entradaN.addEventListener('change', nombra);
   entradaN.addEventListener('keydown', (e) => { if (e.key === 'Enter') entradaN.blur(); });
   entradaN.addEventListener('blur', () => { window.scrollTo(0, 0); });
-  toca(listo, () => { despierto.pide(); pantallaCompleta(); const si = !c.yo?.listo; c.setListo(si); vibra(si ? [20, 40, 30] : 12); if (si) { suena(420, 840, 0.12); avisaVela(el); } });
+  toca(listo, () => { nombra(); entradaN.blur(); despierto.pide(); pantallaCompleta(); const si = !c.yo?.listo; c.setListo(si); vibra(si ? [20, 40, 30] : 12); if (si) { suena(420, 840, 0.12); avisaVela(el); } });
   const v = {
     el, sala: true,
     actualiza() {
@@ -230,9 +233,9 @@ function pantallaSala() {
       $('.cod b', el).textContent = c.codigo || '';
       listo.setAttribute('aria-pressed', !!y?.listo); listo.textContent = y?.listo ? 'Listo ✓' : 'Listo'; listo.disabled = !y;
       if (y && !perfil.name && document.activeElement !== entradaN) entradaN.value = '';
-      const faltan = c.players.filter((p) => p.k === 'remoto' && p.con && !p.listo).length;
+      const f = c.players.filter((p) => p.k === 'remoto' && p.con && !p.listo && p !== y), faltan = f.length;
       yaEspera = !!y?.espera || (c.fase === 'partida' && !y);
-      $('.espera', el).textContent = !y ? 'La sala está llena. Entras en cuanto se libere un lugar.' : yaEspera ? 'Ya están jugando. Entras en la que sigue.' : !y.listo ? 'Elige a tu muñeco y toca Listo.' : faltan ? `Faltan ${faltan} por estar listos.` : 'Todos listos. Mira la tele.';
+      $('.espera', el).textContent = !y ? 'La sala está llena. Entras en cuanto se libere un lugar.' : yaEspera ? 'Ya están jugando. Entras en la que sigue.' : !y.listo ? 'Elige a tu muñeco y toca Listo.' : faltan ? faltan > 2 ? `Faltan ${faltan} por estar listos.` : `Falta ${f.map((p) => p.name).join(' y ')}.` : 'Todos listos. Mira la tele.';
     },
   };
   pinta(); v.actualiza();
