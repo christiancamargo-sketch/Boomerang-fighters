@@ -201,6 +201,25 @@ def face_patch(headsdf, yaw=.92, up=.50, dn=.70, nu=26, nv=20, off=.0042):
     m.bone(B['head'])
     return m
 
+def cinta(f, altura, alto, color, sale=.011, n=72, frente=.27):
+    """Tirante que rodea la cabeza: tira con canto redondo pegada a la superficie, sin escalones. frente: ángulo donde se mete atrás de la mascarilla."""
+    th = np.linspace(frente, 2 * np.pi - frente, max(int(n * LOD ** .5), 20)); D = np.stack([np.sin(th), 0 * th, np.cos(th)], 1)
+    perfil = [(-1, -.35), (-1, .55), (-.82, 1), (.82, 1), (1, .55), (1, -.35)] if LOD == 1 else [(-1, -.35), (-.9, 1), (.9, 1), (1, -.35)]
+    filas = []
+    for u, s in perfil:
+        y = np.full(len(th), 1.0); P = None
+        for _ in range(4):   # la altura depende de dónde cae el punto
+            C = np.stack([0 * th, y, 0 * th], 1); t = raycast(lambda Q: -f(Q), C, D); P = C + D * t[:, None]; y = altura(P[:, 0], P[:, 2]) + u * alto
+        filas.append(P + D * (sale * s))
+    V_ = np.stack(filas, 1); K = len(perfil); F = []
+    for i in range(len(th) - 1):
+        for k in range(K - 1):
+            a, b, c, d = i * K + k, i * K + k + 1, (i + 1) * K + k + 1, (i + 1) * K + k; F += [[a, d, c], [a, c, b]]
+    F = np.array(F); P = V_.reshape(-1, 3); nf = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    if (nf * (P[F[:, 0]] - V(0, 1, 0))).sum() < 0: F = F[:, ::-1]; nf = -nf
+    N = np.zeros_like(P); [np.add.at(N, F[:, k], nf) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    m = Mesh(P, F, N, srgb(color), .8); return m.bone(B['head'])
+
 LO, HI = (-.72, .66, -.72), (.72, 1.78, .72)
 def part(f, color, rough=.34, tris=700, step=.0125, lo=LO, hi=HI, bone='head'):
     return sculpt(f, lo, hi, step=step, tris=max(int(tris * LOD), 40), color=color, rough=rough).bone(B[bone])
@@ -261,8 +280,8 @@ def osote():
     filt = part(mirror(xf(rcyl((0, 0, 0), .075, .036, .014, 2), (.175, .965, .53), (0, .55, 0))), '#ff6a13', .4, 420, .0095, **bb)
     cap_ = part(mirror(xf(rcyl((0, 0, 0), .050, .012, .006, 2), (.198, .965, .567), (0, .55, 0))), '#17181c', .5, 240, .0085, **bb)
     valve = part(xf(rcyl((0, 0, 0), .040, .018, .010, 2), (0, .975, .562)), '#d7dbe2', .3, 160, .0085, **bb)
-    strap = part(inter(inter(grow(base, .013), lambda P: -(grow(base, -.02)(P))), lambda P: np.abs(P[:, 1] - 1.00 - (0.42 - P[:, 2]) * .10) - .020), '#17181c', .8, 700, .0095)
-    tail = part(sphere((0, .44, -.265), .072), skin, .5, 160, .012, bone='tail1', **bbox((0, .44, -.26), .11))
+    strap = cinta(base, lambda x, z: 1.000 + (.42 - z) * .10, .021, '#17181c')
+    tail = part(sphere((0, .300, -.262), .062), skin, .5, 160, .012, bone='tail1', **bbox((0, .300, -.262), .10))   # abajo del estampado
     return dict(head=h, parts=[H, M, two(ear), two(inn), mask, filt, cap_, valve, strap, tail], skin=skin, pants='#2f4a3a', shoe='#ff6a13', sole='#f6f1e6', toe='#f6f1e6', face='osote', ear=(.40, 1.36, -.03), tail=(0, .42, -.2))
 
 @crew
@@ -300,7 +319,7 @@ def gotita():
     h = sunion(.06, base, *drips)
     H = part(sunion(.09, h, tip), skin, .10, 3200)
     dot = part(mirror(ellipsoid((.40, 1.33, .17), (.035, .05, .03))), '#7fb0ff', .08, 90, .009, **bbox((0, 1.33, .17), (.46, .09, .08)))
-    tail = part(sunion(.03, capsule((0, .40, -.20), (0, .44, -.33), .06, .075), capsule((0, .44, -.33), (0, .56, -.38), .075, .016)), skin, .10, 260, .011, bone='tail1', **bbox((0, .47, -.3), (.12, .16, .2)))
+    tail = part(sunion(.03, capsule((0, .29, -.20), (0, .31, -.32), .058, .070), capsule((0, .31, -.32), (0, .42, -.37), .070, .016)), skin, .10, 260, .011, bone='tail1', **bbox((0, .345, -.3), (.12, .16, .2)))
     return dict(head=h, parts=[H, dot, tail], skin=skin, pants='#0d1f5c', shoe='#0b0b0d', sole='#7fd4ff', toe='#7fd4ff', face='gotita', tail=(0, .42, -.2))
 
 @crew
@@ -322,7 +341,7 @@ def seri():
     iL = part(fl(spline([(p[0], p[1], p[2] + .038) for p in lp], [.04, .066, .066, .030], 0, 7), -.075), cy, .4, 260, .012, **big)
     iR = part(fl(spline([(p[0], p[1], p[2] + .038) for p in rp], [.04, .064, .066, .062, .032], 0, 7), -.045), cy, .4, 300, .012, **big)
     eL.bone(B['earL']); iL.bone(B['earL']); eR.bone(B['earR']); iR.bone(B['earR'])
-    tail = part(sunion(.03, sphere((0, .44, -.28), .085), sphere((.04, .48, -.31), .05), sphere((-.045, .43, -.33), .05)), wh, .6, 260, .012, bone='tail1', **bbox((0, .45, -.28), .14))
+    tail = part(sunion(.03, sphere((0, .305, -.275), .074), sphere((.034, .336, -.300), .044), sphere((-.040, .294, -.316), .044)), wh, .6, 260, .012, bone='tail1', **bbox((0, .305, -.28), .13))
     return dict(head=h, parts=[H, M, teeth, eL, eR, iL, iR, tail], skin=skin, pants='#28313f', shoe='#29d3ff', sole='#ffffff', toe='#ff5fa2', face='seri', ear=(.32, 1.42, -.1), tail=(0, .42, -.2))
 
 @crew
@@ -466,7 +485,7 @@ def generico():
     flap = part(union(xf(rbox((0, 0, 0), (.40, .012, .13), .010), (0, 1.60, .47), (-.65, 0, 0)), xf(rbox((0, 0, 0), (.40, .012, .13), .010), (0, 1.60, -.47), (.65, 0, 0))), '#a5a298', .85, 420, .0095, lo=(-.5, 1.44, -.66), hi=(.5, 1.76, .66))
     tp = part(inter(inter(grow(h, .007), lambda P: -grow(h, -.02)(P)), lambda P: np.maximum(np.abs(P[:, 0]) - .055, .95 - P[:, 1] if False else -(P[:, 1] - 1.42) if False else np.where(P[:, 2] > 0, 1.52 - P[:, 1], 1.02 - P[:, 1]))), tape, .4, 500, .0095)
     tie = part(sunion(.008, rbox((0, .755, .262), (.036, .030, .026), .012), xf(rbox((0, 0, 0), (.046, .115, .014), .010), (0, .625, .262), (-.03, 0, 0))), '#3b3b3f', .7, 360, .0085, bone='chest', lo=(-.09, .47, .19), hi=(.09, .82, .33))
-    return dict(head=h, parts=[H, flap, tp, tie], skin=skin, pants='#55544f', shoe='#2c2c2e', sole='#8d8a80', toe='#6d6b64', face='generico')
+    return dict(head=h, parts=[H, flap, tp], extra={'corbata': tie}, skin=skin, pants='#55544f', shoe='#2c2c2e', sole='#8d8a80', toe='#6d6b64', face='generico')
 
 # ── Armado ────────────────────────────────────────────────────
 def main(only=None, lod=1.0, nombre='personajes'):
@@ -481,6 +500,7 @@ def main(only=None, lod=1.0, nombre='personajes'):
         scene = union(h, torso_outer, sleeve)
         m = merge(*c['parts']).ao(scene, .85)
         meshes[f'{name}/cabeza'] = m
+        for k, x in c.get('extra', {}).items(): meshes[f'{name}/{k}'] = x.ao(scene, .85)   # piezas que el juego pone o quita según la ropa
         meshes[f'{name}/cara'] = face_patch(h) if lod == 1 else face_patch(h, nu=14, nv=11)
         # altura de la cabeza en la línea de la gorra, para que asiente bien
         t = raycast(lambda P: -h(P), np.array([[0, 1.36, 0.]] * 4), np.array([[1., 0, 0], [0, 0, 1.], [0, 1, 0], [0, 0, -1.]]))

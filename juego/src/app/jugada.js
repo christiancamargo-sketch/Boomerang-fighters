@@ -83,7 +83,7 @@ export class Jugada {
     const cu = p.balon ? .30 + .22 * k : alto > 1 ? .9 : .45 + .4 * k; /* en los goles el balón viene de lejos: caben él y la portería. En celular parado no caben los dos: manda a quien le pegan */ const A = S.players[p.by], vivo = A?.alive ? s * (alto > 1 ? 1 : .7) : 0; // al final voltea hacia quien hizo la jugada
     const V = !p.balon && d < 0 && S.players[p.v]?.alive ? S.players[p.v] : p, sg = .7 * lim((8 - Math.hypot(V.x - p.x, V.z - p.z)) / 3), vx = lerp(p.x, V.x, sg), vz = lerp(p.z, V.z, sg); // antes del golpe sigue a quien se lo van a dar: si no, a veces solo se veía el lugar vacío
     const x = lerp(lerp(lerp(o.x, vx, cu), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, vz, cu), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
-    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7 + (p.balon ? Math.min(5, sep * .55) : Math.min(2.5, sep * .3)), k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
+    return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7 + (p.balon ? Math.min(5, sep * .55) : Math.min(2.5, sep * .3)), k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto * (modsDe(S).gr > 1 ? 1.2 : 1), incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
   }
   /** Dónde cae un punto visto por la cámara `q`: [x, y] en pantalla (−1..1 es el cuadro que dejan ver las franjas) y qué tan lejos queda. */
   _ojo(q) {
@@ -93,7 +93,8 @@ export class Jugada {
   /** Qué tanto de la toma tapan los muebles y la gente que quedan entre la cámara y `V` (0..1): uno pegado al lente llenaba media pantalla. */
   _delante(q, V, S) {
     const ve = this._ojo(q), lejos = ve(V.x, .9, V.z)[2] - .8, u = (v) => lim(v, -1, 1); let t = 0;
-    const K = modsDe(S), gente = S.players.filter((e) => e.i !== this.p.v && e.alive && !e.benched).map((e) => ({ x: e.x, z: e.z, w: K.tam * K.ancho, d: K.tam * K.ancho, h: 2.1 * K.tam * Math.max(1, K.cabeza * .75) }));
+    const K = modsDe(S), g = Math.max(1, K.gr * .87), an = Math.max(K.tam * K.ancho, g > 1 ? 1.05 * g : 0), gente = S.players.filter((e) => e.i !== this.p.v && e.alive && !e.benched).map((e) => ({ x: e.x, z: e.z, w: an, d: an, h: 2.1 * K.tam * Math.max(1, K.cabeza * .75) + (g - 1) * .7 }));
+    if (g > 1) { const o = this._pos(S); for (const c of S.caps || []) if (c !== o) gente.push({ x: c.x, z: c.z, w: 1.05 * g, d: 1.05 * g, h: .62 * g }); } // con Gorrotota también las gorras tapan
     for (const o of [...this.app.mundo.def.obstacles || [], ...gente]) {
       const h = (o.h || 1) + .1, m = ve(o.x, h / 2, o.z)[2]; if (m < .3 || m > lejos) continue; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
       for (let i = 0; i < 8; i++) { const [X, Y] = ve(o.x + (i & 1 ? 1 : -1) * (o.w / 2 + .2), i & 2 ? h : 0, o.z + (i & 4 ? 1 : -1) * (o.d / 2 + .2)); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
@@ -102,16 +103,16 @@ export class Jugada {
   }
   /** Escoge desde dónde (cuánto rodear y qué tan alto) se ve completo a quien le pegan: que no lo tape un mueble ni alguien parado enfrente. */
   _busca() {
-    const M = this.app.mundo, p = this.p, F = p.f, ob = M.def.obstacles || [], ve = [-1, -.6, -.3, -.12, 0, .1, .7].map((d) => [d, F.reduce((a, f) => (Math.abs(f.t - p.t - d) < Math.abs(a.t - p.t - d) ? f : a)).S]); let mejor = 1e9; const W = M.def.w / 2 - .4, H = M.def.d / 2 - .4;
-    for (const g of [0, .45, -.45, .85, -.85, 1.25, -1.25]) for (const al of [0, .16, .32]) {
-      let c = Math.abs(g) * 1.2 + al * 5;
+    const gor = Math.max(1, modsDe(this.p.f[0].S).gr * .87), M = this.app.mundo, p = this.p, F = p.f, ob = M.def.obstacles || [], ve = [-1, -.6, -.3, -.12, 0, .1, .7].map((d) => [d, F.reduce((a, f) => (Math.abs(f.t - p.t - d) < Math.abs(a.t - p.t - d) ? f : a)).S]); let mejor = 1e9; const W = M.def.w / 2 - .4, H = M.def.d / 2 - .4;
+    for (const g of [0, .45, -.45, .85, -.85, 1.25, -1.25]) for (const al of gor > 1 ? [0, .16, .32, .5, .7] : [0, .16, .32]) {
+      let c = Math.abs(g) * 1.2 + al * (gor > 1 ? 2 : 5);
       for (const [d, S] of ve) {
         const q = this._plano(S, d, g, al), r = Math.cos(q.incl) * q.d, cx = q.x + Math.sin(q.giro) * r, cy = q.y + Math.sin(q.incl) * q.d, cz = q.z + Math.cos(q.giro) * r, V = p.balon ? S.ball || p : d < 0 && S.players[p.v] || p, ojo = this._ojo(q);
         if (g && (Math.abs(cx) > W || cz < -H)) c += 1.5; /* que la cámara no se meta al muro */ c += Math.max(0, this._delante(q, V, S) - .1) * 6; if (d < .02 && ![V, this._pos(S)].some((e) => { const v = e && ojo(e.x, .9, e.z); return v && v[2] > .5 && Math.abs(v[0]) < 1 && Math.abs(v[1]) < 1; })) c += 3; /* que siempre salga alguien */ if (d < -.5 || d > .5) continue;
         for (const y of p.balon ? [.6] : [.45, 1.4]) {
           const dx = V.x - cx, dy = y - cy, dz = V.z - cz; let tapa = 0;
           for (const o of ob) { let a = 0, b = 1; for (const [s, v, lo, hi] of [[cx, dx, o.x - o.w / 2 - .15, o.x + o.w / 2 + .15], [cz, dz, o.z - o.d / 2 - .15, o.z + o.d / 2 + .15], [cy, dy, 0, (o.h || 1) + .1]]) { if (Math.abs(v) < 1e-6) { if (s < lo || s > hi) a = 2; continue; } const u = (lo - s) / v, w = (hi - s) / v; a = Math.max(a, Math.min(u, w)); b = Math.min(b, Math.max(u, w)); } if (a < b) tapa = 1; }
-          if (!tapa) for (const e of S.players) { if (e.i === p.v || !e.alive || e.benched) continue; const u = lim(((e.x - cx) * dx + (e.z - cz) * dz) / (dx * dx + dz * dz)); if (u < .97 && Math.hypot(cx + dx * u - e.x, cz + dz * u - e.z) < .6 && cy + dy * u < 2) tapa = Math.max(tapa, .7); }
+          if (!tapa) for (const e of S.players) { if (e.i === p.v || !e.alive || e.benched) continue; const u = lim(((e.x - cx) * dx + (e.z - cz) * dz) / (dx * dx + dz * dz)); if (u < .97 && Math.hypot(cx + dx * u - e.x, cz + dz * u - e.z) < .6 * gor && cy + dy * u < 1.4 + .6 * gor) tapa = Math.max(tapa, .7); }
           c += tapa;
         }
       }

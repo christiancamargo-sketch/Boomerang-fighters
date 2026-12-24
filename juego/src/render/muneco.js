@@ -36,9 +36,11 @@ const facil = (t) => t * t * (3 - 2 * t), rebote = (t) => 1 + 2.7 * (t - 1) ** 3
 const geos = new Map();
 const geo = (k, f) => { if (!geos.has(k)) geos.set(k, f()); return geos.get(k); };
 const lin = (h) => new THREE.Color(h);
-const geoVinil = (id, lod) => geo(`v:${id}:${lod}`, () => {
+// La corbata de Don Genérico va con su uniforme: con cualquier otra playera taparía el estampado.
+const corbata = (id, playera) => PACK.has(`${id}/corbata`) && ['generik', 'lienzo'].includes(playera);
+const geoVinil = (id, lod, con) => geo(`v:${id}:${lod}:${con ? 1 : 0}`, () => {
   const c = H.crew[id];
-  const P = lod ? PACK_LOD : PACK, g = P.geometry([{ name: 'cuerpo/brazos', color: lin(c.skin), rough: null }, { name: 'cuerpo/pantalon', color: lin(c.pants) }, { name: 'cuerpo/tenis', color: lin(c.shoe) }, { name: 'cuerpo/suela', color: lin(c.sole) }, { name: 'cuerpo/puntera', color: lin(c.toe) }, { name: `${id}/cabeza` }], { skin: true });
+  const P = lod ? PACK_LOD : PACK, g = P.geometry([{ name: 'cuerpo/brazos', color: lin(c.skin), rough: null }, { name: 'cuerpo/pantalon', color: lin(c.pants) }, { name: 'cuerpo/tenis', color: lin(c.shoe) }, { name: 'cuerpo/suela', color: lin(c.sole) }, { name: 'cuerpo/puntera', color: lin(c.toe) }, { name: `${id}/cabeza` }, ...(con ? [{ name: `${id}/corbata` }] : [])], { skin: true });
   // El muslo va tapado por la playera: ahí el pantalón se queda con la cadera y solo se mueve lo que se asoma, para que no atraviese la tela al correr.
   const p = g.attributes.position, j = g.attributes.skinIndex, w = g.attributes.skinWeight, a = P.raw('cuerpo/brazos').n, cad = I.hips, k = (y) => { const t = clamp((y - .235) / .125, 0, 1); return t * t * (3 - 2 * t); };
   for (let i = a, b = a + P.raw('cuerpo/pantalon').n; i < b; i++) { const y = p.getY(i), q = k(y); if (q <= 0) continue; let pi = -1, m = 0; for (let c = 0; c < 4; c++) if ((j.getComponent(i, c) === I.legL || j.getComponent(i, c) === I.legR) && w.getComponent(i, c) > m) { m = w.getComponent(i, c); pi = j.getComponent(i, c); } if (pi < 0) continue; const s = Math.round(m * (1 - q) * 255); j.setXYZW(i, pi, cad, 0, 0); w.array.set([s, 255 - s, 0, 0], i * 4); const e = 1 - .10 * q; p.setX(i, p.getX(i) * e); p.setZ(i, p.getZ(i) * e); }
@@ -77,7 +79,7 @@ export class Muneco {
     this.eje.updateMatrixWorld(true);
     this.skeleton = new THREE.Skeleton(this.bones, rest.map((v) => new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z)));
     const sk = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bind(this.skeleton, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = sombra; s.receiveShadow = true; this.eje.add(s); return s; };
-    this.vinil = sk(geoVinil(this.char, lod), vinil());
+    this.vinil = sk(geoVinil(this.char, lod, corbata(this.char, playera || this.def.playera)), vinil());
     this.tela = sk(geoPlayera(lod, playera || this.def.playera), tela({ side: THREE.DoubleSide }));
     const cg = geo(`c:${this.char}:${lod}`, () => { const g = (lod ? PACK_LOD : PACK).geometry(`${this.char}/cara`); g.translate(-rest[I.head].x, -rest[I.head].y, -rest[I.head].z); return g; });
     const tx = texturaCara(this.meta.face, res >= 2 ? 512 : 256).clone(); tx.needsUpdate = true; this.caraTx = tx;
@@ -104,7 +106,7 @@ export class Muneco {
   vestir({ playera, gorra } = {}) {
     this.playera = playera || this.playera || this.def.playera; this.gorraId = gorra || this.gorraId || this.def.gorra;
     const W = this.res >= 2 ? 2048 : 1024;
-    this.tela.geometry = geoPlayera(this.lod, this.playera); this.tela.material.map = texturaPlayera(this.playera, W); this.tela.material.needsUpdate = true;
+    this.vinil.geometry = geoVinil(this.char, this.lod, corbata(this.char, this.playera)); this.tela.geometry = geoPlayera(this.lod, this.playera); this.tela.material.map = texturaPlayera(this.playera, W); this.tela.material.needsUpdate = true;
     if (this.gorra) { this.gorra.removeFromParent(); }
     this.gorra = hacerGorra(this.gorraId, { lod: this.lod, W }); this.socket.add(this.gorra); this.gorra.rotation.y = this.giro;
     return this;
