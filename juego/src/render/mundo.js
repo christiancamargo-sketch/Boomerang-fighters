@@ -87,13 +87,13 @@ export class Mundo {
   /** Ganó pegado a la pared: se le ve de lado, no media pantalla de vacío. */
   _sinVacio(x, d) { const o = Math.max(0, this.def.w / 2 - d * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * .45); return clamp(x, -o, o); }
   /** Festejo: hacia dónde girar la toma para que ningún mueble tape a quien está en (x, z). De frente, salvo que estorbe algo; mejor hacia el centro que hacia la pared. */
-  despeja(x, z, d, incl, g0) {
-    const X = this._sinVacio(x, d), r = Math.cos(incl) * d, cy = .7 + Math.sin(incl) * d, s = -Math.sign(x) || 1; let mejor = g0, m = 1e9;
+  despeja(x, z, d, incl, g0, mas = []) {
+    const X = this._sinVacio(x, d), r = Math.cos(incl) * d, cy = .7 + Math.sin(incl) * d, s = -Math.sign(x) || 1, cosas = [...this.def.obstacles, ...mas]; let mejor = g0, m = 1e9;
     [g0, .45 * s, -.45 * s, .8 * s, -.8 * s, 1.1 * s].forEach((g, i) => {
       const cx = X + Math.sin(g) * r, cz = z + Math.cos(g) * r; let c = i * .35 + (Math.abs(cx) > this.def.w / 2 + 1 ? 1.5 : 0);
       for (const y of [.8, 1.5]) for (const l of [-.4, 0, .4]) {
         const px = x + Math.cos(g) * l, pz = z - Math.sin(g) * l, D = [cx - px, cy - y, cz - pz];
-        if (this.def.obstacles.some((o) => { let a = 0, b = 1; const h = (o.h || 1) + (o.kind === 'pedestal' ? .7 : o.kind === 'aguja' ? .5 : .2), m = o.kind === 'aguja' ? .35 : 0; /* la pieza del museo va encima; la máquina del estudio es más ancha arriba */ [[px, D[0], o.x - o.w / 2 - m, o.x + o.w / 2 + m], [y, D[1], 0, h], [pz, D[2], o.z - o.d / 2 - m, o.z + o.d / 2 + m]].forEach(([p, v, lo, hi]) => { if (Math.abs(v) < 1e-6) { if (p < lo || p > hi) a = 2; return; } const t = (lo - p) / v, u = (hi - p) / v; a = Math.max(a, Math.min(t, u)); b = Math.min(b, Math.max(t, u)); }); return a < b; })) c++;
+        if (cosas.some((o) => { let a = 0, b = 1; const h = (o.h || 1) + (o.kind === 'pedestal' ? .7 : o.kind === 'aguja' ? .5 : .2), m = o.kind === 'aguja' ? .35 : 0; /* la pieza del museo va encima; la máquina del estudio es más ancha arriba */ [[px, D[0], o.x - o.w / 2 - m, o.x + o.w / 2 + m], [y, D[1], 0, h], [pz, D[2], o.z - o.d / 2 - m, o.z + o.d / 2 + m]].forEach(([p, v, lo, hi]) => { if (Math.abs(v) < 1e-6) { if (p < lo || p > hi) a = 2; return; } const t = (lo - p) / v, u = (hi - p) / v; a = Math.max(a, Math.min(t, u)); b = Math.min(b, Math.max(t, u)); }); return a < b; })) c++;
       }
       if (c < m - 1e-6) { m = c; mejor = g; }
     }); return mejor;
@@ -264,7 +264,7 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
       case 'teleHit': if (e.kind === 'circle') { F.humo(e.x, .2, e.z, 10, '#d8d6d0', .8, 4); F.onda(e.x, e.z, '#fff', e.r || 1.5, .3); this.sacude(.35); } break;
       case 'gore': if (e.st === 'crash') { F.humo(e.x, .5, e.z, 16, '#fff', 1, 4); F.estrellas(e.x, 1.4, e.z, 9); this.sacude(.8); } break;
       case 'press': if (e.st === 'down') { F.humo(e.x, .15, e.z, 12, '#d8d6d0', .8, 4); F.onda(e.x, e.z, '#fff', 2, .3); this.sacude(.45); } break;
-      case 'matchEnd': { const p = P(e.winner); if (p) { F.confeti(p.x, 1.5, p.z, 90); this.toma({ x: this._sinVacio(p.x, 9.5), z: p.z, d: 9.5, incl: .34, y: .95, v: 2.6 }); } break; }
+      case 'matchEnd': { const p = P(e.winner); if (p) { F.confeti(p.x, 1.5, p.z, 90); const B = S.boss, giro = this.publico.giro = B ? this.despeja(p.x, p.z, 9.5, .34, 0, [{ x: B.x, z: B.z, w: 1.8, d: 1.8, h: 2 }]) : 0; /* al vencer a un jefe el festejo dura: que ni un mueble ni el jefe te tapen. En lo demás entra luego la plática o la jugada */ this.toma({ x: this._sinVacio(p.x, 9.5), z: p.z, d: 9.5, incl: .34, giro, y: .95, v: 2.6 }); } break; }
       case 'roundEnd': { F.letreros.despide(); const p = P(e.winner); if (p && p.alive) F.confeti(p.x, 1.4, p.z, 34, undefined, 5); break; }
       default:
     }
