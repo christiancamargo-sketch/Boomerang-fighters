@@ -86,6 +86,18 @@ export class Mundo {
   entera() { const W = this.def.w / 2, H = this.def.d / 2; return this._encuadre([[-W, -H], [W, -H], [-W, H], [W, H]], 0, 0); }
   /** Ganó pegado a la pared: se le ve de lado, no media pantalla de vacío. */
   _sinVacio(x, d) { const o = Math.max(0, this.def.w / 2 - d * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * .45); return clamp(x, -o, o); }
+  /** Festejo: hacia dónde girar la toma para que ningún mueble tape a quien está en (x, z). De frente, salvo que estorbe algo; mejor hacia el centro que hacia la pared. */
+  despeja(x, z, d, incl, g0) {
+    const X = this._sinVacio(x, d), r = Math.cos(incl) * d, cy = .7 + Math.sin(incl) * d, s = -Math.sign(x) || 1; let mejor = g0, m = 1e9;
+    [g0, .45 * s, -.45 * s, .8 * s, -.8 * s, 1.1 * s].forEach((g, i) => {
+      const cx = X + Math.sin(g) * r, cz = z + Math.cos(g) * r; let c = i * .35 + (Math.abs(cx) > this.def.w / 2 + 1 ? 1.5 : 0);
+      for (const y of [.8, 1.5]) for (const l of [-.4, 0, .4]) {
+        const px = x + Math.cos(g) * l, pz = z - Math.sin(g) * l, D = [cx - px, cy - y, cz - pz];
+        if (this.def.obstacles.some((o) => { let a = 0, b = 1; const h = (o.h || 1) + (o.kind === 'pedestal' ? .7 : o.kind === 'aguja' ? .5 : .2), m = o.kind === 'aguja' ? .35 : 0; /* la pieza del museo va encima; la máquina del estudio es más ancha arriba */ [[px, D[0], o.x - o.w / 2 - m, o.x + o.w / 2 + m], [y, D[1], 0, h], [pz, D[2], o.z - o.d / 2 - m, o.z + o.d / 2 + m]].forEach(([p, v, lo, hi]) => { if (Math.abs(v) < 1e-6) { if (p < lo || p > hi) a = 2; return; } const t = (lo - p) / v, u = (hi - p) / v; a = Math.max(a, Math.min(t, u)); b = Math.min(b, Math.max(t, u)); }); return a < b; })) c++;
+      }
+      if (c < m - 1e-6) { m = c; mejor = g; }
+    }); return mejor;
+  }
   _camara(S, dt) {
     const C = this.c, W = this.def.w / 2, H = this.def.d / 2, P = []; const mete = (x, z, r) => { P.push([x - r, z - r * .8, 0], [x + r, z - r * .8, 0], [x - r, z + r * .8, 0], [x + r, z + r * .8, 0], [x, z, 2.1]); }; const todo = [[-W, -H], [W, -H], [-W, H], [W, H]];
     let pl = this.plano; if (pl && pl.hasta && this.t > pl.hasta) pl = this.plano = null;
