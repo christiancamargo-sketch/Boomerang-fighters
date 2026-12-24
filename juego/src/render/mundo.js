@@ -170,7 +170,7 @@ destiñe(v, { centro, dur = 1.6 } = {}) { const g = this.gris; g.c = centro || g
 
   _cosas(S, dt, alfa, nuevo) {
     const t = this.t; // latas
-    const L = new Set(); for (const c of S.cans) { L.add(c.id); let v = this.lataV.get(c.id); if (!v) { v = lata(c.type, 1.25, true); v.userData.t = 0; this.escena.add(v); this.lataV.set(c.id, v); } v.userData.t += dt; const k = Math.min(1, v.userData.t / .5), y = (1 - k) * (1 - k) * 6; v.position.set(c.x, y + .22 + Math.sin(t * 2.6 + c.id) * .07, c.z); v.rotation.y = t * 1.8; } for (const [id, v] of this.lataV) if (!L.has(id)) { v.removeFromParent(); this.lataV.delete(id); }
+    const L = new Set(); for (const c of S.cans) { L.add(c.id); let v = this.lataV.get(c.id); if (!v) { v = lata(c.type, 1.25, true); v.userData.t = 0; this.escena.add(v); this.lataV.set(c.id, v); } v.userData.t += dt; const k = Math.min(1, v.userData.t / .5), y = (1 - k) * (1 - k) * 6; v.position.set(c.x, y + .22 + Math.sin(t * 2.6 + c.id) * .07, c.z); v.rotation.y = t * 1.8; /* se acabó la ronda: las latas ya no sirven y tapaban a quien festeja */ const q = v.userData.k = damp(v.userData.k ?? 1, S.phase === 'roundEnd' || S.phase === 'matchEnd' ? 0 : 1, 9, dt); v.visible = q > .03; v.scale.setScalar(Math.max(.03, q)); } for (const [id, v] of this.lataV) if (!L.has(id)) { v.removeFromParent(); this.lataV.delete(id); }
     // caja DROP
     if (S.drop) { if (!this.cajaV) { this.cajaV = cajaDrop(); this.escena.add(this.cajaV); } const k = clamp(S.drop.t / 1.5, 0, 1); this.cajaV.visible = true; this.cajaV.position.set(S.drop.x, .02 + k * k * 15, S.drop.z); this.cajaV.rotation.set(k * .5, k * 5, k * .3); } else if (this.cajaV) this.cajaV.visible = false;
     // gorra dorada en el piso

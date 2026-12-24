@@ -73,10 +73,11 @@ export class Hud {
   /** Al empezar la ronda: avisa si alguien está a una de ganar. */
   _casi(S) { if (this.coop) return; const l = this.s.jug.filter((j) => this._falta(S, j.i) === 1); if (!l.length) return; if (this.eq) { const T = [...new Set(l.map((j) => j.team))]; if (T.length > 1) this.avisa('¡La que gana, gana todo!', '', '#ffc531', 1.6); else this.avisa(`A ${EQUIPOS[T[0]].nombre} le falta una`, '', EQUIPOS[T[0]].css, 1.6); } else if (l.length > 1) this.avisa(`A ${l.length} les falta uno`, '¡Cualquiera se la lleva!', '#ffc531', 1.6); else { const yo = this.s.solo && l[0].local && l[0].kind !== 'bot'; this.avisa(yo ? '¡Te falta uno!' : `A ${this.nom(l[0].i)} le falta uno`, '', this.col(l[0].i), 1.6); } }
   /** Lata caliente: también puntúa quien ya tronó, así que puede ganar la partida alguien que no quedó en pie. */
+  _ganaLata(w, S) { const max = Math.max(...S.players.map((p) => p.score)); return max < S.points || (w >= 0 && S.players[w].score === max) ? w : S.players.map((p) => p.i).sort((a, b) => S.players[b].score - S.players[a].score || S.players[b].kos - S.players[a].kos || S.players[a].falls - S.players[b].falls || a - b)[0]; }
   _finLata(e, S, loc) {
     const max = Math.max(...S.players.map((p) => p.score)), w = e.winner, q = (i) => (this.s.solo && loc(i) ? 'Tú' : this.nom(i));
     if (max < S.points) { if (w < 0) return false; this.grita(this.s.solo && loc(w) ? '¡Quedaste en pie!' : this.nom(w), this.s.solo && loc(w) ? '+2 puntos' : 'queda en pie · +2', this.col(w), 2.2, 'abajo'); return true; }
-    const g = w >= 0 && S.players[w].score === max ? w : S.players.map((p) => p.i).sort((a, b) => S.players[b].score - S.players[a].score || S.players[b].kos - S.players[a].kos || S.players[a].falls - S.players[b].falls || a - b)[0], yo = q(g) === 'Tú';
+    const g = this._ganaLata(w, S), yo = q(g) === 'Tú';
     this.grita(yo ? '¡Es tuya!' : this.nom(g), `${yo ? 'Ganaste' : 'Gana'} la partida con ${max}`, this.col(g), 2.2, 'abajo'); return true;
   }
   _cuenta(n, ya) { this.cc?.remove(); const c = this.cc = nodo(`<div class="cuentac ${ya ? 'ya' : 'va'}">${n}</div>`); this.r.appendChild(c); setTimeout(() => c.remove(), 900); }
