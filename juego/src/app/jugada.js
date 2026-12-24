@@ -84,6 +84,16 @@ export class Jugada {
     const x = lerp(lerp(lerp(o.x, vx, cu), p.x, l), A?.x ?? p.x, vivo), z = lerp(lerp(lerp(o.z, vz, cu), p.z, l), A?.z ?? p.z, vivo), lejos = A && alto === 1 ? Math.min(3.5, Math.hypot(A.x - p.x, A.z - p.z) * .35) : 0, sep = Math.hypot(o.x - p.x, o.z - p.z);
     return { x: lim(x, -W, W), z: lim(z, -H, H), d: (m ? lerp(lerp(10.5 + sep * .35, 7 + (p.balon ? Math.min(5, sep * .55) : Math.min(2.5, sep * .3)), k), lerp(6.8, 7.4 + lejos, s), l) : 10) * alto, incl: (m ? lerp(.62, .42, k) : .6) + alza * k, giro: (m ? this.giro * lerp(.55, -.18, suave((d + ANTES) / (ANTES + DESPUES))) : 0) + lado, y: 1.05, duro: true };
   }
+  /** Qué tanto de la toma tapan los muebles que quedan entre la cámara y `V` (0..1): uno pegado al lente llenaba media pantalla. */
+  _delante(q, V) {
+    const M = this.app.mundo, tv = Math.tan(M.cam.fov * Math.PI / 360), th = tv * M.cam.aspect, si = Math.sin(q.incl), ci = Math.cos(q.incl), sg = Math.sin(q.giro), cg = Math.cos(q.giro), cx = q.x + sg * ci * q.d, cy = q.y + si * q.d, cz = q.z + cg * ci * q.d; let t = 0;
+    const ve = (x, y, z) => { const a = x - cx, b = y - cy, c = z - cz; return [a * cg - c * sg, b * ci - (a * sg + c * cg) * si, -(a * sg + c * cg) * ci - b * si]; }, lejos = ve(V.x, .9, V.z)[2] - .8, u = (v) => lim(v, -1, 1);
+    for (const o of M.def.obstacles || []) {
+      const h = (o.h || 1) + .1, m = ve(o.x, h / 2, o.z)[2]; if (m < .3 || m > lejos) continue; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (let i = 0; i < 8; i++) { const v = ve(o.x + (i & 1 ? 1 : -1) * (o.w / 2 + .2), i & 2 ? h : 0, o.z + (i & 4 ? 1 : -1) * (o.d / 2 + .2)), z = Math.max(.25, v[2]), X = v[0] / z / th, Y = v[1] / z / tv / .76; /* .76: lo que dejan ver las franjas */ x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+      t += (u(x1) - u(x0)) * (u(y1) - u(y0)) / 4;
+    } return Math.min(1, t);
+  }
   /** Escoge desde dónde (cuánto rodear y qué tan alto) se ve completo a quien le pegan: que no lo tape un mueble ni alguien parado enfrente. */
   _busca() {
     const M = this.app.mundo, p = this.p, F = p.f, ob = M.def.obstacles || [], ve = [-1, -.6, -.3, -.12, 0, .1, .7].map((d) => [d, F.reduce((a, f) => (Math.abs(f.t - p.t - d) < Math.abs(a.t - p.t - d) ? f : a)).S]); let mejor = 1e9; const W = M.def.w / 2 - .4, H = M.def.d / 2 - .4;
@@ -91,7 +101,7 @@ export class Jugada {
       let c = Math.abs(g) * 1.2 + al * 5;
       for (const [d, S] of ve) {
         const q = this._plano(S, d, g, al), r = Math.cos(q.incl) * q.d, cx = q.x + Math.sin(q.giro) * r, cy = q.y + Math.sin(q.incl) * q.d, cz = q.z + Math.cos(q.giro) * r, V = p.balon ? S.ball || p : d < 0 && S.players[p.v] || p;
-        if (g && (Math.abs(cx) > W || cz < -H)) c += 1.5; /* que la cámara no se meta al muro */ if (d < -.5 || d > .5) continue;
+        if (g && (Math.abs(cx) > W || cz < -H)) c += 1.5; /* que la cámara no se meta al muro */ if (d < -.5 || d > .5) continue; c += Math.max(0, this._delante(q, V) - .1) * 6;
         for (const y of p.balon ? [.6] : [.45, 1.4]) {
           const dx = V.x - cx, dy = y - cy, dz = V.z - cz; let tapa = 0;
           for (const o of ob) { let a = 0, b = 1; for (const [s, v, lo, hi] of [[cx, dx, o.x - o.w / 2 - .15, o.x + o.w / 2 + .15], [cz, dz, o.z - o.d / 2 - .15, o.z + o.d / 2 + .15], [cy, dy, 0, (o.h || 1) + .1]]) { if (Math.abs(v) < 1e-6) { if (s < lo || s > hi) a = 2; continue; } const u = (lo - s) / v, w = (hi - s) / v; a = Math.max(a, Math.min(u, w)); b = Math.min(b, Math.max(u, w)); } if (a < b) tapa = 1; }
