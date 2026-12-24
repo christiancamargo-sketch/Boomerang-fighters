@@ -96,10 +96,10 @@ function letrero(txt, c, borde) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = { t, w: w / H }; letras.set(k, o); /* los más viejos se tiran; el que siga en pantalla se vuelve a subir solo */ if (letras.size > 40) { const [v, q] = letras.entries().next().value; q.t.dispose(); letras.delete(v); } return o;
 }
 class Letreros {
-  constructor(grupo) { this.g = grupo; this.v = []; this.ya = []; this.topeT = 0; this.placaT = 0; }
+  constructor(grupo) { this.g = grupo; this.v = []; this.ya = []; this.cajas = []; this.topeT = 0; this.placaT = 0; }
   pon(txt, x, y, z, { color = '#fff', borde = '#0b0b0d', tam = .8, vida = .95 } = {}) { const L = letrero(txt, color, borde), ya = this.v.find((q) => q.txt === txt + color && q.vida - q.t > .1 && Math.hypot(q.x - x, q.z - z) < Math.max(2.2, tam * L.w * .8)); if (ya) { if (ya.t > .2) ya.t = .06; return; } /* el mismo grito en el mismo lugar rebota: no se apila */ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: L.t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, rotation: (R() - .5) * .22 })); s.renderOrder = 20; const o = { s, t: 0, vida, tam, w: L.w, x, y, z, txt: txt + color }; s.position.set(x, y, z); this.g.add(s); this.v.push(o); }
-  /** A qué altura se ve (−1 abajo … 1 arriba): ni debajo del marcador o del aviso de arriba, ni detrás de la placa de quien ganó. */
-  _alto(x, y, l, h) { y = Math.min(y, (this.topeT > 0 ? this.tope : .78) - h); const k = this.placa; return this.placaT > 0 && Math.abs(x) < k.l + l && y - h < k.y1 && y + h > k.y0 ? k.y1 + h : y; }
+  /** A qué altura se ve (−1 abajo … 1 arriba): ni debajo del marcador, del aviso de arriba o de la lista de golpes (`cajas`), ni detrás de la placa de quien ganó. */
+  _alto(x, y, l, h) { y = Math.min(y, (this.topeT > 0 ? this.tope : .78) - h); for (const c of this.cajas) if (x + l > c.x0 && x - l < c.x1) y = Math.min(y, c.y - h); const k = this.placa; return this.placaT > 0 && Math.abs(x) < k.l + l && y - h < k.y1 && y + h > k.y0 ? k.y1 + h : y; }
   /** Hay un aviso arriba: mientras dure, ningún letrero sube más allá de `y` (−1 abajo … 1 arriba). */
   bajo(y, s) { this.tope = Math.min(.78, y - .03); this.topeT = s; this.placaT = 0; }
   /** Salió la placa grande (quién ganó, ¡tiempo!…): lo que flote detrás brinca arriba de ella. y0, y1: de dónde a dónde; l: medio ancho. */

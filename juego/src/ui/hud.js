@@ -31,14 +31,16 @@ export class Hud {
   /** Soltaste el teclado y agarraste el control (o al revés): las teclas que se están leyendo cambian contigo. */
   cambia() { if (!this.s) return; this.cartas.cambia(); if (this.pi && !this.pi.matches('.filas')) { const t = this.pistaT; this.pi.remove(); this.pi = null; this.pistas(this.s); this.pistaT = t; } if (this.tut && !this.tut.matches('.bien')) this._ficha(this.tutT); }
   oculta(si) { this.r.classList.toggle('no', si); this.cartas.r.classList.toggle('no', si); }
-  quita() { this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; delete this.app.raiz.dataset.paso; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; this.tk = ''; this.app.mundo.techo = null; }
+  quita() { if (this.app.mundo) this.app.mundo.listaG = null; this.fut?.quita(); this.cartas.quita(); this.r.innerHTML = ''; this.r.className = ''; this.s = null; this.fut = null; this.tut = null; delete this.app.raiz.dataset.paso; this.pi = null; this.jefe = null; this.jefeId = null; this.let = null; this.hv = null; this.ap = null; this.tk = ''; this.app.mundo.techo = null; }
 
   /** Letrero de lo que pasa MIENTRAS se juega: arriba, chico, para no tapar la pelea. */
   avisa(txt, sub = '', color = '', dur = 1.2) { this.grita(txt, sub, color, dur, 'arriba'); }
   grita(txt, sub = '', color = '', dur = 1.5, donde = '') { if (this.let) this.let.remove(); const n = this.let = nodo(`<div class="letrero ${donde}"><div class="g"${color ? ` style="--c:${color}"` : ''}>${txt}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`); this.r.appendChild(n); if (donde === 'arriba') { const q = n.lastChild; this.app.mundo?.fx?.letreros.bajo(1 - 2 * (n.offsetTop + q.offsetTop + q.offsetHeight) / this.r.clientHeight, dur); } const g = donde.startsWith('arriba') ? null : n.querySelector('.g'); if (g && !g.querySelector('.lados')) { /* en un renglón: si no cabe se encoge, no se parte */ g.style.whiteSpace = 'nowrap'; const k = this.r.clientWidth * .94 / g.offsetWidth; if (k < 1) g.style.fontSize = `${(parseFloat(getComputedStyle(g).fontSize) * k).toFixed(1)}px`; } if (g) { const q = n.lastChild, H = this.r.clientHeight, y = (e) => 1 - 2 * (n.offsetTop + e) / H; this.app.mundo?.fx?.letreros.sobre(y(q.offsetTop + q.offsetHeight), y(g.offsetTop), Math.max(g.offsetWidth, q.offsetWidth) / this.r.clientWidth, dur); } clearTimeout(this.letT); this.letT = setTimeout(() => { n.classList.add('sale'); setTimeout(() => n.remove(), 220); }, dur * 1000); }
   /** Solo quedan bots: avisa que la ronda va más rápido (k = 2 o 4; 0 lo quita). */
   apura(k) { if (!k) { this.ap?.remove(); this.ap = null; return; } if (!this.ap) { this.pi?.remove(); this.pi = null; const t = this.app.entrada.ultimo === 'tactil', b = this.teclas().lanzar; this.ap = nodo(`<div class="pista apura"><b>×2</b><span>Solo quedan bots</span><span>${tecla(t ? 'RÁPIDO' : b[b.length - 1])} ${t ? 'Déjalo apretado' : 'Más rápido'}</span></div>`); this.r.appendChild(this.ap); } this.ap.firstChild.textContent = `×${k}`; }
-  noticia(html) { const n = nodo(`<div>${html}</div>`); this.feed.appendChild(n); while (this.feed.children.length > 4) this.feed.firstChild.remove(); setTimeout(() => { n.classList.add('sale'); setTimeout(() => n.remove(), 260); }, 3400); }
+  noticia(html) { const n = nodo(`<div>${html}</div>`); this.feed.appendChild(n); while (this.feed.children.length > 4) this.feed.firstChild.remove(); this._lista(); setTimeout(() => { n.classList.add('sale'); setTimeout(() => { n.remove(); this._lista(); }, 260); }, 3400); }
+  /** Dónde está la lista de golpes, para que los gritos no salgan detrás. */
+  _lista() { const r = this.feed?.getBoundingClientRect(); if (this.app.mundo) this.app.mundo.listaG = r?.height > 4 ? { y: r.bottom + 4, x0: r.left - 6, x1: innerWidth } : null; }
   nom(i) { const j = this.s.jug[i]; return j ? esc(j.nombre) : ''; }
   col(i) { const j = this.s.jug[i]; return (j && this.eq ? EQUIPOS[j.team]?.css : j?.color) || '#c9c5ba'; }
 
@@ -94,7 +96,7 @@ export class Hud {
     if (this.coop) this._coop(S); else this._marcador(S); this._jefe(S); this._orillas(S); this.cartas.cuadro(S, evs, dt);
   }
   /** Hasta dónde baja el marcador, para que los letreros de los jugadores no queden debajo. */
-  _techo() { const k = `${innerWidth}|${innerHeight}|${this.t > .6}`; if (k === this.tk) return; this.tk = k; const R = [...this.r.querySelectorAll('.marcador>*,.share,.obj')].map((n) => n.getBoundingClientRect()).filter((r) => r.width); this.app.mundo.techo = R.length ? { y: Math.max(...R.map((r) => r.bottom)) + 5, x0: Math.min(...R.map((r) => r.left)), x1: Math.max(...R.map((r) => r.right)) } : null; }
+  _techo() { const k = `${innerWidth}|${innerHeight}|${this.t > .6}`; if (k === this.tk) return; this.tk = k; const R = [...this.r.querySelectorAll('.marcador>*,.eqn,.share,.obj')].map((n) => n.getBoundingClientRect()).filter((r) => r.width); this.app.mundo.techo = R.length ? { y: Math.max(...R.map((r) => r.bottom)) + 5, x0: Math.min(...R.map((r) => r.left)), x1: Math.max(...R.map((r) => r.right)) } : null; }
   /** Celular parado: no cabe toda la arena, así que en las orillas se asoma la ficha de quien está fuera de cuadro. */
   _orillas(S) {
     if (S.objective?.type === 'tutorial') this._faro(S);
