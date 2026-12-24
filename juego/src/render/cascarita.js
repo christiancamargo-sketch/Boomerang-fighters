@@ -204,11 +204,16 @@ export class EscenaFut {
   }
   /** Toma que cabe también en celular parado: `ancho` = metros que se tienen que ver. */
   _toma(o, ancho) { const M = this.M; M.toma({ ...o, d: Math.max(o.d, ancho / (2 * Math.tan(THREE.MathUtils.degToRad(M.cam.fov / 2)) * M.cam.aspect)) }); }
-  /** De qué lado se ve mejor a `p`: el giro (empezando por el que pides) donde menos gente y muebles le tapan. */
+  /** De qué lado se ve mejor a `p`: el giro (empezando por el que pides) donde menos gente, muebles, reja y red le tapan. */
   _libre(p, S, giro) {
+    const xg = this.def.xg, hw = this.def.w / 2, ax = Math.abs(p.x), b = this.def.bocas[p.x < 0 ? 0 : 1] / 2;
+    const orilla = (sx, cz) => { // quien anotó suele acabar dentro de la portería: por afuera se ve entre la reja, y de frente entre la red; por la boca se ve limpio
+      const s = Math.sign(p.x) * sx; if (s > .01 && (hw - ax) / s < 3.2) return 2.4; if (ax < xg - .3 || Math.abs(p.z) > b + .6) return 0;
+      return s < -.01 && Math.abs(p.z + cz * Math.max(0, ax - xg) / -s) < b ? 0 : .9;
+    };
     let mejor = giro, menos = 1e9; for (const g of [giro, 0, -giro, giro * 2.6, -giro * 2.6, giro * 4.2, -giro * 4.2]) {
       const sx = Math.sin(g), cz = Math.cos(g), tapa = (x, z, r) => { const dx = x - p.x, dz = z - p.z, a = dx * sx + dz * cz, l = Math.abs(dx * cz - dz * sx); return a > .3 && a < 9.5 && l < r ? (r - l) * (1 + a * .25) : 0; };
-      let k = Math.abs(g - giro) * .12; for (const q of S.players) if (q.alive && q !== p) k += tapa(q.x, q.z, 1.7); for (const o of this.def.obstacles) if (o.h > 1) k += tapa(o.x, o.z, .7 + (o.r || Math.min(o.w, o.d) / 2)); if (k < menos - .01) { menos = k; mejor = g; }
+      let k = Math.abs(g - giro) * .12 + orilla(sx, cz); for (const q of S.players) if (q.alive && q !== p) k += tapa(q.x, q.z, 1.7); for (const o of this.def.obstacles) if (o.h > 1) k += tapa(o.x, o.z, .7 + (o.r || Math.min(o.w, o.d) / 2)); if (k < menos - .01) { menos = k; mejor = g; }
     } return mejor;
   }
   _gol(e, S) {
