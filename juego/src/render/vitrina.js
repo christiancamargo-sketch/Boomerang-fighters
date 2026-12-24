@@ -16,7 +16,7 @@
 //   portada    { protagonista: {char, playera, gorra}, crew: [{char…} ×4] }
 //   personaje  { char, playera, gorra, rotulo: false | 'TEXTO', temaFijo }
 //                v.pon({char, playera, gorra}) brinco + giro + tinta · v.gira(dx) dedo o ratón, en pixeles · v.emote('baile', seg)
-//   ropa       lo mismo + { enfoca }   v.enfoca('todo' | 'gorra' | 'playera' | 'espalda' | 'rastro')   con 'rastro' avienta su gorra una y otra vez y suelta `look.rastro`
+//   ropa       lo mismo + { enfoca }   v.enfoca('todo' | 'vuelta' (entero, de espaldas) | 'gorra' | 'playera' | 'espalda' | 'rastro')   con 'rastro' avienta su gorra una y otra vez y suelta `look.rastro`
 //   crew       { jugadores: [...], lugares: 8 }   v.jugadores([{ char, look:{playera,gorra}, color, nombre, listo }]) lista completa cada vez
 //   resultado  { orden: [{ char, look, color, lugar? }] }   (lugar 1 repetido = equipo o empate; sin lugar, usa el orden)
 //   mapa       { nodos: [{ color, tecnica, estado: 'hecho'|'actual'|'cerrado', gorra? }], heroe: {char…} | false, en }
@@ -266,7 +266,7 @@ export class Vitrina {
     this.look = { char: op.char || 'lienzo', playera: op.playera, gorra: op.gorra }; this.rastroId = op.rastro || 'tinta'; this.sujeto = this._actor({ ...this.look, padre: this.piv, grande: true, id: 0, emotes: ropa ? ['pose', 'pose', 'saludo', 'propio'] : ['propio', 'pose', 'propio', 'saludo'] }); this.sujeto.prox = ropa ? 6 : 1.6; this.cambio = null; this.sigue = null; this.uc.uFoco.value.set(0, -3.2, 5.2, .62); if (op.rotulo !== false) this._rotulo(this._nombre(this.look.char));
     this._gotas([[1.42, 1.75, -.7, .085, 1], [1.56, 1.52, -.55, .04, 1], [-1.38, 1.05, -.6, .07, 0], [-1.52, 1.28, -.75, .035, 0], [1.5, .82, -.5, .055, 0], [-1.3, 1.98, -.9, .05, 1]].map(([x, Y, z, r, c]) => ({ x, y: Y, z, r, c: c ? NEON : '#ffffff' })));
     this.pasos.push((dt) => {
-      const G = this.giro; G.quieto += dt; const base = this.foco === 'espalda' ? Math.PI : 0; if (G.quieto < .06) { /* lo están girando */ } else { G.a += G.v * dt; G.v *= Math.exp(-2.6 * dt); if (G.quieto > 2.6) { G.vaiven = Math.min(1, G.vaiven + dt * .5); const o = base + Math.sin(this.t * .55) * .30 * G.vaiven, d = difAng(G.a, o); G.v += (d * 7 - G.v * 4) * dt; } else G.vaiven = 0; }
+      const G = this.giro; G.quieto += dt; const base = this.foco === 'espalda' || this.foco === 'vuelta' ? Math.PI : 0; if (G.quieto < .06) { /* lo están girando */ } else { G.a += G.v * dt; G.v *= Math.exp(-2.6 * dt); if (G.quieto > 2.6) { G.vaiven = Math.min(1, G.vaiven + dt * .5); const o = base + Math.sin(this.t * .55) * .30 * G.vaiven, d = difAng(G.a, o); G.v += (d * 7 - G.v * 4) * dt; } else G.vaiven = 0; }
       const a = this.sujeto; a.m.res2.v -= G.v * dt * 26; this.piv.rotation.y = G.a + (this.cambio?.extra || 0); ta.g.rotation.y = G.a; if (ta.banda) ta.banda.rotation.y += dt * .12; if (this.cambio) this._pasoCambio(dt);
     });
     this.enfoca(op.enfoca || 'todo', true);
@@ -307,7 +307,7 @@ export class Vitrina {
   emote(e, dur = 2.6, i = 0) { const a = this.sujeto || this.actores.find((q) => q.id === i) || this.actores[0]; a?.m.hacer(e, dur); if (a) a.prox = dur + 2 + R() * 2; return this; }
   enfoca(k = 'todo', ya) {
     this.foco = this.op.enfoca = k; const F = this.ropa ? { todo: [[-.78, .78, -.16, 2.06, -.45, .45], .03, .09, 26], gorra: [[-.56, .56, .98, 1.86, -.45, .62], .34, .24, 24], playera: [[-.52, .52, .28, 1.12, -.25, .35], .14, .02, 24], espalda: [[-.55, .55, .26, 1.16, -.35, .25], -.12, .05, 24], rastro: [[-1.24, 1.24, -.06, 1.98, -.9, 1.1], 0, .36, 26] } : { todo: [[-.95, .95, -.50, 2.10, -.5, .9], 0, .075, 26], gorra: [[-.6, .6, .95, 1.95, -.45, .62], .3, .2, 26], playera: [[-.6, .6, .2, 1.2, -.3, .35], .1, .02, 26], espalda: [[-.6, .6, .2, 1.25, -.35, .3], -.1, .05, 26] }, [b, yaw, pitch, fov] = F[k] || F.todo, y = this.piso;
-    if (k === 'rastro') this.otroRastro?.(true); const an = this.vertical && k === 'todo' ? 1.42 : 1; this.caja = [b[0] * an, b[1] * an, b[2] + y, b[3] + y, b[4], b[5]]; this.vista = { ...this.vista, yaw, pitch, fov, resp: k === 'todo' ? .8 : .5 }; if (this.giro) { this.giro.quieto = 9; this.giro.vaiven = k === 'todo' ? .6 : .15; } if (ya) this.enc = null; return this;
+    const cuerpo = k === 'todo' || k === 'vuelta'; if (k === 'rastro') this.otroRastro?.(true); const an = this.vertical && cuerpo ? 1.42 : 1; this.caja = [b[0] * an, b[1] * an, b[2] + y, b[3] + y, b[4], b[5]]; this.vista = { ...this.vista, yaw, pitch, fov, resp: cuerpo ? .8 : .5 }; if (this.giro) { this.giro.quieto = 9; this.giro.vaiven = cuerpo ? .6 : .15; } if (ya) this.enc = null; return this;
   }
 
   // ── CREW (sala de espera) ──
