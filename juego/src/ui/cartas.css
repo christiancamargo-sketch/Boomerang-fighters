@@ -40,6 +40,7 @@
 #tactil.banca .lanza{background:var(--neon);border-color:var(--tinta);color:var(--tinta)}#tactil.banca .lanza span{font-size:0}#tactil.banca .lanza span::after{content:"GLOBO";font-size:21px}#tactil.banca.carga .lanza{filter:saturate(.35) brightness(.8)}#tactil.banca .golpe,#tactil.banca:not(.adelanta) .dash{visibility:hidden}#tactil.banca .dash{opacity:1;filter:none}#tactil.banca .dash span{font-size:0}#tactil.banca .dash span::after{content:"×3";font-size:20px}
 @media (orientation:portrait){
 .cl{--w:min(30.4vw,calc(var(--u)*17.4));--sep:calc((100vw - var(--w)*3)/5);gap:calc(var(--u)*2.6)}.cl-cab{flex-direction:column;text-align:center;gap:calc(var(--u)*1.4)}.cl-tit b{margin:auto;font-size:min(calc(var(--u)*4.4),8.8vw);max-width:94vw}.cl-tit small{margin:calc(var(--u)*.4) auto 0}
+/* la escogida crece hacia adentro: su contorno no se corta con la orilla */.cl.ve .cl-c.sel[data-i="0"]{transform:translate(2.4vw,calc(var(--h)*-.05)) scale(1.09)}.cl.ve .cl-c.sel[data-i="2"]{transform:translate(-2.4vw,calc(var(--h)*-.05)) scale(1.09)}
 .cl-ficha{top:calc(var(--u)*11.4 + var(--sa));left:calc(var(--u)*1 + var(--si))}
 }
 /* pantallas chicas: la frase no cabe legible en la carta, va abajo en grande */
