@@ -8,7 +8,7 @@ Un *party brawler* de 1 a 8 jugadores. Juguetes de vinil pelean en escenarios de
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
-| [`juego/`](juego/) | **El juego 1.0**: historia, siete modos, nueve escenarios, bots, sala Wi‑Fi con código QR, vestidor, tienda, misiones y logros. Ver [`juego/README.md`](juego/README.md) | En pulido ([bitácora](docs/BITACORA-PULIDO.md)) |
+| [`juego/`](juego/) | **El juego 1.0**: historia, nueve modos, nueve escenarios, cartas locas, bots, sala Wi‑Fi con código QR, vestidor, tienda, misiones y logros. Ver [`juego/README.md`](juego/README.md) | Completo; 50 vueltas de revisión y corrección ([bitácora](docs/BITACORA-PULIDO.md)) |
 | [`docs/GDD.md`](docs/GDD.md) | Documento de diseño completo: reglas, controles, 8 muñequitos, 11 arenas, modos, latas de técnica, progresión, economía, phygital, pantallas, arte, arquitectura y hoja de ruta | Listo para revisar |
 | [`docs/PLAN-DE-NEGOCIO-Y-COSTOS.md`](docs/PLAN-DE-NEGOCIO-Y-COSTOS.md) | Costos por etapa, costo de jugar en línea a 1k/10k/100k jugadores diarios, monetización, impuestos, proyección a 24 meses, lanzamiento, KPIs y plan de 90 días | Listo para revisar |
 | [`docs/investigacion/`](docs/investigacion/) | 8 reportes con fuentes (Boomerang Fu, competidores y casos de éxito, motor, multijugador, backend, monetización, legal, arte) + síntesis. Los precios y las políticas se re-verificaron | Completo |
